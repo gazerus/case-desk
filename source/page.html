@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<title>Case Desk</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%231d6f86'/%3E%3Cpath d='M8 12h6l2 2h8v9H8z' fill='%23ffe08a'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light;--bg:#eef7fc;--ink:#28324a;--soft:#56607a;--card:#fff;--plum:#1d6f86;--plum2:#155869;--line:#d9e4ee;
+--mine:#ffd9c2;--mine2:#8f3f14;--wait:#cfe3ff;--wait2:#22508f;--open:#d5eef2;--late:#b3244a;--late-bg:#ffd6e0}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:8px 16px;background:var(--open);font-weight:600}
+button:hover{filter:brightness(.97)}
+button.main{background:var(--plum);color:#fff}button.main:hover{background:var(--plum2);filter:none}
+button.quiet{background:none;color:var(--plum);padding-inline:10px}
+button.danger{background:none;color:var(--late)}
+:focus-visible{outline:3px solid var(--plum);outline-offset:2px}
+input,select,textarea{width:100%;min-height:44px;border:1px solid #b4c4d4;border-radius:12px;padding:9px 12px;background:#fff}
+textarea{min-height:90px;resize:vertical}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;line-height:1.15}
+.wrap{max-width:1480px;margin:auto;padding:0 max(16px,2.4vw) 40px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:18px 0 6px}
+nav{display:flex;gap:4px;background:var(--open);border-radius:16px;padding:4px}
+nav button{background:none;min-height:40px}nav [aria-current]{background:#fff}
+.find{flex:1 1 200px;max-width:380px;margin-left:auto}
+.hello{padding:18px 0 22px}.hello h1{font-size:clamp(28px,3.4vw,42px);font-weight:650}
+.hello p{font-size:18px;color:var(--soft);margin-top:8px}.hello b{color:var(--ink)}
+.note{background:#fff;border-radius:14px;padding:8px 8px 8px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.note span{flex:1 1 260px}
+.card{background:var(--card);border-radius:16px;padding:13px 14px;margin-bottom:10px;display:flex;gap:12px;align-items:flex-start;box-shadow:0 1px 2px #28324a14}
+.card .b{flex:1}.t{all:unset;cursor:pointer;font-weight:600;display:block;overflow-wrap:anywhere}
+.t:hover{text-decoration:underline}.t:focus-visible{outline:3px solid var(--plum);outline-offset:2px;border-radius:4px}
+.s{font-size:14px;color:var(--soft);overflow-wrap:anywhere}
+.tick{flex:none;width:44px;height:44px;min-height:0;margin:-6px -4px -6px -8px;padding:0;background:none;display:grid;place-items:center}
+.tick::before{content:"";width:24px;height:24px;border:2px solid var(--mine2);border-radius:50%;background:#fff}
+.tick:hover::before{background:var(--mine)}.tick.on::before{content:"✓";background:var(--mine2);color:#fff;text-align:center;line-height:21px;font-size:15px}
+.pill{display:inline-block;font-size:14px;font-weight:600;border-radius:8px;padding:2px 8px;margin-top:7px;background:#e9eef4}
+.pill.late{background:var(--late-bg);color:var(--late)}.pill.now{background:var(--mine);color:var(--mine2)}
+.wait .pill.now{background:var(--wait);color:var(--wait2)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.acts button{padding:6px 13px;font-size:15px;min-height:40px}
+.wait .acts .main{background:var(--wait2)}
+details summary{cursor:pointer;padding:10px 6px;font-weight:600}
+.empty{background:#ffffff8c;border-radius:16px;padding:20px;color:#46506a}
+.case{display:flex;flex-direction:column;justify-content:flex-start;gap:8px;width:100%;text-align:left;font-weight:400;background:#fff;border-radius:22px;padding:18px;box-shadow:0 1px 3px #28324a1c}
+.case .top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;width:100%}.nm b{display:block;font-size:20px;line-height:1.2;overflow-wrap:anywhere}
+.dot{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-size:21px;font-weight:700;background:var(--mine);color:var(--mine2)}.dot.hot{background:var(--late);color:#fff}.dot.nil{background:#e9eef4;color:var(--soft)}
+.case{--c:#e9eef4;position:relative;overflow:hidden;padding-top:0;cursor:pointer}.case:hover{box-shadow:0 3px 12px #28324a2e}
+.case .top{background:var(--c);margin:0 -18px;padding:15px 18px 13px;width:auto}.nm .t{font-size:20px;line-height:1.2;font-weight:700}.case .top .s{color:var(--ink)}
+.strip{display:flex;gap:7px;overflow-x:auto;width:100%;padding:18px 2px 9px;scrollbar-width:thin;scrollbar-color:#b4c4d4 transparent}
+.chip{--c:#e9eef4;position:relative;flex:none;display:flex;gap:6px;align-items:center;font-size:14px;font-weight:600;min-height:38px;padding:6px 13px;border-radius:12px;border:2px solid var(--c);background:#fff;color:var(--soft)}
+.chip.on{background:var(--c);color:var(--ink)}.chip.cur{background:var(--c);color:var(--ink);border-color:var(--ink)}
+.chip.nums{padding-right:16px}.cnt{position:absolute;top:-16px;right:5px;display:flex;gap:3px}
+.n{display:inline-grid;place-items:center;min-width:23px;height:23px;padding:0 5px;border-radius:12px;font-size:13px;font-weight:700;color:var(--ink);border:2px solid #fff}
+.n0{background:#ff9d8f}.n1{background:#ffd34e}.n2{background:#c6a5ff}.n3{background:#7fdba4}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:14px;color:var(--soft);margin:0 0 14px}.key span{display:flex;gap:6px;align-items:center}.key .n{min-width:16px;height:16px;padding:0;border:0}
+.em{align-self:flex-start;display:inline-block;background:#ffd34e;border-radius:9px;padding:3px 10px;font-size:14px;font-weight:600;margin-top:6px}.case .em{margin:0}.bk{align-self:flex-start;background:#d3bcff;border-radius:9px;padding:3px 10px;font-size:14px;font-weight:600}
+.mrow.new{box-shadow:inset 5px 0 #ffd34e,0 1px 3px #28324a1c}.mrow:not(.new) b{font-weight:400}.mt{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between}.mrow select{width:auto;max-width:100%;min-height:40px;padding:6px 10px;font-size:15px}
+.gh{font-size:22px;margin:22px 4px 10px}.gh .s{font-size:16px;font-weight:600}.nxl{list-style:none;margin:0;padding:0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:26px;align-items:start}.dates{order:2;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto;background:#fff;border-radius:22px;padding:18px 14px 8px;box-shadow:0 1px 3px #28324a1c}.dates h2{font-size:21px;margin:0 4px 12px}
+.dt{--c:#ff9fb8;display:grid;gap:2px;width:100%;text-align:left;font-weight:400;border-radius:14px;padding:11px 13px;margin-bottom:9px;background:color-mix(in srgb,var(--c) 26%,#fff);border-left:7px solid var(--c)}.dt b{font-size:17px}
+.rd{justify-self:start;border-radius:8px;padding:2px 9px;margin-top:5px;font-size:14px;font-weight:700;color:var(--ink)}.rd.good{background:#7fdba4}.rd.part{background:#ffd34e}.rd.bad{background:var(--late);color:#fff}.bk.good{background:#b9edcd}
+.addx{display:flex;gap:10px;margin-top:12px}.addx input{flex:1}.step label.chk{font-size:16px}
+@media(max-width:940px){.two{grid-template-columns:minmax(0,1fr)}.dates{order:0;position:static;max-height:none}}
+.nx{--c:#ffd9c2;display:grid;grid-template-columns:128px minmax(0,1fr) auto;gap:6px 18px;align-items:center;background:#fff;border-radius:16px;margin-bottom:9px;padding:0 16px 0 0;overflow:hidden;box-shadow:0 1px 3px #28324a1c}
+.nx .tag{background:var(--c);align-self:stretch;display:grid;place-items:center;text-align:center;font-weight:700;font-size:15px;padding:14px 8px}.nx .b{padding:12px 0}.nx .t{font-size:17px}.nx .acts{margin:0;justify-content:flex-end}.wn{font-size:15px;font-weight:600}
+.x-interview,.x-prep{--c:#d3bcff}.x-deadline{--c:#ff9fb8}.x-reply{--c:#ffd95c}.x-email{--c:#fff0ad}.x-chase{--c:#bcd6ff}.nx.x-interview,.nx.x-prep{background:color-mix(in srgb,var(--c) 22%,#fff)}
+@media(max-width:760px){.nx{grid-template-columns:minmax(0,1fr);padding:0 0 12px;gap:0}.nx .tag{place-items:center start;padding:6px 16px}.nx .b{padding:10px 16px 0}.nx .acts{justify-content:flex-start;padding:8px 16px 0}}
+.iv{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:8px 0 8px 14px;border-top:1px solid var(--line)}.iv .b{flex:1 1 150px;font-weight:600;overflow-wrap:anywhere}.iv select{width:auto;flex:0 1 220px;font-weight:600;border-color:transparent}
+.iv button{min-height:44px}.old summary{margin-left:14px;font-size:15px;color:var(--soft)}.sn{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:700;font-size:15px;background:#fff;border:2px solid var(--c)}.sn.on,.sn.cur{background:var(--c)}.sn.cur{border-color:var(--ink)}
+.ft{display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:space-between;align-items:center;width:100%;margin-top:auto;padding-top:6px;font-size:14px;font-weight:600}
+.wt{background:var(--wait);color:var(--wait2);border-radius:9px;padding:4px 10px}.wt.nil{background:#e9eef4;color:var(--soft)}
+.stage{border-top:1px solid var(--line)}.stage summary{display:flex;gap:12px;align-items:center;padding:9px 0}.stage summary .b{flex:1}.stage .step{margin-left:14px}.stage .acts{margin:0 0 10px 4px}
+.lateT{color:var(--late)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,390px),1fr));gap:16px}.sec{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:0 0 16px}.sec h1{font-size:32px}
+dialog{border:0;border-radius:24px;padding:0;width:min(720px,calc(100vw - 24px));max-height:calc(100dvh - 32px);background:#fff;color:var(--ink);box-shadow:0 20px 60px #28324a40}
+dialog::backdrop{background:#28324a66}
+.dlg{padding:24px clamp(16px,4vw,30px)}.dlg h2{font-size:26px;padding-right:50px;overflow-wrap:anywhere}.dlg h3{font-size:19px;margin:26px 0 10px}
+.x{position:absolute;right:14px;top:14px;width:44px;padding:0;font-size:22px}
+.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}.f .w{grid-column:1/-1}
+label{font-size:15px;font-weight:600;display:block}label input,label select,label textarea{font-weight:400;font-size:16px;margin-top:5px}
+label.chk{display:flex;gap:10px;align-items:center;font-weight:400;min-height:44px}label.chk input{width:22px;min-height:22px;margin:0;accent-color:var(--plum);flex:none}
+.step{display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);padding:9px 0}.step .b{flex:1}.step.done .t{text-decoration:line-through;font-weight:400;color:var(--soft)}
+.step .who{font-size:14px;font-weight:600;border-radius:8px;padding:2px 8px;background:var(--mine);color:var(--mine2);flex:none}.step .who.o{background:var(--wait);color:var(--wait2)}.step .who.l{background:#e9eef4;color:var(--soft)}
+.end{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}.end .danger{margin-left:auto}
+table{width:100%;border-collapse:collapse;background:#fff}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}.r{text-align:right;white-space:nowrap}
+.panel{background:#fff;border-radius:20px;padding:14px 18px;margin-bottom:16px;overflow-x:auto}
+#toast{position:fixed;inset:auto 16px 20px;margin:auto;width:fit-content;max-width:calc(100% - 32px);background:#28324a;color:#fff;border:0;border-radius:16px;padding:8px 8px 8px 18px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#toast[hidden]{display:none}#toast button{background:#ffffff24;color:#fff}
+@media(max-width:680px){.cols,.f{grid-template-columns:minmax(0,1fr)}.find{order:9;max-width:none;flex-basis:100%}nav button{padding-inline:12px}.step .who{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <nav id="nav" aria-label="Main"></nav>
+  <input class="find" id="find" type="search" placeholder="Find a case or person" aria-label="Find a case or person">
+  <button class="main" data-act="newcase">New case</button>
+  <button data-act="newitem">Add a task</button>
+  <button class="quiet" data-act="settings">Settings</button>
+</header>
+<main id="main"></main>
+</div>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" popover="manual" hidden></div>
+<script>
+{
+'use strict';
+const $=s=>document.querySelector(s), KEY='casedesk.v1';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>crypto.randomUUID();
+
+/* ---------- dates: always local yyyy-mm-dd strings ---------- */
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const day=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const today=()=>iso(new Date());
+const plus=(s,n)=>{const d=day(s);d.setDate(d.getDate()+n);return iso(d)};
+const diff=(a,b)=>Math.round((day(a)-day(b))/864e5);
+const okDate=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&!isNaN(day(s))&&iso(day(s))===s;
+const nice=s=>okDate(s)?day(s).toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short',...(s.slice(0,4)!==today().slice(0,4)&&Math.abs(diff(s,today()))>120?{year:'numeric'}:{})}):'';
+const holCache={};
+/* National public holidays, with the usual move to a weekday when one lands on a weekend. State-only days are not included. */
+function holidays(y){
+  if(holCache[y])return holCache[y];
+  const set=new Set([`${y}-04-25`]), free=s=>{while([0,6].includes(day(s).getDay())||set.has(s))s=plus(s,1);return s};
+  set.add(free(`${y}-01-01`));set.add(free(`${y}-01-26`));
+  if(day(`${y}-12-25`).getDay()%6)set.add(`${y}-12-25`);
+  if(day(`${y}-12-26`).getDay()%6)set.add(`${y}-12-26`);
+  for(const s of [`${y}-12-25`,`${y}-12-26`])if(!set.has(s))set.add(free(s));
+  const a=y%19,b=y/100|0,c=y%100,d=b>>2,e=b%4,f=(b+8)/25|0,g=(b-f+1)/3|0,h=(19*a+b-d-g+15)%30,i=c>>2,k=c%4,l=(32+2*e+2*i-h-k)%7,m=(a+11*h+22*l)/451|0,q=h+l-7*m+114;
+  const easter=iso(new Date(y,(q/31|0)-1,q%31+1));set.add(plus(easter,-2));set.add(plus(easter,1));
+  return holCache[y]=set;
+}
+const isWork=s=>day(s).getDay()%6!==0&&!holidays(+s.slice(0,4)).has(s);
+const addWork=(s,n)=>{while(n>0){s=plus(s,1);if(isWork(s))n--}return s};
+function when(s){const n=diff(s,today());return n===0?'today':n===1?'tomorrow':n===-1?'yesterday':n<0?`${-n} days ago`:n<7?nice(s):`${nice(s)} (${n} days)`}
+
+/* ---------- data ---------- */
+const KINDS=['Reading','Questions','Interview','Statement','Report','Email','Phone call','Documents','Travel','Other'];
+const STAGES=['Initial setup','Outreach','Interviews','Initial report','Clarification and follow-ups','Final report','Finalise'];
+const STEPS=[ // [key, title, type, whose turn, starts after, stage, person]
+  ['read','Read the claim file','Reading','me','',0],
+  ['emp','Employer documents','Documents','other','read',1,'Employer'],
+  ['rep','Write the initial report','Report','me','',3],
+  ['fb','Feedback on the initial report','Report','other','rep',4,'Client'],
+  ['fin','Write the final report','Report','me','fb',5],
+  ['send','Send the final report to the client','Email','me','fin',6]];
+const IVSTEPS=[ // each interview brings its own tasks; [key, title, type, whose turn, starts after]
+  ['ask','Interview time','Interview','other',''],
+  ['q','Write the interview questions','Questions','me',''],
+  ['int','Hold the interview','Interview','me','ask'],
+  ['st','Turn the transcript into a statement','Statement','me','int'],
+  ['sign','Signed statement','Statement','other','st']];
+const TINT=['#ffc9d9','#ffd3b0','#ffe99a','#bfebc8','#b5e6ee','#bcd4ff','#dcc8ff'];
+const IVSTATE=['Not started','Initial interview done','Reclarifying','Complete'];
+const KINDSTAGE={Reading:0,'Phone call':1,Email:1,Documents:1,Questions:2,Interview:2,Statement:2,Travel:2,Report:3};
+const blank=()=>({v:1,sample:false,name:'',chaseDays:3,cases:[],items:[],ivs:[],time:[],mail:{},backup:'',notified:{}});
+const newItem=(caseId,o)=>({id:uid(),caseId,title:'',kind:'Other',who:'me',stage:0,person:'',contact:'',after:'',since:'',chaseOn:'',due:'',chased:[],done:'',iv:'',k:'',allIv:false,...o});
+/* tasks for a whole case, then for one interview */
+function build(c){
+  const ids={};STEPS.forEach(s=>ids[s[0]]=uid());
+  return STEPS.map(([k,title,kind,who,after,stage,person])=>newItem(c.id,{id:ids[k],title,kind,who,stage,k,after:after?ids[after]:'',allIv:k==='rep',person:person==='Employer'?(c.employerContact||c.employer||'Employer'):person||''}));
+}
+function buildIv(c,who,contact='',readId=''){
+  const v={id:uid(),caseId:c.id,who,state:0,at:'',time:'',prep:{confirm:false,cal:false,files:false},extra:[]},ids={};IVSTEPS.forEach(s=>ids[s[0]]=uid());
+  return [v,IVSTEPS.map(([k,title,kind,w,after])=>newItem(c.id,{id:ids[k],title,kind,who:w,k,iv:v.id,stage:k==='ask'&&!c.stages[1]?1:2,after:after?ids[after]:readId,person:w==='other'?who:'',contact:w==='other'?contact:''}))];
+}
+function samples(){
+  const s=blank(),t=today();s.sample=true;
+  /* people: [name, how many of the 5 interview tasks are done, reclarifying?, changes to its tasks] */
+  const mk=(n,worker,employer,employerContact,state,type,got,due,notes,done,people,tw={})=>{
+    const c={id:uid(),ref:'SAMPLE-'+n,worker,employer,employerContact,state,type,got:plus(t,-got),due:plus(t,due),notes,closed:'',sample:true,senders:[],stages:STAGES.map(()=>false)};s.cases.push(c);
+    const its=build(c);its.forEach(i=>{if(done.includes(i.k))i.done=plus(t,-1);Object.assign(i,tw[i.k]||{})});
+    for(const [who,k,again,x={},at=null,time='',ready=[]] of people){const [v,a]=buildIv(c,who,'',its[0].id);s.ivs.push(v);a.forEach((i,z)=>{i.stage=i.k==='ask'?1:2;if(z<k)i.done=plus(t,-1);Object.assign(i,x[i.k]||{})});
+      v.state=again?2:k===5?3:k>2?1:0;if(at!==null){v.at=plus(t,at);v.time=time;ready.forEach(z=>v.prep[z]=true);a.find(i=>i.k==='int').due=v.at}if(again)a.push(newItem(c.id,{title:'Reclarify a few points',kind:'Phone call',k:'again',iv:v.id,stage:2,due:t}));its.push(...a)}
+    s.items.push(...its);
+    c.stages=STAGES.map((_,n)=>{const a=its.filter(i=>i.stage===n);return a.length>0&&a.every(i=>i.done)});
+  };
+  mk(101,'Tahlia Brennock','Fernhill Aged Care','Priya Voss','VIC','Shoulder injury',16,4,'Prefers a text before any phone call.',['read','emp'],[['Tahlia Brennock',4,0,{sign:{since:plus(t,-6),chaseOn:plus(t,-1),contact:'tahlia@example.com',chased:[plus(t,-3)]}}],['Priya Voss',5],['Cam Ostrow',3,1,{sign:{}}]]);
+  mk(102,'Dermot Aling','Coastline Freight','Joel Haskett','NSW','Back injury',9,11,'',['read'],[['Dermot Aling',3,0,{st:{due:t}}],['Joel Haskett',0,0,{ask:{since:plus(t,-2),chaseOn:plus(t,1)}}]],{emp:{since:plus(t,-5),chaseOn:t,contact:'(02) 5550 0142'}});
+  mk(103,'Mei Castellan','Brightside Catering','Orla Finch','QLD','Stress claim',5,18,'Support person will be at the interview.',['read','emp'],[['Mei Castellan',2,0,{},0,'14:30',['confirm','cal','files']],['Orla Finch',1,0,{},1,'10:00',['cal']],['Bram Tully',1,0,{},6,'09:15']]);
+  mk(104,'Ruben Okafor-Lyle','Halden Roofing','Sam Teague','VIC','Fall from height',2,25,'',[],[['Ruben Okafor-Lyle',0]],{read:{due:plus(t,1)}});
+  mk(105,'Wendy Parrish','Millbrook Primary','Lena Cho','QLD','Wrist injury',24,-1,'',['read','emp','rep','fb'],[['Wendy Parrish',5],['Lena Cho',5]],{fin:{due:plus(t,-1)}});
+  const at=n=>s.cases[n].id;
+  s.time=[{id:uid(),caseId:at(1),date:plus(t,-1),kind:'Interview',mins:102,note:''},{id:uid(),caseId:at(1),date:plus(t,-1),kind:'Email',mins:6,note:'Interview follow-up'},{id:uid(),caseId:at(4),date:plus(t,-2),kind:'Report',mins:78,note:'First half'}];
+  return s;
+}
+function clean(d){ // accepts a backup or stored copy, throws if it isn't one
+  if(!d||d.v!==1||!Array.isArray(d.cases)||!Array.isArray(d.items)||!Array.isArray(d.time))throw Error('Not a Case Desk file');
+  const str=v=>v==null?'':String(v),dt=v=>okDate(v)?v:'',o={...blank(),sample:!!d.sample,name:str(d.name),chaseDays:Math.min(30,Math.max(1,Math.round(+d.chaseDays)||3)),backup:dt(d.backup),notified:d.notified&&typeof d.notified==='object'?d.notified:{}};
+  o.cases=d.cases.map(c=>({id:str(c.id)||uid(),ref:str(c.ref),worker:str(c.worker),employer:str(c.employer),employerContact:str(c.employerContact),state:str(c.state),type:str(c.type),got:dt(c.got),due:dt(c.due),notes:str(c.notes),closed:dt(c.closed),sample:!!c.sample,senders:Array.isArray(c.senders)?c.senders.filter(a=>typeof a==='string'):[],stages:STAGES.map((_,n)=>!!(Array.isArray(c.stages)&&c.stages[n]))}));
+  const ok=new Set(o.cases.map(c=>c.id));
+  if(d.mail&&typeof d.mail==='object')for(const [k,v] of Object.entries(d.mail))if(v&&typeof v==='object')o.mail[str(k)]={...(v.c===''||ok.has(v.c)?{c:v.c}:{}),done:dt(v.done),on:dt(v.on)||today()};
+  o.items=d.items.filter(i=>ok.has(str(i.caseId))).map(i=>({id:str(i.id)||uid(),caseId:str(i.caseId),title:str(i.title),kind:str(i.kind),stage:Number.isInteger(i.stage)&&STAGES[i.stage]?i.stage:/^Send the report/.test(i.title)?6:KINDSTAGE[i.kind]??4,who:i.who==='other'?'other':'me',person:str(i.person),contact:str(i.contact),after:str(i.after),since:dt(i.since),chaseOn:dt(i.chaseOn),due:dt(i.due),chased:Array.isArray(i.chased)?i.chased.filter(okDate):[],done:dt(i.done),iv:str(i.iv),k:str(i.k),allIv:!!i.allIv}));
+  o.ivs=(Array.isArray(d.ivs)?d.ivs:[]).filter(v=>ok.has(str(v.caseId))).map(v=>({id:str(v.id)||uid(),caseId:str(v.caseId),who:str(v.who),state:[0,1,2,3].includes(v.state)?v.state:0,at:dt(v.at),time:/^([01]\d|2[0-3]):[0-5]\d$/.test(v.time)?v.time:'',prep:Object.fromEntries(['confirm','cal','files'].map(k=>[k,!!(v.prep&&v.prep[k])])),extra:Array.isArray(v.extra)?v.extra.filter(e=>e&&e.t).map(e=>({t:str(e.t),done:!!e.done})):[]}));
+  if(!Array.isArray(d.ivs))for(const c of o.cases){ // files from before interviews were counted
+    const a=o.items.filter(i=>i.caseId===c.id),f=t=>a.find(i=>i.title===t),held=f('Hold the interview');if(!held)continue;
+    const v={id:uid(),caseId:c.id,who:c.worker,state:f('Signed statement')?.done?3:held.done?1:0,at:'',time:'',prep:{confirm:false,cal:false,files:false},extra:[]};o.ivs.push(v);
+    for(const [k,t] of IVSTEPS){const i=f(t);if(i){i.iv=v.id;i.k=k}}
+  }
+  d.cases.forEach((c,x)=>{if(!Array.isArray(c.stages))for(let n=0;n<STAGES.length;n++){const a=o.items.filter(i=>i.caseId===o.cases[x].id&&i.stage===n);o.cases[x].stages[n]=a.length>0&&a.every(i=>i.done)}}); // files from version 1
+  o.time=d.time.filter(x=>ok.has(str(x.caseId))).map(x=>({id:str(x.id)||uid(),caseId:str(x.caseId),date:dt(x.date)||today(),kind:str(x.kind),mins:Math.max(0,Math.round(+x.mins)||0),note:str(x.note)}));
+  return o;
+}
+let S,bad=false,view=new URLSearchParams(location.search).get('v')==='next'?'next':'cases',q='',undoTo=null,toastT,showClosed=false;
+/* In the Windows app the cases live in an encrypted file that the app reads and writes. Opened as a plain file, they live in this browser. */
+const APP=location.protocol==='http:', PASS=new URLSearchParams(location.search).get('k');
+let goNext=false,rev='',pending=null,sending=false,force=false;
+function fetchState(){const x=new XMLHttpRequest();x.open('GET','/state',false);x.setRequestHeader('X-Key',PASS);x.send();rev=x.getResponseHeader('X-Rev')||rev;if(x.getResponseHeader('X-View')==='next')goNext=true;if(x.status!==200)throw Error('HTTP '+x.status);return x.responseText}
+async function push(){
+  if(sending)return;sending=true;
+  while(pending!==null){
+    const text=pending;let r;
+    try{r=await fetch('/state',{method:'PUT',body:text,headers:{'X-Key':PASS,'X-Rev':rev,...(force?{'X-Force':'1'}:{})}})}catch(e){}
+    if(r&&r.ok){rev=r.headers.get('X-Rev');force=false;if(pending===text)pending=null;continue}
+    if(r&&r.status===409){pending=null;try{S=clean(JSON.parse(fetchState()));undoTo=null;shut();draw();toast('Your cases were changed in another Case Desk window, so your last change was not saved. Please do it again.')}catch(e){bad=true;draw()}break}
+    toast('Not saved yet. Keep this window open. If this stays, open Case Desk again from the desktop.');
+    await new Promise(f=>setTimeout(f,5000));
+  }
+  sending=false;mailLook(); // the matches may have changed with the cases
+}
+if(APP){
+  addEventListener('beforeunload',e=>{if(pending!==null)e.preventDefault()});
+  addEventListener('focus',()=>{if(pending!==null||sending||bad||D.open)return;const was=rev;try{const t=fetchState();if(rev!==was){S=t?clean(JSON.parse(t)):blank();undoTo=null;draw()}if(goNext){goNext=false;view='next';draw();scrollTo(0,0)}}catch(e){}});
+}
+try{const raw=APP?fetchState():localStorage.getItem(KEY);S=raw?clean(JSON.parse(raw)):APP?blank():samples()}catch(e){bad=true;S=blank()}
+function save(){
+  if(bad)return toast('Not saved. Open Settings and restore a backup first.');
+  if(APP){pending=JSON.stringify(S);return void push()}
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('This change could not be saved. Save a backup from Settings now.')}
+}
+const snap=()=>undoTo=JSON.stringify(S);
+const theCase=id=>S.cases.find(c=>c.id===id), item=id=>S.items.find(i=>i.id===id);
+const isOpen=i=>!i.done&&theCase(i.caseId)&&!theCase(i.caseId).closed;
+const ivs=id=>S.ivs.filter(v=>v.caseId===id), theIv=id=>S.ivs.find(v=>v.id===id);
+const locked=i=>{const a=i.after&&item(i.after);return !!a&&!a.done||i.allIv&&ivs(i.caseId).some(v=>v.state!==3)};
+const after=i=>{const a=item(i.after);return a&&!a.done?ttl(a):'All interviews complete'};
+const ttl=i=>{const v=i.iv&&theIv(i.iv);return v&&v.who!==i.person?`${i.title}: ${v.who}`:i.title};
+/* makes a change, then starts the clock on anything it has just freed up. Returns what became ready. */
+function change(fn){const held=S.items.filter(i=>!i.done&&locked(i));fn();const free=held.filter(i=>S.items.includes(i)&&!i.done&&!locked(i));free.forEach(startWait);return free}
+const hit=c=>!q||[c.ref,c.worker,c.employer,c.employerContact,c.type,...S.items.filter(i=>i.caseId===c.id).map(i=>i.person)].join(' ').toLowerCase().includes(q);
+const byDate=k=>(a,b)=>(a[k]||'9').localeCompare(b[k]||'9')||(theCase(a.caseId).due||'9').localeCompare(theCase(b.caseId).due||'9');
+const mine=()=>S.items.filter(i=>isOpen(i)&&i.who==='me'&&!locked(i)).sort(byDate('due'));
+const waits=()=>S.items.filter(i=>isOpen(i)&&i.who==='other'&&!locked(i)).sort(byDate('chaseOn'));
+const openCases=()=>S.cases.filter(c=>!c.closed).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9'));
+const label=c=>[c.worker,c.ref].filter(Boolean).join(', ');
+const hrs=m=>{const h=m/60|0,r=m%60;return [h?h+' hr':'',r||!h?r+' min':''].filter(Boolean).join(' ')};
+const lower=t=>/^[A-Z]{2}/.test(t)?t:t.charAt(0).toLowerCase()+t.slice(1);
+const plural=(n,a,b)=>`${n} ${n===1?a:b}`;
+
+/* ---------- drawing ---------- */
+function balls(c){const a=S.items.filter(i=>i.caseId===c.id&&!i.done&&!locked(i));return {m:a.filter(i=>i.who==='me').sort(byDate('due')),w:a.filter(i=>i.who==='other').sort(byDate('chaseOn'))}}
+const nowStage=c=>c.stages.indexOf(false);
+const inStage=(c,n)=>S.items.filter(i=>i.caseId===c.id&&i.stage===n);
+/* a stage completes itself when its last task is ticked, and reopens if a task in it does */
+function syncStage(caseId,n){const c=theCase(caseId),a=c&&inStage(c,n),v=c&&n===2?ivs(caseId):[];if(c&&a.length+v.length)c.stages[n]=a.every(i=>i.done)&&v.every(x=>x.state===3)}
+/* ---------- email (Windows app only): the app reads who, what and when, and sorts case email from the rest ---------- */
+let G={state:'off',at:'',events:[]};
+let M={state:'off',user:'',at:'',messages:[]};
+let otherOpen=false;document.addEventListener('toggle',e=>{if(e.target.id==='other')otherOpen=e.target.open},true);
+const mark=m=>S.mail[m.id]||{};
+/* the app matches each email to a case (Sorter in Mail.cs); a choice made by hand always wins */
+const mailCase=m=>{const own=mark(m).c;return theCase(own!==undefined?own:m.about)||null};
+const matters=m=>!!mailCase(m)||mark(m).c===undefined&&m.known;
+const fresh=m=>m.unread&&!mark(m).done&&matters(m);
+const caseMail=c=>M.messages.filter(m=>fresh(m)&&mailCase(m)===c);
+const replied=i=>M.messages.find(m=>m.replies.includes(i.id)&&!mark(m).done&&matters(m));
+async function ask(path,o){const r=await fetch(path,{method:o?'POST':'GET',headers:{'X-Key':PASS},...(o?{body:JSON.stringify(o)}:{})});if(!r.ok)throw Error(r.status===409?await r.text():'Case Desk could not do that. Try again in a minute.');return JSON.parse(await r.text())}
+async function upAsk(body){let r;try{r=await fetch('/update',{method:'POST',headers:{'X-Key':PASS},body})}catch(e){throw Error('Case Desk is not running. Open it again from its icon.')}if(!r.ok)throw Error(r.status===409?await r.text():'The update did not work. Your current version is still in place.');return r.json()}
+async function doUpdate(body){
+  if(pending!==null||sending)return toast('Still saving. Try again in a moment.');
+  show('<h2>Updating Case Desk</h2><p>This can take a minute or two. Please leave it running.</p>');
+  try{const v=(await upAsk(body)).installed;D.innerHTML=`<div class="dlg"><h2>Version ${esc(v)} is in</h2><p>Case Desk is opening again in a new window. You can close this one.</p></div>`;setTimeout(()=>window.close(),2500)}
+  catch(e){shut();toast(e.message)}
+}
+const mailDo=async o=>{M=await ask('/mail',o)},calDo=async o=>{G=await ask('/calendar',o)};
+let U={version:'',latest:'',news:''};
+const newer=()=>APP&&U.latest?`<div class="card upd"><div class="b"><b>Case Desk ${esc(U.latest)} is ready.</b> ${esc(U.news)}<div class="acts"><button class="main" data-act="upnow">Update now</button></div></div></div>`:'';
+let watchCal=0; // after opening a new event, look again each time the window is used again, for 10 minutes
+addEventListener('focus',async()=>{if(!APP||G.state==='off'||Date.now()-watchCal>6e5)return;try{await calDo({do:'check'});draw();const p=$('#p-cal');if(p&&D.open)pPrep(p.dataset.id)}catch(e){}});
+async function mailLook(){if(!APP)return;try{const now=()=>JSON.stringify([M.state,M.messages,G.state,G.events,U,view==='mail'&&M.at]),was=now();await Promise.all([mailDo(),calDo(),ask('/update').then(u=>U=u)]);if(now()!==was)draw()}catch(e){}}
+function setMark(m,o){snap();S.mail[m.id]={...(mark(m).on?mark(m):{on:today()}),...o};const old=plus(today(),-60);for(const k in S.mail)if((S.mail[k].on||today())<old)delete S.mail[k];save();draw()}
+function choose(m,id){ // remember who this sender belongs to, so their next email is picked up
+  const was=mailCase(m);setMark(m,{c:id});
+  if(was&&was.id!==id)was.senders=was.senders.filter(a=>a!==m.address);
+  const c=theCase(id);if(c&&m.address&&!c.senders.includes(m.address))c.senders.push(m.address);
+  save();draw();toast(c?`Moved to ${c.worker||c.ref}. Emails from this sender will now be picked up.`:'Marked as not about a case.',undoBtn);
+}
+function mailRow(m){const c=mailCase(m);return `<div class="card mrow ${fresh(m)?'new':''}"><div class="b"><div class="mt"><b>${esc(m.name)}</b><span class="s">${esc(nice(m.date))}, ${esc(m.time)}</span></div><div>${esc(m.subject||'(no subject)')}</div>${m.replies.length&&!mark(m).done&&matters(m)?'<span class="em">Reply you were waiting on</span>':!c&&matters(m)?'<span class="pill">On more than one case. Which one is this about?</span>':''}
+  <div class="acts"><select data-mail="${esc(m.id)}" id="m-${esc(m.id)}" aria-label="Case for this email">${opts([['','No case'],...openCases().map(x=>[x.id,label(x)]),...(c&&c.closed?[[c.id,label(c)]]:[])],c?c.id:'')}</select><button data-act="mopen" data-id="${esc(m.id)}">Open in Gmail</button><button data-act="mtask" data-id="${esc(m.id)}">Add a task</button><button data-act="mdone" data-id="${esc(m.id)}">${mark(m).done?'Put back':'Done'}</button></div></div></div>`}
+function vMail(){
+  const list=M.messages.filter(m=>!q||[m.name,m.address,m.subject,mailCase(m)?.worker,mailCase(m)?.ref].join(' ').toLowerCase().includes(q)),todo=list.filter(m=>!mark(m).done),a=todo.filter(matters),rest=todo.filter(m=>!matters(m)),b=list.filter(m=>mark(m).done);
+  if(M.state==='off')return `<div class="hello">${banner()}</div><div class="sec"><h1>Email</h1></div><div class="empty"><p>Connect the PI Gmail account to see new emails against each case.</p><div class="acts"><button class="main" data-act="pmail">Connect Gmail</button></div></div>`;
+  return `<div class="hello">${banner()}</div><div class="sec"><h1>Email</h1><span class="s">${M.state==='ok'?`${esc(M.user)}, checked at ${esc(M.at)}`:M.state==='offline'?'Gmail can\'t be reached right now. Trying again every 3 minutes.':''} <button data-act="mcheck">Check now</button></span></div>
+  ${M.state==='signin'?'<div class="note" role="alert"><span>Gmail is no longer accepting the app password.</span><button class="main" data-act="pmail">Connect again</button></div><br>':''}
+  ${a.map(mailRow).join('')||'<div class="empty">No case emails to deal with from the last 14 days.</div>'}${rest.length?`<details id="other" ${otherOpen?'open':''}><summary>${plural(rest.length,'other email','other emails')}, not about a case</summary><p class="s" style="margin:0 6px 10px">These never pop up or count. If one is about a case, choose the case and Case Desk will remember that sender.</p>${rest.map(mailRow).join('')}</details>`:''}${b.length?`<details><summary>${plural(b.length,'email','emails')} marked done</summary>${b.map(mailRow).join('')}</details>`:''}`;
+}
+
+/* what the circle counts: everything ready for you, plus everyone due a chase, plus unread emails for the case */
+const ahead=i=>i.k==='int'&&theIv(i.iv)?.at>today(); // booked for a later day
+const alerts=c=>{const {m,w}=balls(c);return [...w.filter(i=>i.chaseOn&&i.chaseOn<=today()),...m.filter(i=>!(ahead(i)))]};
+const counts=c=>IVSTATE.map((t,n)=>[n,ivs(c.id).filter(v=>v.state===n).length,t]).filter(x=>x[1]);
+function strip(c){const cur=nowStage(c),k=counts(c);return `<div class="strip">${c.stages.map((d,n)=>{const nums=n===2&&k.length;return `<span class="chip ${d?'on':n===cur?'cur':''} ${nums?'nums':''}" style="--c:${TINT[n]}">${d?'<span aria-label="Complete">✓</span>':''}${STAGES[n]}${nums?`<span class="cnt">${k.map(([z,m,t])=>`<span class="n n${z}" role="img" aria-label="${m} ${t.toLowerCase()}" title="${m} ${t.toLowerCase()}">${m}</span>`).join('')}</span>`:''}</span>`}).join('')}</div>`}
+const key=()=>`<div class="key"><b>Interviews</b>${IVSTATE.map((t,n)=>`<span><i class="n n${n}"></i>${t}</span>`).join('')}</div>`;
+/* bring the current stage into view in each box */
+function scrollStrips(){for(const el of document.querySelectorAll('#main .strip')){const c=el.querySelector('.cur')||el.lastElementChild;el.scrollLeft=c.offsetLeft-el.offsetLeft-60}}
+function caseCard(c){
+  const a=c.closed?[]:alerts(c),ml=c.closed?0:caseMail(c).length,tot=a.length+ml,w=c.closed?[]:balls(c).w,cur=nowStage(c),left=c.due?diff(c.due,today()):null,late=left!==null&&left<3&&!c.closed;
+  const dl=c.closed?`Closed ${nice(c.closed)}`:left===null?'No deadline set':left<0?`Deadline was ${when(c.due)}`:left===0?'Deadline today':`Due ${nice(c.due)}, ${plural(left,'day','days')} left`;
+  const hot=a.some(i=>i.who==='other'||i.due&&i.due<=today()),nx=a[0],bk=c.closed?null:balls(c).m.filter(ahead).map(i=>theIv(i.iv)).sort((x,y)=>(x.at+x.time).localeCompare(y.at+y.time))[0];
+  return `<article class="case" data-act="case" data-id="${esc(c.id)}" style="--c:${TINT[cur<0?6:cur]}"><span class="top"><span class="nm"><button class="t" data-act="case" data-id="${esc(c.id)}">${esc(c.worker||c.ref||'Unnamed case')}</button><span class="s">${esc([c.ref,c.type].filter(Boolean).join(', '))}</span></span>
+  ${c.closed?'':`<span class="dot ${tot?hot||ml?'hot':'':'nil'}" role="img" aria-label="${plural(tot,'thing needs','things need')} you">${tot}</span>`}</span>
+  ${strip(c)}
+  ${nx?`<span class="s">Next: ${nx.who==='other'?'chase '+esc(nx.person||'them')+' for '+esc(lower(nx.title)):esc(lower(ttl(nx)))}</span>`:c.closed?'':`<span class="s">${w.length?'Nothing for you right now':cur<0?'Ready to close':'No tasks ready'}</span>`}
+  ${ml?`<span class="em">${plural(ml,'new email','new emails')}</span>`:''}
+  ${bk?`<span class="bk ${todoPrep(bk).length?'':'good'}">Interview ${esc(bk.who)}, ${esc(nice(bk.at))}${bk.time?' '+clock(bk.time):''}${todoPrep(bk).length?`, ${prepList(bk).length-todoPrep(bk).length} of ${prepList(bk).length} ready`:', ready'}</span>`:''}
+  <span class="ft">${c.closed?'':`<span class="wt ${w.length?'':'nil'}">${w.length?`Waiting on ${w.length}`:'Waiting on no one'}</span>`}<span class="${late?'lateT':''}">${dl}</span></span></article>`}
+function banner(){
+  if(bad)return `<div class="note" role="alert"><span><b>Your saved cases could not be read.</b> Nothing has been overwritten. Restore your last backup to carry on.</span><button class="main" data-act="settings">Open Settings</button></div>`;
+  if(S.sample)return `<div class="note"><span>The SAMPLE cases are made up, so click anything you like.</span><button data-act="fresh">Clear the made-up cases</button></div>`;
+  if(S.cases.length&&(!S.backup||diff(today(),S.backup)>=7))return `<div class="note"><span>${S.backup?'Your last backup was '+when(S.backup)+'.':'You have not saved a backup yet.'} Your cases are only on this computer.</span><button data-act="backup">Save a backup</button></div>`;
+  return '';
+}
+/* ---------- next items: everything that can be acted on, across all cases, most pressing first ----------
+   Do now:    interviews whose date has passed, getting ready for one today or tomorrow, replies, late tasks, tasks due today or whose case is due within 2 days, chases, other case emails
+   Coming up: by date. A task with no date of its own takes its case's deadline; interview questions are wanted the day before the interview.
+   Any time:  no date at all
+   Booked interviews and case deadlines have their own column (dates), so they stay in view. */
+const SOON=2;
+function nextItems(){
+  const t=today(),out=[],put=(type,rank,date,c,o)=>out.push({type,rank,date,c,time:'',...o});
+  for(const c of openCases().filter(hit)){
+    const left=c.due?diff(c.due,t):99,{m,w}=balls(c);
+    for(const i of m){
+      const v=i.iv&&theIv(i.iv);
+      if(i.k==='int'&&v&&v.at){ // booked ones sit in the column; here only if they need something
+        const n=diff(v.at,t);
+        if(n<0)put('interview',0,v.at,c,{i,v,time:v.time,now:true});
+        else if(n<=1&&todoPrep(v).some(p=>p.k!=='q'))put('prep',1,v.at,c,{i,v,time:v.time,now:true});
+        continue;
+      }
+      const own=i.due||(i.k==='q'&&v&&v.at?plus(v.at,-1):''),now=own&&own<=t||left<=SOON;
+      put('task',own&&own<t?4:5,own||(c.due||''),c,{i,own,now});
+    }
+    for(const i of w){
+      const r=replied(i);
+      if(r)put('reply',3,r.date,c,{i,mail:r,time:r.time,now:true});
+      else if(i.chaseOn)put('chase',6,i.chaseOn,c,{i,now:i.chaseOn<=t});
+    }
+  }
+  const shown=new Set(out.filter(x=>x.mail).map(x=>x.mail.id));
+  for(const m of M.messages)if(fresh(m)&&!shown.has(m.id)){const c=mailCase(m);if(c?c.closed||!hit(c):q)continue;put('email',7,m.date,c,{mail:m,time:m.time,now:true})}
+  const by=(a,b)=>a<b?-1:a>b?1:0;
+  return out.sort((a,b)=>(b.now?1:0)-(a.now?1:0)||(a.now?a.rank-b.rank:0)||by(a.date||'9',b.date||'9')||by(a.time||'99',b.time||'99')||a.rank-b.rank||by(a.c?.due||'9',b.c?.due||'9'));
+}
+const TAG={interview:'Interview',prep:'Get ready',reply:'Reply in',task:'Task',chase:'Chase',email:'New email'};
+const clock=s=>{if(!s)return '';const [h,m]=s.split(':').map(Number);return `${h%12||12}:${String(m).padStart(2,'0')} ${h<12?'am':'pm'}`};
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+function nextRow(x){
+  const {type,c,i,v,mail}=x,t=today(),late=x.date&&x.date<t,id=i&&esc(i.id),name=c?esc(label(c)):'More than one case';
+  const d={
+    interview:()=>[`Interview ${esc(v.who)}`,`Was booked for ${when(v.at)}. Did it go ahead?`,`<button data-act="done" data-id="${id}">It's done</button><button data-act="book" data-id="${esc(v.id)}">Change time</button>`],
+    prep:()=>[`Get ready to interview ${esc(v.who)}`,`${cap(when(v.at))}${v.time?' at '+clock(v.time):''}. Still to do: ${esc(todoPrep(v).filter(p=>p.k!=='q').map(p=>p.short).join(', '))}`,`<button data-act="prep" data-id="${esc(v.id)}">Open checklist</button>`],
+    reply:()=>[esc(i.title),`${esc(mail.name)} emailed ${when(mail.date)}`,`<button data-act="mopen" data-id="${esc(mail.id)}">Open in Gmail</button><button data-act="done" data-id="${id}">Got it</button><button data-act="mdone" data-id="${esc(mail.id)}">Not what I need</button>`],
+    task:()=>[esc(ttl(i)),x.own?(late?`Was due ${when(x.own)}`:`Do by ${when(x.own)}`):c.due?`Case ${c.due<t?'was due':'is due'} ${when(c.due)}`:'No date set',`<button data-act="done" data-id="${id}" aria-label="Mark done: ${esc(ttl(i))}, ${esc(c.worker)}">Done</button>`],
+    chase:()=>[`Chase ${esc(i.person||'them')} for ${esc(lower(i.title))}`,x.now?`${i.since?`Asked ${when(i.since)}`:'No ask date'}${i.chased.length?`, chased ${plural(i.chased.length,'time','times')}`:''}`:`Chase ${when(i.chaseOn)}`,`<button data-act="chase" data-id="${id}">Chase</button><button data-act="done" data-id="${id}">Got it</button>`],
+    email:()=>[esc(mail.subject||'(no subject)'),`From ${esc(mail.name)}, ${when(mail.date)}`,`<button data-act="mopen" data-id="${esc(mail.id)}">Open in Gmail</button><button data-act="mdone" data-id="${esc(mail.id)}">Done</button>`],
+  }[type]();
+  return `<li class="nx x-${type}"><span class="tag">${TAG[type]}</span><div class="b">${i||c?`<button class="t" data-act="${type==='prep'?'prep':i?'item':'case'}" data-id="${esc((type==='prep'?v:i||c).id)}">${d[0]}</button>`:`<b>${d[0]}</b>`}<div class="s">${name}</div><div class="wn ${late&&type!=='email'&&type!=='reply'&&!(type==='chase')?'lateT':''}">${d[1]}</div></div><div class="acts">${d[2]}</div></li>`;
+}
+/* ---------- getting ready for an interview. Questions tick themselves from the task; the rest are ticked by hand ---------- */
+/* is this interview in Google Calendar? An event counts if it has the case number or the person's name and the same start.
+   ok: it's there. moved: it's there at another time (at: that time). none: not seen. off: calendar not connected */
+function inCal(v){
+  if(G.state==='off'||G.state==='refused'||!v.at)return {is:'off'};
+  const c=theCase(v.caseId),has=(e,t)=>{t=(t||'').trim().toLowerCase();if(t.length<4)return false;const x=e.text.toLowerCase();for(let i=x.indexOf(t);i>=0;i=x.indexOf(t,i+1))if(!/[\p{L}\p{N}]/u.test(x[i-1]||' ')&&!/[\p{L}\p{N}]/u.test(x[i+t.length]||' '))return true;return false};
+  const at=(e,x)=>e.date===x.at&&(!x.time||e.time===x.time),mineE=G.events.filter(e=>has(e,v.who)||has(e,c.ref)),others=ivs(c.id).filter(x=>x!==v&&x.at);
+  if(mineE.some(e=>at(e,v)&&(has(e,v.who)||!others.some(x=>has(e,x.who)))))return {is:'ok'};
+  // with only the case number to go by, an event on another day could be anything about the case
+  const m=mineE.find(e=>has(e,v.who)&&e.date>=today())||mineE.find(e=>e.date===v.at&&!others.some(x=>at(e,x)||has(e,x.who)));
+  return m?{is:'moved',at:nice(m.date)+(m.time?' at '+clock(m.time):', all day')}:{is:'none'};
+}
+function prepList(v){
+  const q=S.items.find(i=>i.iv===v.id&&i.k==='q');
+  return [{k:'confirm',t:'Confirmation sent to them',short:'confirmation',done:v.prep.confirm},{k:'cal',t:'Added to Google Calendar',short:'calendar',done:v.prep.cal||inCal(v).is==='ok'},
+    ...(q?[{k:'q',t:'Questions prepared',short:'questions',done:!!q.done}]:[]),{k:'files',t:'Case files ready',short:'files',done:v.prep.files},
+    ...v.extra.map((e,n)=>({k:'x'+n,t:e.t,short:lower(e.t),done:e.done}))];
+}
+const todoPrep=v=>prepList(v).filter(p=>!p.done);
+/* the interview time where the case is, when that differs from this computer's */
+const ZONE={VIC:['Melbourne','Victorian'],NSW:['Sydney','NSW'],ACT:['Sydney','ACT'],TAS:['Hobart','Tasmanian'],QLD:['Brisbane','Queensland'],SA:['Adelaide','South Australian'],NT:['Darwin','NT'],WA:['Perth','WA']};
+function thereTime(v,c){
+  if(!v.at||!v.time||!ZONE[c.state])return null;
+  const [h,m]=v.time.split(':').map(Number),d=day(v.at);d.setHours(h,m);
+  const p=Object.fromEntries(new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/'+ZONE[c.state][0],hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(d).map(x=>[x.type,x.value]));
+  const there={date:`${p.year}-${p.month}-${p.day}`,time:`${p.hour}:${p.minute}`,name:ZONE[c.state][1]};
+  return there.date===v.at&&there.time===v.time?null:there;
+}
+const booked=()=>S.ivs.filter(v=>v.at&&v.state===0&&theCase(v.caseId)&&!theCase(v.caseId).closed&&hit(theCase(v.caseId)));
+function dates(){
+  const t=today(),l=[...booked().map(v=>({v,c:theCase(v.caseId),d:v.at,h:v.time||'00'})),...openCases().filter(c=>c.due&&hit(c)).map(c=>({c,d:c.due,h:'99'}))].sort((a,b)=>(a.d+a.h).localeCompare(b.d+b.h));
+  return `<aside class="dates" aria-label="Meetings and deadlines"><h2>Meetings &amp; Deadlines</h2>${l.map(({v,c,d})=>{
+    const n=diff(d,t),big=n<0?(v?'Was '+when(d):n===-1?'1 day late':-n+' days late'):n<2?cap(when(d)):nice(d);
+    if(!v)return `<button class="dt x-deadline" data-act="case" data-id="${esc(c.id)}"><b>${esc(big)}</b><span>Case deadline</span><span class="s">${esc(label(c))}</span></button>`;
+    const p=prepList(v),left=todoPrep(v);
+    return `<button class="dt x-interview" data-act="prep" data-id="${esc(v.id)}"><b>${esc(big)}${v.time?', '+clock(v.time):''}</b><span>Interview ${esc(v.who)}</span><span class="s">${esc(label(c))}</span><span class="rd ${left.length?n<2?'bad':'part':'good'}">${left.length?`${p.length-left.length} of ${p.length} ready`:'✓ Ready'}</span>${inCal(v).is==='moved'?`<span class="rd bad">Calendar says ${esc(inCal(v).at)}</span>`:''}${left.length?`<span class="s">Still to do: ${esc(left.map(x=>x.short).join(', '))}</span>`:''}</button>`}).join('')||'<p class="s">No interviews booked and no case deadlines set.</p>'}</aside>`;
+}
+function pPrep(id){
+  const v=theIv(id),c=theCase(v.caseId),o=thereTime(v,c),g=inCal(v),i=S.items.find(x=>x.iv===id&&x.k==='int'&&!x.done);
+  show(`<h2>Interview ${esc(v.who)}</h2><p class="s">${esc(label(c))}</p><p style="font-size:19px;margin-top:8px"><b>${esc(cap(when(v.at)))}${v.time?' at '+clock(v.time):', no time set'}</b></p>${o?`<p>That's <b>${clock(o.time)}${o.date!==v.at?', '+nice(o.date):''} ${o.name} time</b>.</p>`:''}
+  ${g.is==='moved'?`<p class="pill late">Google Calendar has this on ${esc(g.at)}</p>`:''}
+  <h3>Getting ready</h3>${prepList(v).map(p=>`<div class="step"><label class="chk b"><input type="checkbox" data-prep="${p.k}" data-id="${esc(id)}" id="p-${p.k}" ${p.done?'checked':''} ${p.k==='cal'&&g.is==='ok'?'disabled':''}>${esc(p.t)}${p.k==='cal'&&g.is==='ok'?' (seen there)':''}</label>${p.k==='confirm'&&!p.done?`<button data-act="confirm" data-id="${esc(id)}">Write it</button>`:p.k==='cal'&&!p.done?`<button data-act="gcal" data-id="${esc(id)}">Open Google Calendar</button>`:p.k[0]==='x'?`<button class="quiet" data-act="delx" data-id="${esc(id)}" data-n="${p.k.slice(1)}" aria-label="Remove ${esc(p.t)}">Remove</button>`:''}</div>`).join('')}
+  ${APP&&G.state==='off'?`<p class="s">Connect Google Calendar in Settings and the calendar one ticks itself.</p>`:G.state==='refused'?'<p class="s">Google Calendar has stopped accepting its link. Connect it again in Settings.</p>':g.is==='none'&&!v.prep.cal?`<p class="s">Not seen in Google Calendar yet. New events can take a while to show, so you can tick it yourself.</p>`:''}
+  <form data-form="extra" data-id="${esc(id)}" class="addx"><input name="t" id="f-t" placeholder="Add something else to get ready" aria-label="Add something else to get ready" required autocomplete="off"><button>Add</button></form>
+  <div class="end">${i?`<button class="main" data-act="done" data-id="${esc(i.id)}">Interview is done</button>`:''}<button data-act="book" data-stay="prep" data-id="${esc(id)}">Change time</button><button data-act="case" data-id="${esc(c.id)}">Open case</button></div>`);
+}
+function pConfirm(id){
+  const v=theIv(id),c=theCase(v.caseId),o=thereTime(v,c),first=(v.who||'').trim().split(/\s+/)[0]||'there',to=S.items.find(i=>i.iv===id&&i.contact)?.contact||'';
+  const long=s=>day(s).toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'long'});
+  const at=o?`${long(o.date)} at ${clock(o.time)} ${o.name} time`:long(v.at)+(v.time?' at '+clock(v.time):'');
+  show(`<h2>Confirm with ${esc(v.who)}</h2>${to?`<p class="s">${esc(to)}</p>`:''}<div class="f"><label class="w">Message<textarea id="f-msg" rows="10">${esc(`Hi ${first},\n\nJust confirming our interview on ${at}.\n\nIf that no longer suits, let me know and we'll find another time.\n\nThanks,\n${S.name}`)}</textarea></label></div>
+  <div class="acts"><button data-act="copymsg">Copy message</button>${/^\S+@\S+$/.test(to)?`<button data-act="cmail" data-id="${esc(id)}" data-to="${esc(to)}">Open in email</button>`:''}</div>
+  <div class="end"><button class="main" data-act="sent" data-id="${esc(id)}">I've sent it</button><button data-act="prep" data-id="${esc(id)}">Go back</button></div>`);
+}
+function vNext(){
+  const a=nextItems(),now=a.filter(x=>x.now),soon=a.filter(x=>!x.now&&x.date),any=a.filter(x=>!x.now&&!x.date),later=S.items.filter(i=>isOpen(i)&&locked(i)&&hit(theCase(i.caseId)));
+  const list=(t,l)=>l.length?`<h2 class="gh">${t} <span class="s">${l.length}</span></h2><ol class="nxl">${l.map(nextRow).join('')}</ol>`:'';
+  return `<div class="hello"><h1>Next items</h1><p>${now.length?'Start at the top and work down.':a.length?'Nothing is pressing right now.':q?'Nothing matches that search.':'Nothing to do. Enjoy it.'}</p>${banner()}</div>
+  <div class="two">${dates()}<div>${list('Do now',now)}${list('Coming up',soon)}${list('Any time',any)}
+  ${later.length?`<details><summary>${plural(later.length,'step','steps')} can't start yet</summary>${later.map(i=>`<div class="card"><div class="b"><button class="t" data-act="item" data-id="${esc(i.id)}">${esc(ttl(i))}</button><div class="s">${esc(label(theCase(i.caseId)))}</div><div class="s">After: ${esc(after(i))}</div></div></div>`).join('')}</details>`:''}${a.length?'':'<div class="empty">Nothing on the list.</div>'}</div></div>`;
+}
+function vCases(){
+  if(showClosed){const cs=S.cases.filter(c=>c.closed&&hit(c)).sort((a,b)=>b.closed.localeCompare(a.closed));return `<div class="hello">${banner()}</div><div class="sec"><h1>Closed cases</h1><button data-act="closed">Show open cases</button></div><div class="grid">${cs.map(caseCard).join('')||'<div class="empty">No closed cases.</div>'}</div>`}
+  const cs=openCases().filter(hit),n=cs.reduce((t,c)=>t+alerts(c).length+caseMail(c).length,0),w=cs.reduce((t,c)=>t+balls(c).w.length,0),h=new Date().getHours(),hi=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
+  return `<div class="hello"><h1>${hi}${S.name?', '+esc(S.name):''}</h1>${S.name?'':'<p><button data-act="settings">Add your name</button></p>'}<p>${cs.length?`<b>${plural(cs.length,'open case','open cases')}</b>. <b>${plural(n,'thing needs','things need')}</b> you, and you're waiting on <b>${w}</b>.`:q?'Nothing matches that search.':'No open cases. Add your first one to get started.'}</p>${banner()}</div>
+  ${cs.length?key():''}<div class="grid">${cs.map(caseCard).join('')}</div><div class="acts" style="margin-top:18px"><button data-act="closed">Show closed cases</button></div>`;
+}
+function vTime(){
+  const list=S.time.filter(t=>hit(theCase(t.caseId))),groups=S.cases.map(c=>[c,list.filter(t=>t.caseId===c.id).sort((a,b)=>a.date.localeCompare(b.date))]).filter(g=>g[1].length);
+  return `<div class="hello">${banner()}</div><div class="sec"><h1>Time</h1><button class="main" data-act="time">Add time</button></div>${groups.map(([c,ts])=>`<div class="panel"><div class="sec" style="margin:0"><h2 style="font-size:20px">${esc(label(c))}</h2><span><b>${hrs(ts.reduce((a,t)=>a+t.mins,0))}</b> <button class="quiet" data-act="copytime" data-id="${esc(c.id)}">Copy for invoice</button></span></div>
+  <table><tbody>${ts.map(t=>`<tr><td>${esc(nice(t.date))}</td><td>${esc(t.kind)}${t.note?`<div class="s">${esc(t.note)}</div>`:''}</td><td class="r">${hrs(t.mins)}</td><td class="r"><button class="quiet" data-act="deltime" data-id="${esc(t.id)}" aria-label="Remove ${esc(t.kind)}, ${esc(nice(t.date))}">Remove</button></td></tr>`).join('')}</tbody></table></div>`).join('')||'<div class="empty">No time recorded yet.</div>'}`;
+}
+function draw(){
+  $('#nav').innerHTML=[['cases','Cases'],['next','Next items'],...(APP?[['mail','Email']]:[]),['time','Time']].map(([k,t])=>`<button data-act="view" data-id="${k}" ${view===k?'aria-current="page"':''}>${t}${k==='mail'&&M.messages.some(fresh)?` <span class="n n1">${M.messages.filter(fresh).length}</span>`:''}</button>`).join('');
+  $('#main').innerHTML=(view==='mail'||view==='time'?'':newer())+{next:vNext,cases:vCases,time:vTime,mail:vMail}[view]();scrollStrips();
+}
+
+/* ---------- dialogs ---------- */
+const D=$('#dlg');
+function show(html){freeToast();D.innerHTML=`<div class="dlg"><button class="x quiet" data-act="close" aria-label="Close">×</button>${html}</div>`;if(!D.open)D.showModal();D.scrollTop=0}
+const opts=(a,v)=>a.map(o=>{const [k,t]=Array.isArray(o)?o:[o,o];return `<option value="${esc(k)}" ${k===v?'selected':''}>${esc(t)}</option>`}).join('');
+const field=(n,t,v='',x='',cls='')=>`<label class="${cls}">${t}<input name="${n}" id="f-${n}" value="${esc(v)}" ${x}></label>`;
+const caseFields=c=>`<div class="f">${field('worker','Worker or claimant',c.worker,'required autocomplete="off"')}${field('ref','Case number',c.ref,'autocomplete="off"')}
+ ${field('due','Final deadline',c.due,'type="date"')}${field('got','Date you got the case',c.got,'type="date"')}
+ ${field('employer','Employer',c.employer,'autocomplete="off"')}${field('employerContact','Employer contact',c.employerContact,'autocomplete="off"')}
+ ${field('type','Type of claim',c.type,'autocomplete="off"')}<label>State<select name="state" id="f-state">${opts([['','Choose'],'VIC','NSW','QLD','SA','WA','TAS','ACT','NT'],c.state)}</select></label>
+ <label class="w">Notes<textarea name="notes" id="f-notes">${esc(c.notes)}</textarea></label></div>`;
+function pNew(){show(`<h2>New case</h2><form data-form="newcase">${caseFields({got:today()})}<label class="chk" style="margin-top:12px"><input type="checkbox" name="steps" id="f-steps" checked>Add the usual steps, from reading the file to sending the report</label><div class="end"><button class="main">Add case</button></div></form>`)}
+function pCase(id){
+  const c=theCase(id);if(!c)return D.close();
+  const its=S.items.filter(i=>i.caseId===id),ts=S.time.filter(t=>t.caseId===id);
+  const row=i=>{const l=!i.done&&locked(i);return `<div class="step ${i.done?'done':''}"><button class="tick ${i.done?'on':''}" data-act="${i.done?'undone':'done'}" data-stay="1" data-id="${esc(i.id)}" aria-label="${i.done?'Mark not done':'Mark done'}: ${esc(ttl(i))}"></button><div class="b"><button class="t" data-act="item" data-id="${esc(i.id)}">${esc(ttl(i))}</button><div class="s">${i.done?'Done '+esc(nice(i.done)):l?'After: '+esc(after(i)):i.who==='me'?(i.due?(i.due<today()?'Was due ':'Do by ')+esc(when(i.due)):'Ready now'):(i.person?'From '+esc(i.person)+'. ':'')+(i.chaseOn?'Chase '+esc(when(i.chaseOn)):'No chase date')}</div></div>${i.done?'':!l&&i.who==='other'?`<button data-act="chase" data-id="${esc(i.id)}">Chase</button>`:`<span class="who ${l?'l':''}">${l?'Not yet':'You'}</span>`}</div>`};
+  show(`<h2>${esc(c.worker||c.ref||'Unnamed case')}</h2><p class="s">${esc([c.ref,c.type,c.employer,c.state].filter(Boolean).join(', '))}</p>${c.due?`<p>Final deadline <b>${esc(when(c.due))}</b></p>`:''}
+  ${c.notes?`<p style="margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(c.notes)}</p>`:''}
+  <h3>Stages</h3>${STAGES.map((sn,n)=>{const a=its.filter(i=>i.stage===n),d=c.stages[n],cur=n===nowStage(c);return `<details class="stage" ${cur?'open':''} style="--c:${TINT[n]}"><summary><span class="sn ${d?'on':cur?'cur':''}">${d?'✓':n+1}</span><span class="b">${sn}</span><span class="s">${d?'Complete':a.length?`${a.filter(i=>i.done).length} of ${a.length} done`:'No tasks'}</span></summary>${n===2?ivs(id).map(v=>`<div class="iv"><span class="b">${esc(v.who||'Unnamed')}</span><select class="n${v.state}" id="iv-${esc(v.id)}" data-iv="${esc(v.id)}" aria-label="Interview with ${esc(v.who)}">${opts(IVSTATE.map((t,z)=>[String(z),t]),String(v.state))}</select>${v.state===0?`<button data-act="book" data-stay="1" data-id="${esc(v.id)}">${v.at?esc(nice(v.at))+(v.time?', '+clock(v.time):''):'Book a time'}</button>`:''}<button class="quiet" data-act="deliv" data-id="${esc(v.id)}" aria-label="Remove interview with ${esc(v.who)}">Remove</button></div>`).join('')+`<div class="acts"><button data-act="newiv" data-id="${esc(id)}">Add an interview</button></div>`:''}
+  ${a.filter(i=>!i.done).map(row).join('')}${a.some(i=>i.done)?`<details class="old"><summary>${a.filter(i=>i.done).length} finished</summary>${a.filter(i=>i.done).map(row).join('')}</details>`:''}
+  <div class="acts"><button class="quiet" data-act="stage" data-id="${esc(id)}" data-n="${n}">${d?'Reopen this stage':'Mark stage complete'}</button></div></details>`}).join('')}
+  <div class="acts"><button data-act="newitem" data-id="${esc(id)}">Add a task</button><button data-act="time" data-id="${esc(id)}">Add time</button>${ts.length?`<span class="s" style="align-self:center">${hrs(ts.reduce((a,t)=>a+t.mins,0))} recorded</span>`:''}</div>
+  <details style="margin-top:18px"><summary>Edit case details</summary><form data-form="case" data-id="${esc(id)}">${caseFields(c)}<div class="end"><button class="main">Save changes</button></div></form></details>
+  <div class="end">${c.closed?`<button data-act="reopen" data-id="${esc(id)}">Reopen case</button>`:`<button class="main" data-act="closecase" data-id="${esc(id)}">Close case</button>`}<button class="danger" data-act="delcase" data-id="${esc(id)}">Delete case</button></div>`);
+}
+function askStage(c,n,open){show(`<h2>${plural(open,'task is','tasks are')} still open in ${esc(STAGES[n])}</h2><p>Tick ${open===1?'it':'them'} off and mark the stage complete?</p><div class="end"><button class="main" data-act="stage2" data-id="${esc(c.id)}" data-n="${n}">Yes, complete it</button><button data-act="case" data-id="${esc(c.id)}">Go back</button></div>`)}
+function afterOpts(caseId,self,v){
+  const ups=new Set(self?[self]:[]);let grew=true; // leave out anything that already depends on this one
+  while(grew){grew=false;for(const i of S.items)if(i.after&&ups.has(i.after)&&!ups.has(i.id)){ups.add(i.id);grew=true}}
+  return opts([['','It can start now'],...S.items.filter(i=>i.caseId===caseId&&!ups.has(i.id)&&(!i.done||i.id===v)).map(i=>[i.id,ttl(i)])],v);
+}
+function pItem(id,caseId){
+  const i=id?item(id):{who:'me',kind:'Other',caseId:caseId||'',stage:Math.max(0,nowStage(theCase(caseId)||openCases()[0]||{stages:[false]})),since:today(),chaseOn:addWork(today(),S.chaseDays)};
+  const cs=openCases();if(!id&&!cs.length){pNew();return toast('Add a case first, then add tasks to it.')}
+  const cid=i.caseId||cs[0].id;
+  show(`<h2>${id?'Edit task':'Add a task'}</h2><form data-form="item" data-id="${esc(id||'')}">
+  <div class="f"><label class="w">Case<select name="caseId" id="f-caseId" ${id?'disabled':''}>${opts((id?[theCase(cid)]:cs).map(c=>[c.id,label(c)||'Unnamed case']),cid)}</select></label>
+  <label>Whose turn is it?<select name="who" id="f-who">${opts([['me','Mine'],['other',"I'm waiting on someone"]],i.who)}</select></label>
+  <label>Type<select name="kind" id="f-kind">${opts(KINDS.includes(i.kind)||!i.kind?KINDS:[i.kind,...KINDS],i.kind)}</select></label>
+  ${field('title','<span id="tl"></span>',i.title,'required autocomplete="off"','w')}
+  <div class="w f" id="oth" style="margin:0">${field('person','Who from?',i.person,'autocomplete="off"')}${field('contact','Their email or phone',i.contact,'autocomplete="off"')}${field('since','Asked on',i.since,'type="date"')}${field('chaseOn','Chase on',i.chaseOn,'type="date"')}</div>
+  <div id="own">${field('due','Do by',i.due,'type="date"')}</div>
+  <label class="w">Stage<select name="stage" id="f-stage">${opts(STAGES.map((t,n)=>[String(n),t]),String(i.stage))}</select></label>
+  <label class="w">Starts after<select name="after" id="f-after">${afterOpts(cid,id,i.after)}</select></label>
+  <label class="chk w"><input type="checkbox" name="allIv" id="f-allIv" ${i.allIv?'checked':''}>Wait until every interview is complete</label></div>
+  <div class="end"><button class="main">${id?'Save changes':'Add task'}</button>${id&&(i.chaseOn&&i.who==='other'||i.due)?`<button type="button" data-act="ics" data-id="${esc(id)}">Add reminder to calendar</button>`:''}${id?`<button type="button" class="danger" data-act="delitem" data-id="${esc(id)}">Delete</button>`:''}</div></form>`);
+  whoSwap();
+}
+function whoSwap(){const o=$('#f-who').value==='other';$('#oth').style.display=o?'':'none';$('#own').style.display=o?'none':'';$('#tl').textContent=o?'What do you need from them?':'What needs doing?'}
+function chaseText(i){
+  const c=theCase(i.caseId),first=(i.person||'').trim().split(/\s+/)[0]||'there',w=lower(i.title);
+  const asked=i.since?` I got in touch about it on ${day(i.since).toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'long'})}.`:'';
+  return `Hi ${first},\n\nJust checking in on the ${w}.${asked} Could you please let me know when you can get that to me?\n\nIf anything is holding it up, give me a call and we can sort it out.\n\nThanks,\n${S.name}`;
+}
+function pChase(id){
+  const i=item(id);
+  show(`<h2>Chase ${esc(i.person||'them')}</h2><p class="s">${esc(i.title)} for ${esc(label(theCase(i.caseId)))}${i.contact?'. '+esc(i.contact):''}</p>
+  <form data-form="chase" data-id="${esc(id)}"><div class="f"><label class="w">Message<textarea name="msg" id="f-msg" rows="10">${esc(chaseText(i))}</textarea></label></div>
+  <div class="acts"><button type="button" data-act="copymsg">Copy message</button>${/^\S+@\S+$/.test(i.contact)?`<button type="button" data-act="mail" data-id="${esc(id)}">Open in email</button>`:''}</div>
+  <div class="f">${field('next','If no answer, chase again on',addWork(today(),S.chaseDays),'type="date" required')}</div>
+  <div class="end"><button class="main">I've chased them</button><button type="button" data-act="done" data-id="${esc(id)}">Got it already</button></div></form>`);
+}
+function pTime(caseId,kind){
+  const cs=S.cases.filter(c=>!c.closed||c.id===caseId);if(!cs.length)return toast('Add a case first.');
+  show(`<h2>Add time</h2><p class="s">Put in the time you actually spent.</p><form data-form="time"><div class="f"><label class="w">Case<select name="caseId" id="f-caseId">${opts(cs.map(c=>[c.id,label(c)]),caseId||cs[0].id)}</select></label>
+  <label>What for?<select name="kind" id="f-kind">${opts(KINDS,kind||'Other')}</select></label>${field('date','Date',today(),'type="date" required')}
+  ${field('mins','Minutes','','type="number" min="1" max="1440" step="1" required inputmode="numeric"')}${field('note','Note','','autocomplete="off"')}</div>
+  <div class="acts">${[6,12,30,60,120].map(m=>`<button type="button" data-act="mins" data-id="${m}">${hrs(m)}</button>`).join('')}</div><div class="end"><button class="main">Save time</button></div></form>`);
+}
+function pSettings(){
+  const N=window.Notification?Notification.permission:'none';
+  show(`<h2>Settings</h2><form data-form="settings"><div class="f">${field('name','Your name',S.name,'required')}${field('chaseDays','Working days before chasing',S.chaseDays,'type="number" min="1" max="30" required')}</div><div class="end"><button class="main">Save</button></div></form>
+  <h3>Reminders</h3><p>${APP?'Case Desk pops up a reminder between 8 am and 6 pm when someone needs chasing, a task is due or a final deadline is within 2 days. It works with this window closed, as long as its icon is showing near the clock. Reminders show numbers only, no names.':N==='granted'?'On. They show while Case Desk is open.':N==='denied'?'Your browser is blocking them for this page.':N==='none'?'This browser does not support them.':'They show while Case Desk is open, with no names.'}</p>${!APP&&N==='default'?'<div class="acts"><button data-act="notify">Turn on reminders</button></div>':''}
+  ${APP?`<h3>Email</h3><p>${M.state==='off'?'Not connected.':esc(M.user)+' is connected.'}</p><div class="acts"><button data-act="pmail">${M.state==='off'?'Connect Gmail':'Change'}</button>${M.state==='off'?'':'<button data-act="moff">Disconnect</button>'}</div>`:''}
+  ${APP?`<h3>Google Calendar</h3><p>${G.state==='off'?'Not connected.':G.state==='refused'?'Google has stopped accepting the link. Connect it again.':G.state==='ok'?'Connected, checked at '+esc(G.at)+'.':'Connected, but Google can\'t be reached right now.'}</p><div class="acts"><button data-act="pcal">${G.state==='off'?'Connect Google Calendar':'Change'}</button>${G.state==='off'?'':'<button data-act="caloff">Disconnect</button>'}</div>`:''}
+  ${APP?`<h3>Updates</h3><p>You have version ${esc(U.version)}.${U.latest?` Version ${esc(U.latest)} is ready. ${esc(U.news)}`:' Case Desk looks for new versions by itself and tells you here and on the Cases page.'} Updating keeps your cases and settings, and saves a copy of them first.</p><div class="acts">${U.latest?'<button class="main" data-act="upnow">Update now</button>':'<button data-act="upcheck">Check for updates</button>'}<button data-act="upfile">Use an update file</button></div>`:''}
+  <h3>Backup</h3><p>${APP?'Your cases are kept on this computer in a file only your Windows sign-in can open. If the computer is lost or replaced, you will need a backup.':'Your cases are saved only in this browser on this computer. Clearing browser data or moving this file would lose them.'}</p>
+  <div class="acts"><button class="main" data-act="backup">Save a backup</button><button data-act="restore">Restore a backup</button></div>
+  <h3>Start again</h3><div class="acts"><button data-act="fresh">${S.sample?'Clear the made-up cases':'Clear everything'}</button><button data-act="demo">Load the made-up cases</button></div>`);
+}
+function sure(text,yes,act,id=''){show(`<h2>${esc(text)}</h2><div class="end"><button class="main" data-act="${act}" data-id="${esc(id)}">${esc(yes)}</button><button data-act="close">Cancel</button></div>`)}
+
+function pMail(){show(`<h2>Connect Gmail</h2><p>Case Desk needs an app password, which is a separate 16-letter password made in the Google account. It is not the normal Gmail password.</p><p style="margin-top:10px">In a browser, sign in to that Gmail account and go to <b>myaccount.google.com/apppasswords</b>. Name it Case Desk and copy the letters it gives you. If Google says it isn't available, turn on 2-Step Verification for the account first.</p>
+  <form data-form="mail"><div class="f">${field('user','Gmail address',M.user,'type="email" required autocomplete="off"','w')}${field('pass','App password','','type="password" required autocomplete="off"','w')}</div><p class="s" style="margin-top:12px">Case Desk only looks: it reads who sent each email, the subject and the time, and never sends, changes or deletes anything. The password is stored encrypted on this computer.</p><div class="end"><button class="main" id="mgo">Connect</button></div></form>`)}
+function pBook(id,stay){const v=theIv(id);show(`<h2>When is the interview with ${esc(v.who)}?</h2><form data-form="book" data-id="${esc(id)}" ${stay?`data-stay="${esc(stay)}"`:''}><div class="f">${field('at','Date',v.at,'type="date" required')}${field('time','Time (your local time)',v.time,'type="time"')}</div><div class="end"><button class="main">Save booking</button><button type="button" data-act="close">Not now</button></div></form>`)}
+function pCal(){show(`<h2>Connect Google Calendar</h2><p>Case Desk needs your calendar's private link. On a computer, open <b>calendar.google.com</b>, then:</p><ol><li>On the left, point at your calendar, click the three dots, then <b>Settings and sharing</b>.</li><li>Scroll to <b>Integrate calendar</b>.</li><li>Copy the <b>Secret address in iCal format</b>.</li></ol>
+  <form data-form="cal"><div class="f">${field('link','Secret address','','type="password" required autocomplete="off"','w')}</div><p class="s" style="margin-top:12px">Anyone with this link can read the calendar, so don't share it. It is stored encrypted on this computer. Case Desk can only read the calendar, not change it.</p><div class="end"><button class="main" id="cgo">Connect</button></div></form>`)}
+function pIv(id){show(`<h2>Add an interview</h2><form data-form="iv" data-id="${esc(id)}"><div class="f">${field('ivwho','Who are you interviewing?','','required autocomplete="off"')}${field('contact','Their email or phone','','autocomplete="off"')}</div><p class="s" style="margin-top:12px">This adds the usual tasks: book a time, write questions, hold the interview, write up the statement and get it signed.</p><div class="end"><button class="main">Add interview</button></div></form>`)}
+
+/* ---------- backups are locked with a password ---------- */
+const b64=u=>{let t='';for(const x of new Uint8Array(u))t+=String.fromCharCode(x);return btoa(t)}, unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+async function passKey(pw,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:600000},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function lock(text,pw){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));return JSON.stringify({caseDeskBackup:1,salt:b64(salt),iv:b64(iv),data:b64(await crypto.subtle.encrypt({name:'AES-GCM',iv},await passKey(pw,salt),new TextEncoder().encode(text)))})}
+async function unlock(b,pw){return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(b.iv)},await passKey(pw,unb64(b.salt)),unb64(b.data)))}
+let locked_=null;
+function pBackup(){show(`<h2>Save a backup</h2><p>Choose a password for this backup. You will need it to restore. Nobody can recover it for you, so write it down somewhere safe.</p><form data-form="backup"><div class="f">${field('p1','Password (at least 10 characters)','','type="password" minlength="10" required autocomplete="new-password"')}${field('p2','Type it again','','type="password" required autocomplete="new-password"')}</div><div class="end"><button class="main">Save backup</button></div></form>`)}
+function pUnlock(){show(`<h2>Restore a backup</h2><p>Type the password you gave this backup. It will replace the cases showing now.</p><form data-form="unlock"><div class="f">${field('p1','Password','','type="password" required autocomplete="off"','w')}</div><div class="end"><button class="main">Restore</button></div></form>`)}
+function useBackup(d){snap();S=d;if(bad)force=true;bad=false;save();draw();shut();toast(`Restored ${plural(d.cases.length,'case','cases')}.`,undoBtn)}
+
+/* ---------- actions ---------- */
+function toast(t,extra=''){const el=$('#toast');clearTimeout(toastT);if(el.matches(':popover-open'))el.hidePopover();(D.open?D:document.body).append(el);el.innerHTML=`<span>${esc(t)}</span>${extra}`;el.hidden=false;el.showPopover();toastT=setTimeout(hideToast,9000)}
+function hideToast(){const el=$('#toast');if(el.matches(':popover-open'))el.hidePopover();el.hidden=true}
+const undoBtn='<button data-act="undo">Undo</button>';
+function freeToast(){const el=$('#toast');if(D.contains(el)){hideToast();document.body.append(el)}} // the dialog is redrawn, so the toast must not be inside it
+function shut(){freeToast();if(D.open)D.close()}
+function startWait(i){if(i.who==='other'&&!i.done&&!locked(i)){i.since=today();i.chaseOn=addWork(today(),S.chaseDays)}}
+const syncAll=(c,n)=>{syncStage(c,n);if(n!==2)syncStage(c,2)};
+/* an interview's colour follows its tasks */
+function ivFollows(i){
+  const v=i.iv&&theIv(i.iv);if(!v)return;const a=S.items.filter(x=>x.iv===v.id),d=k=>a.some(x=>x.k===k&&x.done);
+  v.state=a.some(x=>x.k==='again'&&!x.done)?2:d('sign')?3:d('int')?1:0;
+}
+/* setting the colour by hand ticks or reopens the tasks to match */
+function setIv(id,n){
+  const v=theIv(id),a=S.items.filter(i=>i.iv===id),c=theCase(v.caseId);snap();
+  change(()=>{
+    const upto={0:-1,1:2,2:2,3:4}[n];
+    for(const i of a){const z=IVSTEPS.findIndex(s=>s[0]===i.k);if(z<0){if(n!==2&&!i.done)i.done=today()}else if(z<=upto){if(!i.done)i.done=today()}else if(n<2&&i.done&&z>=2)i.done=''}
+    if(n===2&&!a.some(i=>i.k==='again'&&!i.done))S.items.push(newItem(c.id,{title:'Reclarify a few points',kind:'Phone call',k:'again',iv:id,stage:2}));
+    v.state=n;
+  });
+  syncStage(c.id,1);syncStage(c.id,2);save();draw();pCase(c.id);toast(`${v.who||'Interview'}: ${IVSTATE[n].toLowerCase()}.`,undoBtn);
+}
+function finish(id,stay){
+  const i=item(id);snap();
+  const next=change(()=>{i.done=today();ivFollows(i)});syncAll(i.caseId,i.stage);save();draw();
+  if(i.k==='ask'&&theIv(i.iv))pBook(i.iv,stay);else if(stay)pCase(i.caseId);else shut();
+  toast(next.length?`Done. Next: ${next.map(ttl).join(', ')}.`:'Done.',undoBtn+(i.who==='me'?`<button data-act="time" data-id="${esc(i.caseId)}" data-kind="${esc(i.kind)}">Add time</button>`:''));
+}
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+async function copy(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const a=document.createElement('textarea');a.value=t;(D.open?D:document.body).append(a);a.select();const ok=document.execCommand('copy');a.remove();return ok}}
+function ics(i){
+  const c=theCase(i.caseId),d=(i.who==='other'?i.chaseOn:i.due).replaceAll('-',''),e=s=>s.replace(/[\\;,]/g,'\\$&').replace(/\r?\n/g,' ');
+  const stamp=new Date().toISOString().replace(/[-:]|\.\d+/g,'');
+  download('reminder.ics',['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Case Desk//EN','BEGIN:VEVENT','UID:'+i.id+'@casedesk','DTSTAMP:'+stamp,`DTSTART:${d}T090000`,`DTEND:${d}T091500`,'SUMMARY:'+e(`${i.who==='other'?'Chase':'Do'}: ${i.title}${c.ref?' ('+c.ref+')':''}`),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Reminder','TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR',''].join('\r\n'),'text/calendar');
+}
+const act={
+  view(id){view=id;draw();scrollTo(0,0)}, close(){shut()}, closed(){showClosed=!showClosed;draw()},
+  newcase(){pNew()}, newitem(id){pItem('',id)}, case(id){pCase(id)}, item(id){pItem(id)}, chase(id){pChase(id)}, settings(){pSettings()},
+  done(id,el){finish(id,el.dataset.stay)},
+  undone(id){const i=item(id);snap();i.done='';ivFollows(i);syncAll(i.caseId,i.stage);save();draw();pCase(i.caseId);toast('Back on the list.',undoBtn)},
+  stage(id,el){const c=theCase(id),n=+el.dataset.n,open=inStage(c,n).filter(i=>!i.done).length;
+    if(c.stages[n]){snap();c.stages[n]=false;save();draw();pCase(id);toast('Stage reopened.',undoBtn)}else if(open)askStage(c,n,open);else act.stage2(id,el)},
+  stage2(id,el){const c=theCase(id),n=+el.dataset.n;snap();change(()=>{const a=inStage(c,n).filter(i=>!i.done);a.forEach(i=>i.done=today());a.forEach(ivFollows);if(n===2)ivs(id).forEach(v=>v.state=3)});if(n!==2)syncStage(id,2);c.stages[n]=true;save();draw();pCase(id);toast(`${STAGES[n]} complete.`,undoBtn)},
+  undo(){if(!undoTo)return;const wasCase=D.open;S=clean(JSON.parse(undoTo));undoTo=null;save();draw();if(wasCase)shut();hideToast();toast('Undone.')},
+  time(id,el){hideToast();pTime(id,el.dataset.kind)}, mins(id){$('#f-mins').value=id},
+  deltime(id){snap();S.time=S.time.filter(t=>t.id!==id);save();draw();toast('Removed.',undoBtn)},
+  async copytime(id){const ts=S.time.filter(t=>t.caseId===id).sort((a,b)=>a.date.localeCompare(b.date)),c=theCase(id);toast(await copy([c.ref||'Case',...ts.map(t=>[nice(t.date),t.kind,t.note,hrs(t.mins)].filter(Boolean).join('\t')),'Total\t'+hrs(ts.reduce((a,t)=>a+t.mins,0))].join('\n'))?'Copied. It uses the case number, not the name.':'Could not copy.')},
+  async copymsg(){toast(await copy($('#f-msg').value)?'Message copied.':'Could not copy. Select the text and press Ctrl+C.')},
+  mail(id){const i=item(id),c=theCase(i.caseId),a=document.createElement('a');a.href=`mailto:${encodeURIComponent(i.contact).replace('%40','@')}?subject=${encodeURIComponent('Following up'+(c.ref?': '+c.ref:''))}&body=${encodeURIComponent($('#f-msg').value.replace(/\n/g,'\r\n'))}`;a.click()},
+  ics(id){ics(item(id));toast('Open the downloaded file to add it to your calendar.')},
+  delitem(id){const i=item(id);snap();change(()=>{S.items=S.items.filter(x=>x.id!==id);S.items.forEach(x=>{if(x.after===id)x.after=i.after})});syncStage(i.caseId,i.stage);save();draw();shut();toast('Task deleted.',undoBtn)},
+  newiv(id){pIv(id)}, book(id,el){pBook(id,el.dataset.stay)}, prep(id){pPrep(id)}, confirm(id){pConfirm(id)},
+  sent(id){snap();theIv(id).prep.confirm=true;save();draw();pPrep(id);toast('Confirmation ticked off.',undoBtn)},
+  delx(id,el){snap();theIv(id).extra.splice(+el.dataset.n,1);save();draw();pPrep(id);toast('Removed.',undoBtn)},
+  cmail(id,el){const c=theCase(theIv(id).caseId),a=document.createElement('a');a.href=`mailto:${encodeURIComponent(el.dataset.to).replace('%40','@')}?subject=${encodeURIComponent('Interview time'+(c.ref?': '+c.ref:''))}&body=${encodeURIComponent($('#f-msg').value.replace(/\n/g,'\r\n'))}`;a.click()},
+  async gcal(id){const v=theIv(id),c=theCase(v.caseId),o={do:'new',date:v.at,time:v.time,ref:c.ref};
+    if(APP)try{await calDo(o);watchCal=Date.now()}catch(e){return toast(e.message)}else open('https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('Interview'+(c.ref?' ('+c.ref+')':'')),'_blank','noopener');
+    toast('Save it in Google Calendar. It shows the case number, not the name.'+(G.state==='off'?' Then tick it off here.':''))}, pmail(){pMail()},
+  async mcheck(){try{await mailDo({do:'check'});draw();toast(M.state==='ok'?'Checked.':'Gmail could not be reached.')}catch(e){toast(e.message)}},
+  upfile(){const f=document.createElement('input');f.type='file';f.accept='.cdupdate';f.onchange=async()=>doUpdate(await f.files[0].text());f.click()},
+  upnow(){doUpdate('latest')},
+  async upcheck(){try{U=await upAsk('check');draw();pSettings();toast(U.latest?'Version '+U.latest+' is ready.':'You have the newest version.')}catch(e){toast(e.message)}},
+  pcal(){pCal()},
+  async caloff(){try{await calDo({do:'disconnect'});draw();shut();toast('Google Calendar disconnected.')}catch(e){toast(e.message)}},
+  async moff(){try{await mailDo({do:'disconnect'});draw();shut();toast('Gmail disconnected. You can also remove the app password in the Google account.')}catch(e){toast(e.message)}},
+  async mopen(id){try{await mailDo({do:'open',id})}catch(e){toast(e.message)}},
+  mdone(id){const m=M.messages.find(x=>x.id===id),d=mark(m).done;setMark(m,{done:d?'':today()});toast(d?'Put back.':'Done.',undoBtn)},
+  mtask(id){const m=M.messages.find(x=>x.id===id),c=mailCase(m);pItem('',c?c.id:'');if($('#f-title')){$('#f-title').value='Reply to '+m.name;$('#f-kind').value='Email';$('#f-who').value='me';whoSwap()}},
+  deliv(id){const v=theIv(id);snap();change(()=>{const gone=S.items.filter(i=>i.iv===id).map(i=>i.id);S.items=S.items.filter(i=>i.iv!==id);S.items.forEach(i=>{if(gone.includes(i.after))i.after=''});S.ivs=S.ivs.filter(x=>x.id!==id)});syncStage(v.caseId,1);syncStage(v.caseId,2);save();draw();pCase(v.caseId);toast('Interview and its tasks removed.',undoBtn)},
+  closecase(id){snap();theCase(id).closed=today();save();draw();shut();toast('Case closed.',undoBtn)},
+  reopen(id){snap();theCase(id).closed='';save();draw();pCase(id);toast('Case reopened.',undoBtn)},
+  delcase(id){sure('Delete this case, its tasks and its time?','Delete case','delcase2',id)},
+  delcase2(id){snap();S.cases=S.cases.filter(c=>c.id!==id);S.items=S.items.filter(i=>i.caseId!==id);S.ivs=S.ivs.filter(v=>v.caseId!==id);S.time=S.time.filter(t=>t.caseId!==id);save();draw();shut();toast('Case deleted.',undoBtn)},
+  fresh(){sure(S.sample?'Clear the made-up cases? Any you added yourself will stay.':'Clear every case on this computer?','Clear','fresh2')},
+  fresh2(){snap();const keep=S.sample?S.cases.filter(c=>!c.sample):[],mineIds=new Set(keep.map(c=>c.id)),own=x=>mineIds.has(x.caseId);S={...blank(),name:S.name,chaseDays:S.chaseDays,cases:keep,items:S.items.filter(own),ivs:S.ivs.filter(own),time:S.time.filter(own)};if(bad)force=true;bad=false;save();draw();shut();toast('Cleared.',undoBtn)},
+  demo(){if(!S.cases.some(c=>!c.sample))act.demo2();else sure('Replace your cases with the made-up ones? Save a backup first.','Replace','demo2')},
+  demo2(){snap();S=samples();if(bad)force=true;bad=false;save();draw();shut();toast('Made-up cases loaded.',undoBtn)},
+  backup(){if(bad)return toast('Restore a backup first.');pBackup()},
+  restore(){const f=document.createElement('input');f.type='file';f.accept='.json,.casedesk';f.onchange=async()=>{try{const d=JSON.parse(await f.files[0].text());if(d.caseDeskBackup===1){locked_=d;pUnlock()}else useBackup(clean(d))}catch(e){toast('That is not a Case Desk backup. Nothing was changed.')}};f.click()},
+  async notify(){await Notification.requestPermission();pSettings();remind()},
+};
+const forms={
+  async cal(o){const b=$('#cgo');b.disabled=true;b.textContent='Connecting...';try{await calDo({do:'connect',link:o.link});shut();draw();toast('Google Calendar connected.')}catch(e){toast(e.message);b.disabled=false;b.textContent='Connect'}},
+  extra(o,id){snap();theIv(id).extra.push({t:o.t.trim(),done:false});save();draw();pPrep(id);$('#f-t').focus()},
+  book(o,id,f){const v=theIv(id),c=theCase(v.caseId);snap();const moved=v.at&&(v.at!==o.at||v.time!==o.time);if(moved)v.prep.confirm=v.prep.cal=false;v.at=o.at;v.time=o.time;
+    const a=S.items.filter(i=>i.iv===id&&!i.done);
+    change(()=>{for(const i of a){if(i.k==='ask')i.done=today();if(i.k==='int')i.due=o.at}});syncStage(c.id,1);syncStage(c.id,2);save();draw();if(f.dataset.stay==='prep')pPrep(id);else if(f.dataset.stay)pCase(c.id);else shut();toast(`${moved?'New time, so confirm it and update the calendar again. ':''}Interview booked for ${when(o.at)}${o.time?' at '+clock(o.time):''}.`,undoBtn)},
+  async mail(o){const b=$('#mgo');b.disabled=true;b.textContent='Connecting...';try{await mailDo({do:'connect',user:o.user,pass:o.pass});view='mail';shut();draw();toast('Gmail connected.')}catch(e){toast(e.message);b.disabled=false;b.textContent='Connect'}},
+  iv(o,id){snap();const c=theCase(id),[v,a]=buildIv(c,o.ivwho.trim(),o.contact.trim());S.ivs.push(v);S.items.push(...a);a.forEach(startWait);syncStage(id,1);syncStage(id,2);save();draw();pCase(id);toast('Interview added.',undoBtn)},
+  newcase(o){snap();const c={id:uid(),closed:'',senders:[],stages:STAGES.map(()=>false),...caseVals(o)};S.cases.push(c);if(o.steps){const a=build(c),[v,b]=buildIv(c,c.worker,'',a[0].id);S.items.push(...a,...b);S.ivs.push(v)}save();draw();pCase(c.id);toast('Case added.',undoBtn)},
+  case(o,id){snap();const c=theCase(id),v=caseVals(o),was={...c};Object.assign(c,v);for(const x of ivs(id))if(x.who===was.worker)x.who=c.worker;for(const i of S.items)if(i.caseId===id&&!i.done&&i.person){if(i.person===was.worker)i.person=c.worker;else if(i.person===(was.employerContact||was.employer||'Employer'))i.person=c.employerContact||c.employer||'Employer'}save();draw();pCase(id);toast('Saved.',undoBtn)},
+  item(o,id){snap();const v={title:o.title.trim(),kind:o.kind,who:o.who,person:o.person.trim(),contact:o.contact.trim(),since:o.since,chaseOn:o.chaseOn,due:o.due,after:o.after,allIv:!!o.allIv,stage:+o.stage},was=id?item(id).stage:v.stage,cid=id?item(id).caseId:o.caseId;
+    if(id){Object.assign(item(id),v);const x=item(id);if(x.k==='int'&&theIv(x.iv))theIv(x.iv).at=x.due}else S.items.push(newItem(o.caseId,v));syncStage(cid,v.stage);if(was!==v.stage)syncStage(cid,was);save();draw();shut();toast('Saved.',undoBtn)},
+  chase(o,id){snap();const i=item(id);i.chased.push(today());i.chaseOn=o.next;save();draw();shut();toast(`Noted. Chase again ${when(o.next)}.`,undoBtn)},
+  time(o){snap();S.time.push({id:uid(),caseId:o.caseId,date:o.date,kind:o.kind,mins:+o.mins,note:o.note.trim()});save();draw();shut();toast(`${hrs(+o.mins)} saved.`,undoBtn)},
+  async backup(o){if(o.p1!==o.p2)return toast('Those two passwords are different.');const text=await lock(JSON.stringify({...S,backup:today()}),o.p1);S.backup=today();save();download(`Case Desk backup ${today()}.casedesk`,text,'application/octet-stream');draw();shut();toast('Backup sent to your Downloads folder. Copy it somewhere other than this computer.')},
+  async unlock(o){let d;try{d=clean(JSON.parse(await unlock(locked_,o.p1)))}catch(e){return toast('That password did not work, or the file is damaged. Nothing was changed.')}locked_=null;useBackup(d)},
+  settings(o){S.name=o.name.trim();S.chaseDays=+o.chaseDays;save();draw();shut();toast('Saved.')},
+};
+const caseVals=o=>Object.fromEntries(['worker','ref','due','got','employer','employerContact','type','state','notes'].map(k=>[k,(o[k]||'').trim()]));
+
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b)act[b.dataset.act](b.dataset.id,b);else if(e.target===D)shut()});
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;forms[f.dataset.form](Object.fromEntries(new FormData(f)),f.dataset.id,f)});
+function tickPrep(id,k,on){
+  const v=theIv(id);snap();
+  if(k==='q'){const q=S.items.find(i=>i.iv===id&&i.k==='q');change(()=>{q.done=on?today():''});syncStage(q.caseId,q.stage)}
+  else if(k[0]==='x')v.extra[+k.slice(1)].done=on;else v.prep[k]=on;
+  save();draw();pPrep(id);$('#p-'+k).focus();
+}
+document.addEventListener('change',e=>{if(e.target.dataset.prep)tickPrep(e.target.dataset.id,e.target.dataset.prep,e.target.checked);if(e.target.dataset.mail){const m=M.messages.find(x=>x.id===e.target.dataset.mail);choose(m,e.target.value)}if(e.target.dataset.iv)setIv(e.target.dataset.iv,+e.target.value);if(e.target.id==='f-who')whoSwap();if(e.target.id==='f-caseId'&&$('#f-after'))$('#f-after').innerHTML=afterOpts(e.target.value,'','')});
+D.addEventListener('cancel',e=>{e.preventDefault();shut()});
+$('#find').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();draw()});
+addEventListener('storage',e=>{if(e.key===KEY&&e.newValue){try{S=clean(JSON.parse(e.newValue));undoTo=null;draw()}catch(x){}}});
+
+/* ---------- reminders: once a day per item, while the page is open ---------- */
+let drawnOn=today();
+function remind(){
+  if(drawnOn!==today()){drawnOn=today();draw()}
+  if(APP||bad||!window.Notification||Notification.permission!=='granted')return;
+  const t=today(),old=S.notified[t]||[],due=[...waits().filter(i=>i.chaseOn&&i.chaseOn<=t),...mine().filter(i=>i.due&&i.due<=t)].filter(i=>!theCase(i.caseId).sample&&!old.includes(i.id));
+  if(!due.length)return;
+  S.notified={[t]:[...old,...due.map(i=>i.id)]};save();
+  const c=due.filter(i=>i.who==='other').length,m=due.length-c;
+  try{new Notification('Case Desk',{body:[c&&plural(c,'person','people')+' to chase',m&&plural(m,'task','tasks')+' due'].filter(Boolean).join(', ')+' today.'})}catch(e){}
+}
+draw();remind();setInterval(remind,60000);
+if(APP){mailLook();setInterval(mailLook,30000)}
+}
+</script>
+</body>
+</html>
