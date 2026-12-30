@@ -12,7 +12,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Case Desk")]
 [assembly: AssemblyProduct("Case Desk")]
-[assembly: AssemblyVersion("1.4.0.0")]
+[assembly: AssemblyVersion("1.5.0.0")]
 
 namespace CaseDesk
 {
@@ -194,6 +194,12 @@ namespace CaseDesk
             {
                 var told = Told(file, day); string soon = Due.Soon(store.Read(), now, told);
                 if (soon != "") { File.WriteAllLines(file, told.ToArray()); icon.ShowBalloonTip(20000, "Case Desk", soon, ToolTipIcon.None); return; }
+            }
+            catch (UnreadableException) { } catch (IOException) { }
+            try // a timer left running would put hours on the wrong job
+            {
+                var told = Told(file, day); string left = Due.Left(store.Read(), DateTime.UtcNow, told);
+                if (left != "") { File.WriteAllLines(file, told.ToArray()); icon.ShowBalloonTip(20000, "Case Desk", left, ToolTipIcon.None); return; }
             }
             catch (UnreadableException) { } catch (IOException) { }
             if (now.Hour < FirstHour || now.Hour >= LastHour) return;

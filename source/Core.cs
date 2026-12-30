@@ -355,6 +355,18 @@ namespace CaseDesk
             return said.Count == 0 ? "" : string.Join(", ", said.ToArray()) + ". Click here for the number or meeting link.";
         }
 
+        /// A work timer that has been running for 2 hours or more, mentioned every 2 hours, or "".
+        public static string Left(string json, DateTime utc, ICollection<string> seen)
+        {
+            var root = Parse(json) as Dictionary<string, object>; object o, p, s, h; if (root == null || !root.TryGetValue("timer", out o)) return "";
+            var t = o as Dictionary<string, object>; if (t == null || (t.TryGetValue("paused", out p) && p is bool && (bool)p) || !t.TryGetValue("start", out s) || !t.TryGetValue("held", out h)) return "";
+            double ran; try { ran = (utc - new DateTime(1970, 1, 1)).TotalMinutes + (Convert.ToDouble(h) - Convert.ToDouble(s)) / 60000; } catch (InvalidCastException) { return ""; }
+            int two = (int)(ran / 120); if (two < 1) return "";
+            string key = "timer@" + s + "@" + two; if (seen.Contains(key)) return ""; seen.Add(key);
+            string name = ""; foreach (var c in L(root, "cases")) if (S(c, "id") == S(t, "caseId")) name = Surname(S(c, "worker"));
+            return "The timer has been running for " + (int)(ran / 60) + " hours" + Names(new[] { name }) + ". Is that right?";
+        }
+
         static string N(int n, string one, string many) { return n + " " + (n == 1 ? one : many); }
         /// Counts and the workers' surnames only: anyone near the screen can read it.
         public string Text()

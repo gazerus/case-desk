@@ -90,6 +90,9 @@ table{width:100%;border-collapse:collapse;background:#fff}th,td{text-align:left;
 .panel{background:#fff;border-radius:20px;padding:14px 18px;margin-bottom:16px;overflow-x:auto}
 .fr{border-top:1px solid var(--line);padding:10px 0 14px}.fr.off .ff{opacity:.45}.fr .chk{display:inline-flex;margin-right:12px}.ff{display:grid;grid-template-columns:1.4fr 1fr 1.2fr 160px 1.2fr;gap:10px}.ff label{font-size:14px;min-width:0}dialog.wide{width:min(1120px,calc(100vw - 24px))}.fend{position:sticky;bottom:0;background:#fff;padding:12px 0}@media(max-width:860px){.ff{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .cw{font-size:15px;color:var(--soft)}.cw b{font-size:16px;color:var(--ink)}
+#timer{background:#fff;border-radius:16px;padding:10px 14px;margin:8px 0 14px;box-shadow:0 1px 3px #28324a1c;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}#timer[hidden]{display:none}#timer.on{background:#bfebc8}#timer.held{background:#ffe99a}
+#timer form{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;width:100%}#timer select{width:auto;flex:1 1 170px;max-width:280px}#timer input{flex:3 1 200px;width:auto;min-width:0}.clk{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}.tb{flex:1 1 200px;display:grid;overflow-wrap:anywhere}
+.fin{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;background:#e8eef6;border-radius:14px;padding:8px 14px;margin-top:20px}.fin.on{background:#bfebc8}
 .say{margin-bottom:8px;background:#e8eef6;border-radius:12px;padding:10px 14px}.say.good{background:#bfebc8}.say.new{background:#ffe99a}.say.bad{background:#ffd9df}
 #toast{position:fixed;inset:auto 16px 20px;margin:auto;width:fit-content;max-width:calc(100% - 32px);background:#28324a;color:#fff;border:0;border-radius:16px;padding:8px 8px 8px 18px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 #toast[hidden]{display:none}#toast button{background:#ffffff24;color:#fff}
@@ -105,6 +108,7 @@ table{width:100%;border-collapse:collapse;background:#fff}th,td{text-align:left;
   <button data-act="newitem">Add a task</button>
   <button class="quiet" data-act="settings">Settings</button>
 </header>
+<section id="timer" aria-label="Work timer"></section>
 <main id="main"></main>
 </div>
 <dialog id="dlg"></dialog>
@@ -122,6 +126,7 @@ const day=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const today=()=>iso(new Date());
 const plus=(s,n)=>{const d=day(s);d.setDate(d.getDate()+n);return iso(d)};
 const diff=(a,b)=>Math.round((day(a)-day(b))/864e5);
+const hm=s=>/^([01]\d|2[0-3]):[0-5]\d$/.test(s)?s:'';
 const okLink=s=>typeof s==='string'&&/^https:\/\/[^\s"'<>]+$/.test(s);
 const okDate=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&!isNaN(day(s))&&iso(day(s))===s;
 const nice=s=>okDate(s)?day(s).toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short',...(s.slice(0,4)!==today().slice(0,4)&&Math.abs(diff(s,today()))>120?{year:'numeric'}:{})}):'';
@@ -161,7 +166,7 @@ const IVSTEPS=[ // each interview brings its own tasks; [key, title, type, whose
 const TINT=['#ffc9d9','#ffd3b0','#ffe99a','#bfebc8','#b5e6ee','#bcd4ff','#dcc8ff'];
 const IVSTATE=['Not started','Initial interview done','Reclarifying','Complete'];
 const KINDSTAGE={Reading:0,'Phone call':1,Email:1,Documents:1,Questions:2,Interview:2,Statement:2,Travel:2,Report:3};
-const blank=()=>({v:1,sample:false,name:'',chaseDays:3,cases:[],items:[],ivs:[],time:[],mail:{},backup:'',notified:{}});
+const blank=()=>({v:1,sample:false,name:'',chaseDays:3,cases:[],items:[],ivs:[],time:[],timer:null,mail:{},backup:'',notified:{}});
 const newItem=(caseId,o)=>({id:uid(),caseId,title:'',kind:'Other',who:'me',stage:0,person:'',contact:'',after:'',since:'',chaseOn:'',due:'',chased:[],done:'',iv:'',k:'',allIv:false,...o});
 /* tasks for a whole case, then for one interview */
 function build(c){
@@ -169,7 +174,7 @@ function build(c){
   return STEPS.map(([k,title,kind,who,after,stage,person])=>newItem(c.id,{id:ids[k],title,kind,who,stage,k,after:after?ids[after]:'',allIv:k==='rep',person:person==='Employer'?(c.employerContact||c.employer||'Employer'):person==='Client'?(c.client||'Client'):person||''}));
 }
 function buildIv(c,who,contact='',readId=''){
-  const v={id:uid(),caseId:c.id,who,state:0,at:'',time:'',prep:{confirm:false,cal:false,files:false,link:false},link:'',how:'',extra:[]},ids={};IVSTEPS.forEach(s=>ids[s[0]]=uid());
+  const v={id:uid(),caseId:c.id,who,state:0,at:'',time:'',prep:{confirm:false,cal:false,files:false,link:false},link:'',how:'',follow:false,from:'',extra:[]},ids={};IVSTEPS.forEach(s=>ids[s[0]]=uid());
   return [v,IVSTEPS.map(([k,title,kind,w,after])=>newItem(c.id,{id:ids[k],title,kind,who:w,k,iv:v.id,stage:k==='ask'&&!c.stages[1]?1:2,after:after?ids[after]:readId,person:w==='other'?who:'',contact:w==='other'?contact:''}))];
 }
 function samples(){
@@ -199,14 +204,15 @@ function clean(d){ // accepts a backup or stored copy, throws if it isn't one
   const ok=new Set(o.cases.map(c=>c.id));
   if(d.mail&&typeof d.mail==='object')for(const [k,v] of Object.entries(d.mail))if(v&&typeof v==='object')o.mail[str(k)]={...(v.c===''||ok.has(v.c)?{c:v.c}:{}),done:dt(v.done),on:dt(v.on)||today()};
   o.items=d.items.filter(i=>ok.has(str(i.caseId))).map(i=>({id:str(i.id)||uid(),caseId:str(i.caseId),title:str(i.title),kind:str(i.kind),stage:Number.isInteger(i.stage)&&STAGES[i.stage]?i.stage:/^Send the report/.test(i.title)?6:KINDSTAGE[i.kind]??4,who:i.who==='other'?'other':'me',person:str(i.person),contact:str(i.contact),after:str(i.after),since:dt(i.since),chaseOn:dt(i.chaseOn),due:dt(i.due),chased:Array.isArray(i.chased)?i.chased.filter(okDate):[],done:dt(i.done),iv:str(i.iv),k:str(i.k),allIv:!!i.allIv}));
-  o.ivs=(Array.isArray(d.ivs)?d.ivs:[]).filter(v=>ok.has(str(v.caseId))).map(v=>({id:str(v.id)||uid(),caseId:str(v.caseId),who:str(v.who),state:[0,1,2,3].includes(v.state)?v.state:0,at:dt(v.at),time:/^([01]\d|2[0-3]):[0-5]\d$/.test(v.time)?v.time:'',prep:Object.fromEntries(['confirm','cal','files','link'].map(k=>[k,!!(v.prep&&v.prep[k])])),link:okLink(v.link)?v.link:'',how:['phone','video'].includes(v.how)?v.how:'',extra:Array.isArray(v.extra)?v.extra.filter(e=>e&&e.t).map(e=>({t:str(e.t),done:!!e.done})):[]}));
+  o.ivs=(Array.isArray(d.ivs)?d.ivs:[]).filter(v=>ok.has(str(v.caseId))).map(v=>({id:str(v.id)||uid(),caseId:str(v.caseId),who:str(v.who),state:[0,1,2,3].includes(v.state)?v.state:0,at:dt(v.at),time:/^([01]\d|2[0-3]):[0-5]\d$/.test(v.time)?v.time:'',prep:Object.fromEntries(['confirm','cal','files','link'].map(k=>[k,!!(v.prep&&v.prep[k])])),link:okLink(v.link)?v.link:'',how:['phone','video'].includes(v.how)?v.how:'',follow:!!v.follow,from:str(v.from),extra:Array.isArray(v.extra)?v.extra.filter(e=>e&&e.t).map(e=>({t:str(e.t),done:!!e.done})):[]}));
   if(!Array.isArray(d.ivs))for(const c of o.cases){ // files from before interviews were counted
     const a=o.items.filter(i=>i.caseId===c.id),f=t=>a.find(i=>i.title===t),held=f('Hold the interview');if(!held)continue;
     const v={id:uid(),caseId:c.id,who:c.worker,state:f('Signed statement')?.done?3:held.done?1:0,at:'',time:'',prep:{confirm:false,cal:false,files:false},extra:[]};o.ivs.push(v);
     for(const [k,t] of IVSTEPS){const i=f(t);if(i){i.iv=v.id;i.k=k}}
   }
   d.cases.forEach((c,x)=>{if(!Array.isArray(c.stages))for(let n=0;n<STAGES.length;n++){const a=o.items.filter(i=>i.caseId===o.cases[x].id&&i.stage===n);o.cases[x].stages[n]=a.length>0&&a.every(i=>i.done)}}); // files from version 1
-  o.time=d.time.filter(x=>ok.has(str(x.caseId))).map(x=>({id:str(x.id)||uid(),caseId:str(x.caseId),date:dt(x.date)||today(),kind:str(x.kind),mins:Math.max(0,Math.round(+x.mins)||0),note:str(x.note)}));
+  o.time=d.time.filter(x=>ok.has(str(x.caseId))).map(x=>({id:str(x.id)||uid(),caseId:str(x.caseId),date:dt(x.date)||today(),kind:str(x.kind),mins:Math.max(0,Math.round(+x.mins)||0),note:str(x.note),from:hm(x.from),to:hm(x.to)}));
+  const T=d.timer;o.timer=T&&ok.has(T.caseId)&&[T.began,T.start,T.held].every(Number.isFinite)?{caseId:T.caseId,kind:str(T.kind),note:str(T.note),began:T.began,start:T.start,held:T.held,paused:!!T.paused}:null;
   return o;
 }
 let S,bad=false,view=new URLSearchParams(location.search).get('v')==='next'?'next':'cases',q='',undoTo=null,toastT,showClosed=false;
@@ -242,6 +248,7 @@ const isOpen=i=>!i.done&&theCase(i.caseId)&&!theCase(i.caseId).closed;
 const ivs=id=>S.ivs.filter(v=>v.caseId===id), theIv=id=>S.ivs.find(v=>v.id===id);
 const locked=i=>{const a=i.after&&item(i.after);return !!a&&!a.done||i.allIv&&ivs(i.caseId).some(v=>v.state!==3)};
 const after=i=>{const a=item(i.after);return a&&!a.done?ttl(a):'All interviews complete'};
+const nm=v=>v.who+(v.follow?' (follow-up)':'');
 const ttl=i=>{const v=i.iv&&theIv(i.iv);return v&&v.who!==i.person?`${i.title}: ${v.who}`:i.title};
 /* makes a change, then starts the clock on anything it has just freed up. Returns what became ready. */
 function change(fn){const held=S.items.filter(i=>!i.done&&locked(i));fn();const free=held.filter(i=>S.items.includes(i)&&!i.done&&!locked(i));free.forEach(startWait);return free}
@@ -368,10 +375,10 @@ const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 function nextRow(x){
   const {type,c,i,v,mail}=x,t=today(),late=x.date&&x.date<t,id=i&&esc(i.id),name=c?who(c):'More than one case';
   const d={
-    interview:()=>[`Interview ${esc(v.who)}`,`Was booked for ${when(v.at)}. Did it go ahead?`,`<button data-act="done" data-id="${id}">It's done</button><button data-act="book" data-id="${esc(v.id)}">Change time</button>`],
-    prep:()=>[`Get ready to interview ${esc(v.who)}`,`${cap(when(v.at))}${v.time?' at '+clock(v.time):''}. Still to do: ${esc(todoPrep(v).filter(p=>p.k!=='q').map(p=>p.short).join(', '))}`,`<button data-act="prep" data-id="${esc(v.id)}">Open checklist</button>`],
+    interview:()=>[`Interview ${esc(nm(v))}`,`Was booked for ${when(v.at)}. Did it go ahead?`,`<button data-act="done" data-id="${id}">It's done</button><button data-act="book" data-id="${esc(v.id)}">Change time</button>`],
+    prep:()=>[`Get ready to interview ${esc(nm(v))}`,`${cap(when(v.at))}${v.time?' at '+clock(v.time):''}. Still to do: ${esc(todoPrep(v).filter(p=>p.k!=='q').map(p=>p.short).join(', '))}`,`<button data-act="prep" data-id="${esc(v.id)}">Open checklist</button>`],
     reply:()=>[esc(i.title),`${esc(mail.name)} emailed ${when(mail.date)}`,`<button data-act="mopen" data-id="${esc(mail.id)}">Open in Gmail</button><button data-act="done" data-id="${id}">Got it</button><button data-act="mdone" data-id="${esc(mail.id)}">Not what I need</button>`],
-    task:()=>[esc(ttl(i)),x.own?(late?`Was due ${when(x.own)}`:`Do by ${when(x.own)}`):c.due?`Case ${c.due<t?'was due':'is due'} ${when(c.due)}`:'No date set',`<button data-act="done" data-id="${id}" aria-label="Mark done: ${esc(ttl(i))}, ${esc(c.worker)}">Done</button>`],
+    task:()=>[esc(ttl(i)),x.own?(late?`Was due ${when(x.own)}`:`Do by ${when(x.own)}`):c.due?`Case ${c.due<t?'was due':'is due'} ${when(c.due)}`:'No date set',i.k==='ask'&&i.iv?`<button data-act="book" data-id="${esc(i.iv)}">Pick a time</button>`:`<button data-act="done" data-id="${id}" aria-label="Mark done: ${esc(ttl(i))}, ${esc(c.worker)}">Done</button>`],
     chase:()=>[`Chase ${esc(i.person||'them')} for ${esc(lower(i.title))}`,x.now?`${i.since?`Asked ${when(i.since)}`:'No ask date'}${i.chased.length?`, chased ${plural(i.chased.length,'time','times')}`:''}`:`Chase ${when(i.chaseOn)}`,`<button data-act="chase" data-id="${id}">Chase</button><button data-act="done" data-id="${id}">Got it</button>`],
     email:()=>[esc(mail.subject||'(no subject)'),`From ${esc(mail.name)}, ${when(mail.date)}`,`<button data-act="mopen" data-id="${esc(mail.id)}">Open in Gmail</button><button data-act="mdone" data-id="${esc(mail.id)}">Done</button>`],
   }[type]();
@@ -387,7 +394,7 @@ function inCal(v){
   const at=(e,x)=>e.date===x.at&&(!x.time||e.time===x.time),mineE=G.events.filter(e=>has(e,v.who)||has(e,c.ref)||has(e,surname(c.worker))),others=ivs(c.id).filter(x=>x!==v&&x.at);
   const seen=mineE.filter(e=>at(e,v)&&(has(e,v.who)||!others.some(x=>has(e,x.who))));if(seen.length)return {is:'ok',meet:seen.map(e=>e.meet).find(okLink)||''};
   // with only the case number to go by, an event on another day could be anything about the case
-  const m=mineE.find(e=>has(e,v.who)&&e.date>=today())||mineE.find(e=>e.date===v.at&&!others.some(x=>at(e,x)||has(e,x.who)));
+  const m=mineE.find(e=>has(e,v.who)&&e.date>=today()&&!others.some(x=>at(e,x)))||mineE.find(e=>e.date===v.at&&!others.some(x=>at(e,x)||has(e,x.who)));
   return m?{is:'moved',at:nice(m.date)+(m.time?' at '+clock(m.time):', all day')}:{is:'none'};
 }
 const howIs=v=>v.how==='phone'?'Phone interview':v.how==='video'?'Video interview':'Interview';
@@ -416,18 +423,19 @@ function dates(){
     const n=diff(d,t),big=n<0?(v?'Was '+when(d):n===-1?'1 day late':-n+' days late'):n<2?cap(when(d)):nice(d);
     if(!v)return `<button class="dt x-deadline" data-act="case" data-id="${esc(c.id)}"><b>${esc(big)}</b><span>Case deadline</span>${who(c)}</button>`;
     const p=prepList(v),left=todoPrep(v);
-    return `<button class="dt x-interview" data-act="prep" data-id="${esc(v.id)}"><b>${esc(big)}${v.time?', '+clock(v.time):''}</b><span>${howIs(v)}: ${esc(v.who)}</span>${who(c)}<span class="rd ${left.length?n<2?'bad':'part':'good'}">${left.length?`${p.length-left.length} of ${p.length} ready`:'✓ Ready'}</span>${inCal(v).is==='moved'?`<span class="rd bad">Calendar says ${esc(inCal(v).at)}</span>`:''}${left.length?`<span class="s">Still to do: ${esc(left.map(x=>x.short).join(', '))}</span>`:''}</button>`}).join('')||'<p class="s">No interviews booked and no case deadlines set.</p>'}</aside>`;
+    return `<button class="dt x-interview" data-act="prep" data-id="${esc(v.id)}"><b>${esc(big)}${v.time?', '+clock(v.time):''}</b><span>${howIs(v)}: ${esc(nm(v))}</span>${who(c)}<span class="rd ${left.length?n<2?'bad':'part':'good'}">${left.length?`${p.length-left.length} of ${p.length} ready`:'✓ Ready'}</span>${inCal(v).is==='moved'?`<span class="rd bad">Calendar says ${esc(inCal(v).at)}</span>`:''}${left.length?`<span class="s">Still to do: ${esc(left.map(x=>x.short).join(', '))}</span>`:''}</button>`}).join('')||'<p class="s">No interviews booked and no case deadlines set.</p>'}</aside>`;
 }
 function pPrep(id){
-  const v=theIv(id),c=theCase(v.caseId),o=thereTime(v,c),g=inCal(v),i=S.items.find(x=>x.iv===id&&x.k==='int'&&!x.done),link=linkOf(v);
-  show(`<h2>${howIs(v)}: ${esc(v.who)}</h2><p class="s">${esc(label(c))}</p><p style="font-size:19px;margin-top:8px"><b>${esc(cap(when(v.at)))}${v.time?' at '+clock(v.time):', no time set'}</b></p>${o?`<p>That's <b>${clock(o.time)}${o.date!==v.at?', '+nice(o.date):''} ${o.name} time</b>.</p>`:''}
+  const v=theIv(id),c=theCase(v.caseId),o=thereTime(v,c),g=inCal(v),i=S.items.find(x=>x.iv===id&&x.k==='int'),link=linkOf(v),fu=S.ivs.some(x=>x.from===id&&x.state!==3);
+  show(`<h2>${howIs(v)}: ${esc(nm(v))}</h2><p class="s">${esc(label(c))}</p><p style="font-size:19px;margin-top:8px"><b>${esc(cap(when(v.at)))}${v.time?' at '+clock(v.time):', no time set'}</b></p>${o?`<p>That's <b>${clock(o.time)}${o.date!==v.at?', '+nice(o.date):''} ${o.name} time</b>.</p>`:''}
   ${numberOf(v)?`<p>Contact: <b>${esc(numberOf(v))}</b></p>`:v.how==='phone'?'<p class="say">There\'s no phone number for them yet. Add it to the "Interview time" task on the case.</p>':''}
   ${link?`<div class="acts"><button class="main" data-act="join" data-id="${esc(id)}">Join the meeting</button><button data-act="copylink" data-id="${esc(id)}">Copy link</button><span class="s" style="align-self:center;overflow-wrap:anywhere">${esc(link)}</span></div>`:''}
   ${g.is==='moved'?`<p class="pill late">Google Calendar has this on ${esc(g.at)}</p>`:''}
   <h3>Getting ready</h3>${prepList(v).map(p=>`<div class="step"><label class="chk b"><input type="checkbox" data-prep="${p.k}" data-id="${esc(id)}" id="p-${p.k}" ${p.done?'checked':''} ${p.k==='cal'&&g.is==='ok'||p.k==='link'&&link?'disabled':''}>${esc(p.t)}${p.k==='cal'&&g.is==='ok'?' (seen there)':''}</label>${p.k==='confirm'&&!p.done?`<button data-act="confirm" data-id="${esc(id)}">Write it</button>`:p.k==='cal'&&!p.done?`<button data-act="gcal" data-id="${esc(id)}">Open Google Calendar</button>`:p.k==='link'?`<button data-act="plink" data-id="${esc(id)}">${link?'Change':'Add link'}</button>`:p.k[0]==='x'?`<button class="quiet" data-act="delx" data-id="${esc(id)}" data-n="${p.k.slice(1)}" aria-label="Remove ${esc(p.t)}">Remove</button>`:''}</div>`).join('')}
   ${APP&&G.state==='off'?`<p class="s">Connect Google Calendar in Settings and the calendar one ticks itself.</p>`:G.state==='refused'?'<p class="s">Google Calendar has stopped accepting its link. Connect it again in Settings.</p>':g.is==='none'&&!v.prep.cal?`<p class="s">Not seen in Google Calendar yet. New events can take a while to show, so you can tick it yourself.</p>`:''}
   <form data-form="extra" data-id="${esc(id)}" class="addx"><input name="t" id="f-t" placeholder="Add something else to get ready" aria-label="Add something else to get ready" required autocomplete="off"><button>Add</button></form>
-  <div class="end">${i?`<button class="main" data-act="done" data-id="${esc(i.id)}">Interview is done</button>`:''}<button data-act="book" data-stay="prep" data-id="${esc(id)}">Change time</button><button data-act="case" data-id="${esc(c.id)}">Open case</button></div>`);
+  ${i?`<div class="fin ${i.done?'on':''}"><label class="chk"><input type="checkbox" id="p-done" data-ivdone="${esc(i.id)}" ${i.done?'checked':''}><b>Interview complete</b></label>${i.done?fu?'<span>Follow-up added. The statement waits for it.</span>':`<span class="acts" style="margin:0"><b style="align-self:center">Is a follow-up needed?</b><button data-act="follow" data-id="${esc(id)}">Yes</button><button data-act="nofollow" data-id="${esc(id)}">No</button></span>`:fu?'':`<button data-act="follow" data-id="${esc(id)}">Add a follow-up interview</button>`}</div>`:''}
+  <div class="end"><button data-act="book" data-stay="prep" data-id="${esc(id)}">Change time</button><button data-act="case" data-id="${esc(c.id)}">Open case</button></div>`);
 }
 function pConfirm(id){
   const v=theIv(id),c=theCase(v.caseId),o=thereTime(v,c),first=(v.who||'').trim().split(/\s+/)[0]||'there',to=S.items.find(i=>i.iv===id&&i.contact)?.contact||'',link=linkOf(v),num=/^[+()\d\s-]{8,}$/.test(to)?to:'';
@@ -452,12 +460,37 @@ function vCases(){
 }
 function vTime(){
   const list=S.time.filter(t=>hit(theCase(t.caseId))),groups=S.cases.map(c=>[c,list.filter(t=>t.caseId===c.id).sort((a,b)=>a.date.localeCompare(b.date))]).filter(g=>g[1].length);
-  return `<div class="hello">${banner()}</div><div class="sec"><h1>Time</h1><button class="main" data-act="time">Add time</button></div>${groups.map(([c,ts])=>`<div class="panel"><div class="sec" style="margin:0"><h2 style="font-size:20px">${esc(label(c))}</h2><span><b>${hrs(ts.reduce((a,t)=>a+t.mins,0))}</b> <button class="quiet" data-act="copytime" data-id="${esc(c.id)}">Copy for invoice</button></span></div>
-  <table><tbody>${ts.map(t=>`<tr><td>${esc(nice(t.date))}</td><td>${esc(t.kind)}${t.note?`<div class="s">${esc(t.note)}</div>`:''}</td><td class="r">${hrs(t.mins)}</td><td class="r"><button class="quiet" data-act="deltime" data-id="${esc(t.id)}" aria-label="Remove ${esc(t.kind)}, ${esc(nice(t.date))}">Remove</button></td></tr>`).join('')}</tbody></table></div>`).join('')||'<div class="empty">No time recorded yet.</div>'}`;
+  return `<div class="hello">${banner()}</div><div class="sec"><h1>Time</h1><button class="main" data-act="time">Add time</button></div>${groups.map(([c,ts])=>`<div class="panel"><div class="sec" style="margin:0"><h2 style="font-size:20px">${esc(label(c))}</h2><span><b>${hrs(ts.reduce((a,t)=>a+t.mins,0))}</b> <button data-act="sheet" data-id="${esc(c.id)}">Run sheet</button> <button class="quiet" data-act="copytime" data-id="${esc(c.id)}">Copy for invoice</button></span></div>
+  <table><tbody>${ts.map(t=>`<tr><td>${esc(nice(t.date))}${t.from?`<div class="s">${clock(t.from)} to ${clock(t.to)}</div>`:''}</td><td>${esc(t.kind)}${t.note?`<div class="s">${esc(t.note)}</div>`:''}</td><td class="r">${hrs(t.mins)}</td><td class="r"><button class="quiet" data-act="deltime" data-id="${esc(t.id)}" aria-label="Remove ${esc(t.kind)}, ${esc(nice(t.date))}">Remove</button></td></tr>`).join('')}</tbody></table></div>`).join('')||'<div class="empty">No time recorded yet.</div>'}`;
 }
 function draw(){
   $('#nav').innerHTML=[['cases','Cases'],['next','Next items'],...(APP?[['mail','Email']]:[]),['time','Time']].map(([k,t])=>`<button data-act="view" data-id="${k}" ${view===k?'aria-current="page"':''}>${t}${k==='mail'&&M.messages.some(fresh)?` <span class="n n1">${M.messages.filter(fresh).length}</span>`:''}</button>`).join('');
-  $('#main').innerHTML=(view==='mail'||view==='time'?'':newer())+{next:vNext,cases:vCases,time:vTime,mail:vMail}[view]();scrollStrips();
+  $('#main').innerHTML=(view==='mail'||view==='time'?'':newer())+{next:vNext,cases:vCases,time:vTime,mail:vMail}[view]();drawTimer();scrollStrips();
+}
+
+/* ---------- work timer: on every screen, kept with the cases so it carries on if the window is closed ---------- */
+let tPick={caseId:'',kind:'Reading',note:''},tDrawn='';
+const ran=t=>t.held+(t.paused?0:Math.max(0,Date.now()-t.start));
+const ticks=ms=>{const s=ms/1000|0,p=n=>String(n).padStart(2,'0');return `${s/3600|0}:${p((s/60|0)%60)}:${p(s%60)}`};
+const localHm=ms=>{const d=new Date(ms);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+function drawTimer(){
+  const el=$('#timer'),t=S.timer,cs=openCases(),key=JSON.stringify([t,cs.map(label),tPick.caseId]);if(key===tDrawn)return;tDrawn=key; // so typing is not lost when the rest of the page is redrawn
+  if(!cs.some(c=>c.id===tPick.caseId))tPick.caseId='';
+  el.hidden=!t&&!cs.length;el.className=t?t.paused?'held':'on':'';
+  el.innerHTML=t?`<span class="clk" id="clk" role="timer">${ticks(ran(t))}</span><span class="tb">${who(theCase(t.caseId))}<span>${esc([t.kind,t.note].filter(Boolean).join(': '))}${t.paused?' (paused)':''}</span></span><button data-act="tpause">${t.paused?'Carry on':'Pause'}</button><button class="main" data-act="tstop">Stop and save</button><button class="quiet" data-act="tdrop">Cancel</button>`
+    :`<form data-form="tstart"><b>Timer</b><select name="caseId" id="t-case" aria-label="Case for the timer" required>${opts([['','Which case?'],...cs.map(c=>[c.id,label(c)])],tPick.caseId)}</select><select name="kind" id="t-kind" aria-label="Type of work">${opts(KINDS,tPick.kind)}</select><input name="note" id="t-note" value="${esc(tPick.note)}" placeholder="What are you doing?" aria-label="What are you doing?" autocomplete="off"><button class="main">Start</button></form>`;
+}
+setInterval(()=>{const c=$('#clk');if(c&&S.timer)c.textContent=ticks(ran(S.timer))},1000);
+function endTimer(mins){const t=S.timer;snap();S.time.push({id:uid(),caseId:t.caseId,date:iso(new Date(t.began)),kind:t.kind,mins,note:t.note,from:localHm(t.began),to:localHm(t.paused?t.start:Date.now())});S.timer=null;save();draw();shut();toast(`${hrs(mins)} saved for ${theCase(t.caseId).worker||'the case'}.`,undoBtn)}
+/* ---------- run sheet ---------- */
+const sheetOf=(id,a,b)=>S.time.filter(t=>t.caseId===id&&(!a||t.date>=a)&&(!b||t.date<=b)).sort((x,y)=>(x.date+(x.from||'99')).localeCompare(y.date+(y.from||'99')));
+const sheetRows=ts=>[['Date','Start','Finish','What','Details','Time','Minutes'],...ts.map(t=>[day(t.date).toLocaleDateString('en-AU'),clock(t.from),clock(t.to),t.kind,t.note,hrs(t.mins),t.mins])];
+let shA='',shB='';
+function pSheet(id){
+  const c=theCase(id),ts=sheetOf(id,shA,shB),sum=ts.reduce((a,t)=>a+t.mins,0);
+  show(`<h2>Run sheet: ${esc(label(c))}</h2><div class="f">${field('a','From (leave blank for all)',shA,`type="date" data-sheet="${esc(id)}"`)}${field('b','To',shB,`type="date" data-sheet="${esc(id)}"`)}</div>
+  ${ts.length?`<div style="overflow-x:auto;margin-top:16px"><table><thead><tr><th>Date</th><th>Start</th><th>Finish</th><th>What</th><th class="r">Time</th></tr></thead><tbody>${ts.map(t=>`<tr><td>${esc(nice(t.date))}</td><td>${esc(clock(t.from))}</td><td>${esc(clock(t.to))}</td><td>${esc(t.kind)}${t.note?`<div class="s">${esc(t.note)}</div>`:''}</td><td class="r">${hrs(t.mins)}</td></tr>`).join('')}<tr><td colspan="4"><b>Total</b></td><td class="r"><b>${hrs(sum)}</b></td></tr></tbody></table></div>`:'<p style="margin-top:16px">No time recorded for those dates.</p>'}
+  <div class="end"><button class="main" data-act="shcopy" data-id="${esc(id)}" ${ts.length?'':'disabled'}>Copy</button><button data-act="shcsv" data-id="${esc(id)}" ${ts.length?'':'disabled'}>Save for Excel</button></div><p class="s">It has the case number on it, not the worker's name.</p>`,'wide');
 }
 
 /* ---------- dialogs ---------- */
@@ -532,7 +565,7 @@ function fillCase(text){
   const miss=missing.filter(n=>n!=='date you got it');
   $('#found').textContent=!text.trim()?'':names.length?`Found: ${names.join(', ')}. ${miss.length?`Not found: ${miss.join(', ')}. `:''}Check the boxes below, then click Add case.${got.ref&&S.cases.some(c=>refKey(c.ref)===refKey(got.ref))?' You already have a case with this number.':''}`:'Nothing was found in that text. Type the name below, or try copying the whole email.';
 }
-document.addEventListener('input',e=>{if(e.target.id==='paste')fillCase(e.target.value);else if(e.target.form?.dataset.form==='newcase'){delete e.target.dataset.auto;e.target.dataset.typed='1'}});
+document.addEventListener('input',e=>{if(e.target.closest('#timer')&&e.target.name)tPick[e.target.name]=e.target.value;if(e.target.id==='paste')fillCase(e.target.value);else if(e.target.form?.dataset.form==='newcase'){delete e.target.dataset.auto;e.target.dataset.typed='1'}});
 function pNew(){show(`<h2>New case</h2><label>Paste the instruction email or document here<textarea id="paste" rows="5" placeholder="Open it, press Ctrl+A then Ctrl+C, click here and press Ctrl+V"></textarea></label><p class="s" id="found" role="status" style="margin:8px 0 14px">Case Desk fills in what it can find. The pasted text stays on this computer and is not kept.</p><form data-form="newcase">${caseFields({got:today()})}<label class="chk" style="margin-top:12px"><input type="checkbox" name="steps" id="f-steps" checked>Add the usual steps, from reading the file to sending the report</label><div class="end"><button class="main">Add case</button>${APP?'<button type="button" data-act="folders">Add cases from my folders instead</button>':''}</div></form>`)}
 /* ---------- add many cases from the folders they are kept in: client company, then one folder per case ---------- */
 let F=[],from='C:\\PIWORK';
@@ -593,10 +626,10 @@ function pCase(id){
   const row=i=>{const l=!i.done&&locked(i);return `<div class="step ${i.done?'done':''}"><button class="tick ${i.done?'on':''}" data-act="${i.done?'undone':'done'}" data-stay="1" data-id="${esc(i.id)}" aria-label="${i.done?'Mark not done':'Mark done'}: ${esc(ttl(i))}"></button><div class="b"><button class="t" data-act="item" data-id="${esc(i.id)}">${esc(ttl(i))}</button><div class="s">${i.done?'Done '+esc(nice(i.done)):l?'After: '+esc(after(i)):i.who==='me'?(i.due?(i.due<today()?'Was due ':'Do by ')+esc(when(i.due)):'Ready now'):(i.person?'From '+esc(i.person)+'. ':'')+(i.chaseOn?'Chase '+esc(when(i.chaseOn)):'No chase date')}</div></div>${i.done?'':!l&&i.who==='other'?`<button data-act="chase" data-id="${esc(i.id)}">Chase</button>`:`<span class="who ${l?'l':''}">${l?'Not yet':'You'}</span>`}</div>`};
   show(`<h2>${esc(c.worker||c.ref||'Unnamed case')}</h2><p class="s">${esc([c.ref,c.client&&'for '+c.client,c.type,c.employer,c.state].filter(Boolean).join(', '))}</p>${c.due?`<p>Final deadline <b>${esc(when(c.due))}</b></p>`:''}
   ${c.notes?`<p style="margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(c.notes)}</p>`:''}
-  <h3>Stages</h3>${STAGES.map((sn,n)=>{const a=its.filter(i=>i.stage===n),d=c.stages[n],cur=n===nowStage(c);return `<details class="stage" ${cur?'open':''} style="--c:${TINT[n]}"><summary><span class="sn ${d?'on':cur?'cur':''}">${d?'✓':n+1}</span><span class="b">${sn}</span><span class="s">${d?'Complete':a.length?`${a.filter(i=>i.done).length} of ${a.length} done`:'No tasks'}</span></summary>${n===2?ivs(id).map(v=>`<div class="iv"><span class="b">${esc(v.who||'Unnamed')}</span><select class="n${v.state}" id="iv-${esc(v.id)}" data-iv="${esc(v.id)}" aria-label="Interview with ${esc(v.who)}">${opts(IVSTATE.map((t,z)=>[String(z),t]),String(v.state))}</select>${v.state===0?`<button data-act="book" data-stay="1" data-id="${esc(v.id)}">${v.at?esc(nice(v.at))+(v.time?', '+clock(v.time):''):'Book a time'}</button>`:''}<button class="quiet" data-act="deliv" data-id="${esc(v.id)}" aria-label="Remove interview with ${esc(v.who)}">Remove</button></div>`).join('')+`<div class="acts"><button data-act="newiv" data-id="${esc(id)}">Add an interview</button></div>`:''}
+  <h3>Stages</h3>${STAGES.map((sn,n)=>{const a=its.filter(i=>i.stage===n),d=c.stages[n],cur=n===nowStage(c);return `<details class="stage" ${cur?'open':''} style="--c:${TINT[n]}"><summary><span class="sn ${d?'on':cur?'cur':''}">${d?'✓':n+1}</span><span class="b">${sn}</span><span class="s">${d?'Complete':a.length?`${a.filter(i=>i.done).length} of ${a.length} done`:'No tasks'}</span></summary>${n===2?ivs(id).map(v=>`<div class="iv"><span class="b">${esc(nm(v)||'Unnamed')}</span><select class="n${v.state}" id="iv-${esc(v.id)}" data-iv="${esc(v.id)}" aria-label="Interview with ${esc(v.who)}">${opts(IVSTATE.map((t,z)=>[String(z),t]),String(v.state))}</select>${v.state===0?`<button data-act="book" data-stay="1" data-id="${esc(v.id)}">${v.at?esc(nice(v.at))+(v.time?', '+clock(v.time):''):'Book a time'}</button>`:''}<button class="quiet" data-act="deliv" data-id="${esc(v.id)}" aria-label="Remove interview with ${esc(v.who)}">Remove</button></div>`).join('')+`<div class="acts"><button data-act="newiv" data-id="${esc(id)}">Add an interview</button></div>`:''}
   ${a.filter(i=>!i.done).map(row).join('')}${a.some(i=>i.done)?`<details class="old"><summary>${a.filter(i=>i.done).length} finished</summary>${a.filter(i=>i.done).map(row).join('')}</details>`:''}
   <div class="acts"><button class="quiet" data-act="stage" data-id="${esc(id)}" data-n="${n}">${d?'Reopen this stage':'Mark stage complete'}</button></div></details>`}).join('')}
-  <div class="acts"><button data-act="newitem" data-id="${esc(id)}">Add a task</button><button data-act="time" data-id="${esc(id)}">Add time</button>${APP&&c.folder?`<button data-act="cshow" data-id="${esc(id)}">Open its folder</button>`:''}${ts.length?`<span class="s" style="align-self:center">${hrs(ts.reduce((a,t)=>a+t.mins,0))} recorded</span>`:''}</div>
+  <div class="acts"><button data-act="newitem" data-id="${esc(id)}">Add a task</button><button data-act="tfor" data-id="${esc(id)}">Start timer</button><button data-act="time" data-id="${esc(id)}">Add time</button>${ts.length?`<button data-act="sheet" data-id="${esc(id)}">Run sheet</button>`:''}${APP&&c.folder?`<button data-act="cshow" data-id="${esc(id)}">Open its folder</button>`:''}${ts.length?`<span class="s" style="align-self:center">${hrs(ts.reduce((a,t)=>a+t.mins,0))} recorded</span>`:''}</div>
   <details style="margin-top:18px"><summary>Edit case details</summary><form data-form="case" data-id="${esc(id)}">${caseFields(c)}<div class="end"><button class="main">Save changes</button></div></form></details>
   <div class="end">${c.closed?`<button data-act="reopen" data-id="${esc(id)}">Reopen case</button>`:`<button class="main" data-act="closecase" data-id="${esc(id)}">Close case</button>`}<button class="danger" data-act="delcase" data-id="${esc(id)}">Delete case</button></div>`);
 }
@@ -662,7 +695,7 @@ function pMail(){show(`<h2>Connect Gmail</h2><p>Case Desk needs an app password,
 function pLink(id,back){const v=theIv(id);show(`<h2>Meeting link for ${esc(v.who)}</h2><p>${APP&&G.state!=='off'?'If the calendar event has Google Meet turned on, Case Desk picks up the link by itself. ':''}To make one yourself:</p><ol><li>Open Google Meet and choose <b>New meeting</b>, then <b>Create a meeting for later</b>.</li><li>Copy the link and paste it here.</li></ol><div class="acts"><button data-act="gmeet">Open Google Meet</button></div>
   <form data-form="link" data-id="${esc(id)}" data-back="${esc(back||'')}"><div class="f">${field('link','Meeting link',v.link||linkOf(v),'placeholder="https://meet.google.com/..." autocomplete="off" spellcheck="false"','w')}</div><div class="end"><button class="main">Save link</button><button type="button" data-act="prep" data-id="${esc(id)}">Go back</button></div></form>`)}
 async function goLink(link){if(APP)try{await calDo({do:'link',link})}catch(e){toast(e.message)}else open(link,'_blank','noopener')}
-function pBook(id,stay){const v=theIv(id);show(`<h2>When is the interview with ${esc(v.who)}?</h2><form data-form="book" data-id="${esc(id)}" ${stay?`data-stay="${esc(stay)}"`:''}><div class="f">${field('at','Date',v.at,'type="date" required')}${field('time','Time (your local time)',v.time,'type="time"')}<label>How?<select name="how" id="f-how">${opts([['','Not decided'],['phone','Phone'],['video','Video chat']],v.how)}</select></label></div><div class="end"><button class="main">Save booking</button><button type="button" data-act="close">Not now</button></div></form>`)}
+function pBook(id,stay){const v=theIv(id);show(`<h2>When is the ${v.follow?'follow-up ':''}interview with ${esc(v.who)}?</h2><form data-form="book" data-id="${esc(id)}" ${stay?`data-stay="${esc(stay)}"`:''}><div class="f">${field('at','Date',v.at,'type="date" required')}${field('time','Time (your local time)',v.time,'type="time"')}<label>How?<select name="how" id="f-how">${opts([['','Not decided'],['phone','Phone'],['video','Video chat']],v.how)}</select></label></div><div class="end"><button class="main">Save booking</button><button type="button" data-act="close">Not now</button></div></form>`)}
 function pCal(){show(`<h2>Connect Google Calendar</h2><p>Case Desk needs your calendar's private link. On a computer, open <b>calendar.google.com</b>, then:</p><ol><li>On the left, point at your calendar, click the three dots, then <b>Settings and sharing</b>.</li><li>Scroll to <b>Integrate calendar</b>.</li><li>Copy the <b>Secret address in iCal format</b>.</li></ol>
   <form data-form="cal"><div class="f">${field('link','Secret address','','type="password" required autocomplete="off"','w')}</div><p class="s" style="margin-top:12px">Anyone with this link can read the calendar, so don't share it. It is stored encrypted on this computer. Case Desk can only read the calendar, not change it.</p><div class="end"><button class="main" id="cgo">Connect</button></div></form>`)}
 function pIv(id){show(`<h2>Add an interview</h2><form data-form="iv" data-id="${esc(id)}"><div class="f">${field('ivwho','Who are you interviewing?','','required autocomplete="off"')}${field('contact','Their email or phone','','autocomplete="off"')}</div><p class="s" style="margin-top:12px">This adds the usual tasks: book a time, write questions, hold the interview, write up the statement and get it signed.</p><div class="end"><button class="main">Add interview</button></div></form>`)}
@@ -688,7 +721,7 @@ const syncAll=(c,n)=>{syncStage(c,n);if(n!==2)syncStage(c,2)};
 /* an interview's colour follows its tasks */
 function ivFollows(i){
   const v=i.iv&&theIv(i.iv);if(!v)return;const a=S.items.filter(x=>x.iv===v.id),d=k=>a.some(x=>x.k===k&&x.done);
-  v.state=a.some(x=>x.k==='again'&&!x.done)?2:d('sign')?3:d('int')?1:0;
+  v.state=a.some(x=>x.k==='again'&&!x.done)?2:(v.follow?a.every(x=>x.done):d('sign'))?3:d('int')?1:0;
 }
 /* setting the colour by hand ticks or reopens the tasks to match */
 function setIv(id,n){
@@ -717,12 +750,29 @@ function ics(i){
 const act={
   view(id){view=id;draw();scrollTo(0,0)}, close(){shut()}, closed(){showClosed=!showClosed;draw()},
   newcase(){pNew()}, newitem(id){pItem('',id)}, case(id){pCase(id)}, item(id){pItem(id)}, chase(id){pChase(id)}, settings(){pSettings()},
-  done(id,el){finish(id,el.dataset.stay)},
+  done(id,el){const i=item(id);finish(id,el.dataset.stay);if(i.k==='int'&&i.iv&&theIv(i.iv)&&!el.dataset.stay)pPrep(i.iv)},
+  nofollow(id){const v=theIv(id),i=S.items.find(i=>i.iv===id&&i.k==='st'&&!i.done&&!locked(i))||S.items.find(i=>i.iv===v.from&&i.k==='st'&&!i.done&&!locked(i));shut();toast(i?`"${ttl(i)}" is now on the to-do list for this case.`:'No follow-up needed.',`<button data-act="case" data-id="${esc(v.caseId)}">Open case</button>`)},
+  follow(id){
+    const old=theIv(id),c=theCase(old.caseId),find=k=>S.items.find(i=>i.iv===id&&i.k===k),st=find('st'),sign=find('sign');snap();
+    const [v,all]=buildIv(c,old.who,S.items.find(i=>i.iv===id&&i.contact)?.contact||''),by=k=>all.find(i=>i.k===k);v.follow=true;v.from=id;v.how=old.how;
+    const NEW={ask:'Schedule the follow-up interview',q:'Write the follow-up questions',int:'Hold the follow-up interview',st:'Update the statement',sign:'Signed updated statement'};
+    // a statement that is still to be written or signed waits for the follow-up; one already finished gets an update step
+    const keep=['ask','q','int',...(!st||st.done?['st']:[]),...((!st||st.done)&&(!sign||sign.done)?['sign']:[])],add=all.filter(i=>keep.includes(i.k));add.forEach(i=>i.title=NEW[i.k]);Object.assign(by('ask'),{who:'me',person:''}); // hers to schedule, so it is a to-do and not something to chase
+    change(()=>{S.ivs.push(v);S.items.push(...add);if(st&&!st.done)st.after=by('int').id;else if(sign&&!sign.done)sign.after=by('st').id});
+    syncStage(c.id,1);syncStage(c.id,2);save();draw();shut();toast('Scheduling the follow-up is now on the to-do list for this case.',undoBtn)},
   undone(id){const i=item(id);snap();i.done='';ivFollows(i);syncAll(i.caseId,i.stage);save();draw();pCase(i.caseId);toast('Back on the list.',undoBtn)},
   stage(id,el){const c=theCase(id),n=+el.dataset.n,open=inStage(c,n).filter(i=>!i.done).length;
     if(c.stages[n]){snap();c.stages[n]=false;save();draw();pCase(id);toast('Stage reopened.',undoBtn)}else if(open)askStage(c,n,open);else act.stage2(id,el)},
   stage2(id,el){const c=theCase(id),n=+el.dataset.n;snap();change(()=>{const a=inStage(c,n).filter(i=>!i.done);a.forEach(i=>i.done=today());a.forEach(ivFollows);if(n===2)ivs(id).forEach(v=>v.state=3)});if(n!==2)syncStage(id,2);c.stages[n]=true;save();draw();pCase(id);toast(`${STAGES[n]} complete.`,undoBtn)},
   undo(){if(!undoTo)return;const wasCase=D.open;S=clean(JSON.parse(undoTo));undoTo=null;save();draw();if(wasCase)shut();hideToast();toast('Undone.')},
+  tpause(){const t=S.timer,n=Date.now();if(t.paused){t.start=n;t.paused=false}else{t.held=ran(t);t.start=n;t.paused=true}save();draw()},
+  tstop(){const m=Math.max(1,Math.round(ran(S.timer)/60000));if(m<240)return endTimer(m);show(`<h2>Was that really ${hrs(m)}?</h2><p>The timer ran for a long time. Fix the minutes if you forgot to stop it.</p><form data-form="tend"><div class="f">${field('mins','Minutes',m,'type="number" min="1" max="1440" required inputmode="numeric"')}</div><div class="end"><button class="main">Save time</button><button type="button" data-act="close">Keep it running</button></div></form>`)},
+  tdrop(){snap();S.timer=null;save();draw();toast('Timer cancelled. No time was saved.',undoBtn)},
+  tfor(id){if(S.timer)return toast('The timer is already running. Stop it first.');tPick.caseId=id;shut();draw();$('#t-note').focus()},
+  sheet(id){shA=shB='';pSheet(id)},
+  async shcopy(id){const c=theCase(id);toast(await copy([['Case '+(c.ref||''),c.client].filter(Boolean).join(', '),...sheetRows(sheetOf(id,shA,shB)).map(x=>x.slice(0,6).join('\t')),'Total\t\t\t\t\t'+hrs(sheetOf(id,shA,shB).reduce((a,t)=>a+t.mins,0))].join('\n'))?'Copied. Paste it into Word, Excel or an email.':'Could not copy.')},
+  shcsv(id){const c=theCase(id),ts=sheetOf(id,shA,shB),cell=x=>{x=String(x);if(/^[=+\-@\t]/.test(x))x="'"+x;return '"'+x.replace(/"/g,'""')+'"'},text='\ufeff'+[['Case number',c.ref],['Client',c.client],[],...sheetRows(ts),['Total','','','','',hrs(ts.reduce((a,t)=>a+t.mins,0)),ts.reduce((a,t)=>a+t.mins,0)]].map(x=>x.map(cell).join(',')).join('\r\n');
+    download(`Run sheet ${(c.ref||'case').replace(/[^\w-]+/g,'-')} ${today()}.csv`,text,'text/csv');toast('Run sheet saved to your downloads.')},
   time(id,el){hideToast();pTime(id,el.dataset.kind)}, mins(id){$('#f-mins').value=id},
   deltime(id){snap();S.time=S.time.filter(t=>t.id!==id);save();draw();toast('Removed.',undoBtn)},
   async copytime(id){const ts=S.time.filter(t=>t.caseId===id).sort((a,b)=>a.date.localeCompare(b.date)),c=theCase(id);toast(await copy([c.ref||'Case',...ts.map(t=>[nice(t.date),t.kind,t.note,hrs(t.mins)].filter(Boolean).join('\t')),'Total\t'+hrs(ts.reduce((a,t)=>a+t.mins,0))].join('\n'))?'Copied. It uses the case number, not the name.':'Could not copy.')},
@@ -759,7 +809,7 @@ const act={
   closecase(id){snap();theCase(id).closed=today();save();draw();shut();toast('Case closed.',undoBtn)},
   reopen(id){snap();theCase(id).closed='';save();draw();pCase(id);toast('Case reopened.',undoBtn)},
   delcase(id){sure('Delete this case, its tasks and its time?','Delete case','delcase2',id)},
-  delcase2(id){snap();S.cases=S.cases.filter(c=>c.id!==id);S.items=S.items.filter(i=>i.caseId!==id);S.ivs=S.ivs.filter(v=>v.caseId!==id);S.time=S.time.filter(t=>t.caseId!==id);save();draw();shut();toast('Case deleted.',undoBtn)},
+  delcase2(id){snap();S.cases=S.cases.filter(c=>c.id!==id);S.items=S.items.filter(i=>i.caseId!==id);S.ivs=S.ivs.filter(v=>v.caseId!==id);S.time=S.time.filter(t=>t.caseId!==id);if(S.timer?.caseId===id)S.timer=null;save();draw();shut();toast('Case deleted.',undoBtn)},
   fresh(){sure(S.sample?'Clear the made-up cases? Any you added yourself will stay.':'Clear every case on this computer?','Clear','fresh2')},
   fresh2(){snap();const keep=S.sample?S.cases.filter(c=>!c.sample):[],mineIds=new Set(keep.map(c=>c.id)),own=x=>mineIds.has(x.caseId);S={...blank(),name:S.name,chaseDays:S.chaseDays,cases:keep,items:S.items.filter(own),ivs:S.ivs.filter(own),time:S.time.filter(own)};if(bad)force=true;bad=false;save();draw();shut();toast('Cleared.',undoBtn)},
   demo(){if(!S.cases.some(c=>!c.sample))act.demo2();else sure('Replace your cases with the made-up ones? Save a backup first.','Replace','demo2')},
@@ -786,6 +836,8 @@ const forms={
   item(o,id){snap();const v={title:o.title.trim(),kind:o.kind,who:o.who,person:o.person.trim(),contact:o.contact.trim(),since:o.since,chaseOn:o.chaseOn,due:o.due,after:o.after,allIv:!!o.allIv,stage:+o.stage},was=id?item(id).stage:v.stage,cid=id?item(id).caseId:o.caseId;
     if(id){Object.assign(item(id),v);const x=item(id);if(x.k==='int'&&theIv(x.iv))theIv(x.iv).at=x.due}else S.items.push(newItem(o.caseId,v));syncStage(cid,v.stage);if(was!==v.stage)syncStage(cid,was);save();draw();shut();toast('Saved.',undoBtn)},
   chase(o,id){snap();const i=item(id);i.chased.push(today());i.chaseOn=o.next;save();draw();shut();toast(`Noted. Chase again ${when(o.next)}.`,undoBtn)},
+  tstart(o){if(!theCase(o.caseId))return toast('Choose the case first.');snap();const n=Date.now();S.timer={caseId:o.caseId,kind:o.kind,note:o.note.trim(),began:n,start:n,held:0,paused:false};tPick={caseId:o.caseId,kind:o.kind,note:''};save();draw()},
+  tend(o){endTimer(Math.round(+o.mins))},
   time(o){snap();S.time.push({id:uid(),caseId:o.caseId,date:o.date,kind:o.kind,mins:+o.mins,note:o.note.trim()});save();draw();shut();toast(`${hrs(+o.mins)} saved.`,undoBtn)},
   async backup(o){if(o.p1!==o.p2)return toast('Those two passwords are different.');const text=await lock(JSON.stringify({...S,backup:today()}),o.p1);S.backup=today();save();download(`Case Desk backup ${today()}.casedesk`,text,'application/octet-stream');draw();shut();toast('Backup sent to your Downloads folder. Copy it somewhere other than this computer.')},
   async unlock(o){let d;try{d=clean(JSON.parse(await unlock(locked_,o.p1)))}catch(e){return toast('That password did not work, or the file is damaged. Nothing was changed.')}locked_=null;useBackup(d)},
@@ -794,6 +846,8 @@ const forms={
 const caseVals=o=>Object.fromEntries(['worker','ref','client','due','got','employer','employerContact','type','state','notes'].map(k=>[k,(o[k]||'').trim()]));
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b)act[b.dataset.act](b.dataset.id,b);else if(e.target===D)shut()});
+document.addEventListener('change',e=>{const id=e.target.dataset.ivdone;if(!id)return;const iv=item(id).iv;if(e.target.checked)finish(id);else act.undone(id);pPrep(iv)});
+document.addEventListener('change',e=>{if(e.target.dataset.sheet){if(e.target.name==='a')shA=e.target.value;else shB=e.target.value;pSheet(e.target.dataset.sheet)}});
 document.addEventListener('change',e=>{if(e.target.dataset.f&&e.target.name==='on'){fKeep();e.target.closest('.fr').classList.toggle('off',!e.target.checked);fCount()}});
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;forms[f.dataset.form](Object.fromEntries(new FormData(f)),f.dataset.id,f)});
 function tickPrep(id,k,on){
