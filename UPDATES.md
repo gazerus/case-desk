@@ -6,6 +6,15 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **Start with the [guide](GUIDE.md).** It covers what the person can ask you for, how to send it to Case Desk, and what to keep out of the chat.
 
+## 3.14 (30 December 2026)
+
+**Blank templates are copied into each new case.** When Case Desk makes a case folder, it copies the client's blank templates into **00 Templates** and names them with the case number, such as "40112 – IPD".
+
+- **For a case that already has a folder,** open the case, then **Edit case details > Copy the blank templates into it**. It's also in **Make a document**.
+- **Nothing is replaced.** A template that's already in the case is left alone, even if it's been filled in. The masters in `Resources\Templates` are only read, never changed.
+
+**Statements sent back** by the worker, a witness or an employer contact are now suggested for the statements folder, if the file name shows it's a statement. If the name fits two folders, Case Desk asks. A signed IPD still goes in Received.
+
 ## 3.13 (30 December 2026)
 
 **Case Desk suggests a folder for each attachment.** It goes by the file's name, and the folder can be changed before saving.

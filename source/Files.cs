@@ -193,6 +193,25 @@ namespace CaseDesk
                     catch (UnauthorizedAccessException) { throw new IOException("Windows won't let Case Desk make a folder in " + dir + "."); }
                     r["path"] = at; r["name"] = name; break;
                 }
+                case "copies": // blank templates into a case folder. A file that's already there is left alone
+                {
+                    string dir = Folder(Due.S(o, "dir")); int made = 0, there = 0; var bad = new List<string>();
+                    foreach (var f in Due.L(o, "files"))
+                    {
+                        string name = Tidy(Due.S(f, "name"));
+                        try
+                        {
+                            string from = Existing(Due.S(f, "from")), at = Path.Combine(Under(dir, Due.S(f, "sub")), name); if (File.Exists(at) || Directory.Exists(at)) { there++; continue; }
+                            string part = at + ".part"; if (File.Exists(part)) File.Delete(part); // left from a copy that was cut short
+                            try { using (var i = new FileStream(from, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) using (var t = new FileStream(part, FileMode.CreateNew, FileAccess.Write)) i.CopyTo(t); File.Move(part, at); made++; }
+                            finally { if (File.Exists(part)) File.Delete(part); }
+                        }
+                        catch (UnauthorizedAccessException) { bad.Add(name + ": Windows won't let Case Desk copy it."); }
+                        catch (PathTooLongException) { bad.Add(name + ": the file name and folder together are too long for Windows."); }
+                        catch (IOException e) { bad.Add(name + ": " + e.Message); }
+                    }
+                    r["made"] = made; r["there"] = there; r["bad"] = bad; break;
+                }
                 case "mksubs": // the usual folders inside a case folder that has none
                 {
                     string dir = Folder(Due.S(o, "dir")); object l; int made = 0; if (o.TryGetValue("subs", out l) && l is System.Collections.IEnumerable && !(l is string)) foreach (object s in (System.Collections.IEnumerable)l) if (s is string && ((string)s).Trim() != "" && made++ < 30) Under(dir, Tidy((string)s));
