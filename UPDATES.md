@@ -6,6 +6,36 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **Start with the [guide](GUIDE.md).** It covers what the person can ask you for, how to send it to Case Desk, and what to keep out of the chat.
 
+## 3.0 (30 December 2026)
+
+**Final check before sending.** This is a new job just before the upload. Cases already open get it too.
+
+- **Case Desk checks:** whether anyone is still going, what's open on the documents, allegations and conflicts lists, run sheet lines with no start or finish, times that overlap, whether the hours on the invoice match the run sheet, and whether everything on the upload list is ticked.
+- **You tick:** the things only a person can check, such as spelling, notes left in, and paragraph numbers. If a statement is signed after you ticked the paragraph numbers, that tick comes off.
+- **Each client's own checks** can be added in that company's settings.
+- **Add the upload time** puts the last line on the run sheet. Copy the run sheet again afterwards.
+
+**Upload list with letters.** Attachments are lettered in order. Reports, run sheets, invoices and signed IPDs go as their own files. **Up** moves one, **Own file** or **Attach** switches it, and **Copy the attachment list** copies the letters for the report.
+
+**Can't make the deadline** is a button on the case. It adds a job to tell the client today, and jobs to write and send a short interim report. The deadline itself doesn't change.
+
+**The client wants changes** shows once the report has been sent, even if the case is closed. Each change becomes a job. You can also keep them as checks for that client's next report.
+
+**Two deadlines.** A case can have the insurer's date beside the client's. Everything still works to the client's date.
+
+**Days off.** Add them in **Settings > Days off**. New chase dates skip them, they show in Meetings & Deadlines, and Case Desk warns you if you book an interview on one.
+
+**For the AI assistant:** new lines, all in `jobs.txt`:
+
+- `deadline: 20/01/2027 | insurer 25/01/2027`. Leave out either one.
+- `interim report: the reason | by 20/01/2027`, only when they say the deadline can't be met. Never suggest an extension.
+- `upload list: Medical certificate | Roster`
+- `invoice: 12.5 hours`, so Case Desk can compare it with the run sheet.
+- `checked: Spelling is checked`, using the exact words of a check from `jobs.txt`, and only when they say they've done it.
+- `client changes: Add the dates to the summary | Shorten the background`
+- `days off: 21/01/2027 to 23/01/2027 | away`. It doesn't need a case.
+- `jobs.txt` lists what's still open on the final check once a case is up to the report.
+
 ## 2.9 (30 December 2026)
 
 **Documents, allegations and conflicts.** Each case has a list of each, under the stages.

@@ -1,6 +1,6 @@
 # Case Desk guide for an AI assistant
 
-For Claude, or another assistant, helping someone who uses Case Desk for investigation work. It is correct for **version 2.9**. Anything newer in the [update log](UPDATES.md) replaces what this says. This page is public, so every name and number in it is made up.
+For Claude, or another assistant, helping someone who uses Case Desk for investigation work. It is correct for **version 3.0**. Anything newer in the [update log](UPDATES.md) replaces what this says. This page is public, so every name and number in it is made up.
 
 ## How to work with the person
 
@@ -44,6 +44,12 @@ You reply by saving `update.txt` in the shared folder. It always starts with `CA
 | "The dates don't match" | `conflict:` with what each account says |
 | "This client charges in 6 minute blocks" | `client settings:` with `charge in 6 minute blocks` |
 | "I drove 42 km" | `time: Travel` with the real times and `42 km` |
+| "The client wants it by the 20th now" | `deadline:` with the date |
+| "I won't make the deadline" | `interim report:` with the reason. Ask when they can send it |
+| "My invoice is 12 and a half hours" | `invoice: 12.5 hours` |
+| "I've checked the spelling" | `checked:` with the exact words from the list |
+| "The client wants the background shorter" | `client changes:` with each change |
+| "I'm away Thursday and Friday" | `days off:` with both dates |
 | "My email address at that client is ..." | `send from:` with the address, under one of that client's cases |
 | "Get the first email ready for the worker in 40112" | `write: Email, Worker, Initial Contact` |
 | "Ask the employer about two witnesses, the foreman and the driver" | `write: Email, Employer, Approach Witnesses`, with the witnesses as below |
