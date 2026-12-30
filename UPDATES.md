@@ -6,6 +6,27 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **Start with the [guide](GUIDE.md).** It covers what the person can ask you for, how to send it to Case Desk, and what to keep out of the chat.
 
+## 3.9 (30 December 2026)
+
+**Read an email in Case Desk and save its attachments in one click.** It works for any account checked through classic Outlook, while Outlook is open.
+
+- **On the Email page, click an email's subject.** It opens with its message and attachments. **Has attachments** shows which ones have files.
+- **Every file is ticked.** Logos and pictures that are part of the message are kept apart and not ticked. Neither are files that can run a program.
+- **The button says where they're going,** such as "Save 3 files to 40112, 01 Instructions". Change the case or folder above it. If the email isn't matched to a case, choose one first.
+- **Which folder:** the first papers for a case go in its Instructions folder, and anything after that goes in Received.
+- **If the case has no folders,** click **Create the folders now**. Case Desk makes them and then finishes the save.
+- **Nothing is replaced.** If the same file is already there, Case Desk says so. A different file with the same name gets a number.
+- **The worker's name in a file name** is taken out unless you untick that.
+- **Afterwards** it lists what was saved and where, with **Open folder**. If a file doesn't save, it says why and offers **Try again** and **Save as**.
+- **The email is marked as saved** in Case Desk, so it isn't done twice.
+
+**Privacy:** the message and files stay on the computer. They never go in `jobs.txt` or the folder shared with Claude, and claim files still go through **Redact** first. Case Desk doesn't send, delete or change emails, and saving adds no time to the run sheet.
+
+**Also in this version**
+
+- **"Checking your emails"** shows on the Email page while they load after an update or a restart. If they can't be read, the page says why.
+- **An account that's in both Gmail and Outlook** shows each email once. Outlook is used while it's open, and Gmail when it's closed. What was marked done stays done.
+
 ## 3.8 (30 December 2026)
 
 **The Email page says when an address isn't being checked.** An address added only to send from is never read, so its emails don't show. The Email page and Settings now say so, with **Check it with Outlook** beside it.

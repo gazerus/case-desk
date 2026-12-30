@@ -51,6 +51,41 @@ namespace CaseDesk
             for (int n = 2; File.Exists(at) || Directory.Exists(at); n++) at = Path.Combine(dir, Path.GetFileNameWithoutExtension(name) + " (" + n + ")" + Path.GetExtension(name));
             return at;
         }
+        /// Puts a file that has just been taken out of an email where it belongs. Nothing is ever replaced: the same file again is left alone, and a different one gets a number.
+        public static Dictionary<string, object> Put(string from, string dir, string sub, string name)
+        {
+            var r = new Dictionary<string, object>();
+            try
+            {
+                dir = Under(dir, sub); for (string up = dir; up != null; up = Path.GetDirectoryName(up)) if (Share.Same(up)) throw new IOException("Claude can see that folder, so attachments can't go there. Choose another one.");
+                name = Tidy(name); string at = Path.Combine(dir, name);
+                for (int n = 2; File.Exists(at) || Directory.Exists(at); n++)
+                {
+                    if (File.Exists(at) && Alike(from, at)) { r["state"] = "there"; r["name"] = Path.GetFileName(at); r["path"] = at; return r; }
+                    at = Path.Combine(dir, Path.GetFileNameWithoutExtension(name) + " (" + n + ")" + Path.GetExtension(name));
+                }
+                long size = new FileInfo(from).Length; File.Move(from, at); if (new FileInfo(at).Length != size) throw new IOException("It didn't save properly. Check there's room on the disk.");
+                r["state"] = "saved"; r["name"] = Path.GetFileName(at); r["path"] = at; return r;
+            }
+            catch (UnauthorizedAccessException) { r["why"] = "Windows won't let Case Desk save in that folder."; }
+            catch (PathTooLongException) { r["why"] = "The file name and folder together are too long for Windows. Use a shorter name."; }
+            catch (DirectoryNotFoundException) { r["why"] = "That folder isn't there any more."; }
+            catch (FileNotFoundException) { r["why"] = "Outlook couldn't save it."; }
+            catch (IOException e) { int h = System.Runtime.InteropServices.Marshal.GetHRForException(e) & 0xFFFF; r["why"] = h == 112 || h == 39 ? "The disk is full." : e.Message; }
+            r["state"] = "failed"; return r;
+        }
+        static bool Alike(string a, string b)
+        {
+            try
+            {
+                using (var x = new FileStream(a, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) using (var y = new FileStream(b, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                {
+                    if (x.Length != y.Length) return false; var p = new BufferedStream(x, 1 << 16); var q = new BufferedStream(y, 1 << 16); int k;
+                    while ((k = p.ReadByte()) >= 0) if (k != q.ReadByte()) return false; return true;
+                }
+            }
+            catch (IOException) { return false; } catch (UnauthorizedAccessException) { return false; } // open in another program and can't be compared, so it is kept apart
+        }
         static bool Skip(FileSystemInfo f)
         {
             if ((f.Attributes & (FileAttributes.Hidden | FileAttributes.System)) != 0) return true;
@@ -147,6 +182,11 @@ namespace CaseDesk
                     try { Directory.CreateDirectory(at); foreach (string s in subs) Directory.CreateDirectory(Path.Combine(at, s)); }
                     catch (UnauthorizedAccessException) { throw new IOException("Windows won't let Case Desk make a folder in " + dir + "."); }
                     r["path"] = at; r["name"] = name; break;
+                }
+                case "mksubs": // the usual folders inside a case folder that has none
+                {
+                    string dir = Folder(Due.S(o, "dir")); object l; int made = 0; if (o.TryGetValue("subs", out l) && l is System.Collections.IEnumerable && !(l is string)) foreach (object s in (System.Collections.IEnumerable)l) if (s is string && ((string)s).Trim() != "" && made++ < 30) Under(dir, Tidy((string)s));
+                    break;
                 }
                 case "read":
                 {

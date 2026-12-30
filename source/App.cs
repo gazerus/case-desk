@@ -12,7 +12,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Case Desk")]
 [assembly: AssemblyProduct("Case Desk")]
-[assembly: AssemblyVersion("3.8.0.0")]
+[assembly: AssemblyVersion("3.9.0.0")]
 
 namespace CaseDesk
 {
@@ -81,6 +81,17 @@ namespace CaseDesk
             server.OpenLink = delegate(string link) { ui.BeginInvoke((Action)delegate { Browse(link); }); };
             server.OpenFolder = delegate(string dir) { ui.BeginInvoke((Action)delegate { Process.Start(new ProcessStartInfo("explorer.exe", "\"" + dir.TrimEnd('\\') + "\"") { UseShellExecute = false }); }); };
             server.OpenFile = delegate(string file) { ui.BeginInvoke((Action)delegate { try { Process.Start(new ProcessStartInfo(file) { UseShellExecute = true }); } catch (System.ComponentModel.Win32Exception) { } }); };
+            server.AskWhere = delegate(string dir, string name) // "Save as", in front of the Case Desk window
+            {
+                string picked = "";
+                ui.Invoke((Action)delegate
+                {
+                    using (var front = new Form { TopMost = true, ShowInTaskbar = false, Opacity = 0, StartPosition = FormStartPosition.CenterScreen, Size = new Size(1, 1), FormBorderStyle = FormBorderStyle.None })
+                    using (var ask = new SaveFileDialog { Title = "Save the attachment", InitialDirectory = dir, FileName = name, OverwritePrompt = false, Filter = "All files|*.*", AddExtension = false })
+                    { front.Show(); front.Activate(); if (ask.ShowDialog(front) == DialogResult.OK) picked = ask.FileName; }
+                });
+                return picked;
+            };
             mail.Arrived = delegate(List<CaseDesk.Message> got) { ui.BeginInvoke((Action)delegate { Sift(got); Remind(); }); };
 
             var menu = new ContextMenuStrip();

@@ -180,6 +180,9 @@ namespace CaseDesk
 
         string Cases() { try { return store.Read(); } catch (UnreadableException) { return ""; } }
 
+        /// Shows "Save as" starting in a folder, and returns where the person chose, or "".
+        public Func<string, string, string> AskWhere;
+
         void Mail(HttpListenerContext c, string m, string body)
         {
             string error = "";
@@ -187,7 +190,19 @@ namespace CaseDesk
             {
                 var d = Due.Parse(body) as Dictionary<string, object>;
                 if (d == null) { Send(c, 400, "text/plain", new byte[0]); return; }
-                switch (Str(d, "do"))
+                string what = Str(d, "do");
+                if (what == "message" || what == "keep" || what == "keepas") // one email, and only when the person asks for it. What it says stays between Outlook and this page
+                {
+                    try
+                    {
+                        object back = what == "message" ? mail.Outlook.Message(Str(d, "id")) : mail.Outlook.Keep(Str(d, "id"), Due.L(d, "files"), Str(d, "dir"), Str(d, "sub"), what == "keepas" ? AskWhere : null);
+                        Send(c, 200, "application/json; charset=utf-8", Encoding.UTF8.GetBytes(new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.Serialize(back)));
+                    }
+                    catch (IOException e) { Send(c, 409, "text/plain; charset=utf-8", Encoding.UTF8.GetBytes(e.Message)); }
+                    catch (UnauthorizedAccessException) { Send(c, 409, "text/plain; charset=utf-8", Encoding.UTF8.GetBytes("Windows won't let Case Desk use that folder.")); }
+                    return;
+                }
+                switch (what)
                 {
                     case "connect": error = mail.Connect(Str(d, "user"), Str(d, "pass")); break;
                     case "disconnect": mail.Disconnect(Str(d, "user")); break;
@@ -324,7 +339,7 @@ namespace CaseDesk
                 return;
             }
             if (path == "/calendar") { Dates(c, m, m == "POST" ? Body(c, 10000) : ""); return; }
-            if (path == "/mail") { Mail(c, m, m == "POST" ? Body(c, 10000) : ""); return; }
+            if (path == "/mail") { Mail(c, m, m == "POST" ? Body(c, 200000) : ""); return; }
             if (m == "GET") { string view = Interlocked.Exchange(ref wanted, ""); if (view != "") c.Response.Headers["X-View"] = view; string s = store.Read(); Send(c, 200, "application/json; charset=utf-8", Encoding.UTF8.GetBytes(s)); return; }
             if (m != "PUT") { Send(c, 405, "text/plain", new byte[0]); return; }
             string body = Body(c, MaxBody);

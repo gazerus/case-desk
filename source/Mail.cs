@@ -1,4 +1,5 @@
 // Case Desk mail check: looks at the inbox over IMAP, read-only, and fetches who, what and when. Never the message text.
+// Outlook accounts are read the same way. One email and its attachments are read only when the person opens it. Nothing is ever sent, changed or deleted.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -21,7 +22,8 @@ namespace CaseDesk
     public class Message
     {
         public string id, address, name, subject, date, time; // date yyyy-MM-dd and time HH:mm, both local
-        public bool unread; public string box = "", via = "gmail"; // the account it came to, and the program that opens it
+        public bool unread; public string box = "", via = "gmail", twin = ""; public bool files; // twin: the same email seen the other way, through Outlook or Gmail
+        // // the account it came to, and the program that opens it
         // Filled in by Sorter. about: the case it belongs to, or "". known: from someone on a case. replies: tasks waiting on this sender.
         public string about = ""; public bool known; public List<string> replies = new List<string>();
         [ScriptIgnore] public bool Matters { get { return about != "" || known; } }
@@ -247,7 +249,7 @@ namespace CaseDesk
         {
             string subject = m.subject.ToLowerInvariant(), name = Name(m.name), pick;
             m.about = ""; m.known = false; m.replies = new List<string>();
-            if (chosen.TryGetValue(m.id, out pick)) { if (pick == "") return; m.about = pick; m.known = true; }
+            if (chosen.TryGetValue(m.id, out pick) || m.twin != "" && chosen.TryGetValue(m.twin, out pick)) { if (pick == "") return; m.about = pick; m.known = true; }
             else
             {
                 var sender = cases.FindAll(x => x.Addresses.Contains(m.address) || (name != "" && x.Names.Contains(name)));
@@ -292,6 +294,7 @@ namespace CaseDesk
             catch (CryptographicException) { state = "signin"; }
         }
 
+        public bool Tried; // false until the first look since Case Desk started has finished, so the page can say it is still checking
         public string User { get { lock (gate) return user; } }
         public string State { get { lock (gate) return state; } }
         public string At { get { lock (gate) return at; } }
@@ -332,7 +335,7 @@ namespace CaseDesk
                 catch (Exception e) { if (!Net(e)) throw; lock (gate) state = "offline"; return; }
                 Keep(got);
             }
-            finally { Monitor.Exit(busy); }
+            finally { Tried = true; Monitor.Exit(busy); }
         }
 
         void Keep(List<Message> got)
@@ -357,10 +360,11 @@ namespace CaseDesk
         }
     }
 
-    /// Reads accounts that are set up in classic Outlook on this computer, while Outlook is open. It asks for columns only: who, what and when, never the message.
+    /// Reads accounts that are set up in classic Outlook on this computer, while Outlook is open. The regular look asks for columns only: who, what and when, never the message.
     public class OutlookBox
     {
         const int Days = 14, Max = 150, Patience = 40000, Inbox = 6;
+        const string Clip = "http://schemas.microsoft.com/mapi/proptag/0x0E1B000B", Cid = "http://schemas.microsoft.com/mapi/proptag/0x3712001F", Unseen = "http://schemas.microsoft.com/mapi/proptag/0x7FFE000B";
         const string Smtp = "http://schemas.microsoft.com/mapi/proptag/0x5D01001F";
         readonly string file, seenFile; readonly object gate = new object(); Thread at1;
         readonly Func<object> open; readonly Func<bool> installed;
@@ -387,7 +391,7 @@ namespace CaseDesk
 
         public List<string> On { get { lock (gate) return new List<string>(on); } }
         public List<string> All { get { lock (gate) return new List<string>(all); } }
-        public string State { get { lock (gate) return state; } }
+        public bool Tried; public string State { get { lock (gate) return state; } }
         public string At { get { lock (gate) return at; } }
         public List<Message> List { get { lock (gate) return new List<Message>(list); } }
 
@@ -434,6 +438,7 @@ namespace CaseDesk
             string number = Convert.ToString(Get(store, "StoreID")); object table = Get(Get(store, "GetDefaultFolder", Inbox), "GetTable"), columns = Get(table, "Columns");
             Get(columns, "RemoveAll"); foreach (string c in new[] { "EntryID", "Subject", "SenderName", "ReceivedTime", "UnRead", "MessageClass" }) Get(columns, "Add", c);
             string who = Smtp; try { Get(columns, "Add", who); } catch (TargetInvocationException) { who = "SenderEmailAddress"; Get(columns, "Add", who); } catch (COMException) { who = "SenderEmailAddress"; Get(columns, "Add", who); }
+            string clip = Clip; try { Get(columns, "Add", clip); } catch (TargetInvocationException) { clip = ""; } catch (COMException) { clip = ""; }
             Get(table, "Sort", "[ReceivedTime]", true); DateTime oldest = Brisbane.Now.AddDays(-Days);
             for (int n = 0; n < Max && !Convert.ToBoolean(Get(table, "EndOfTable")); )
             {
@@ -442,7 +447,7 @@ namespace CaseDesk
                 if (!Convert.ToString(Get(row, "Item", "MessageClass")).StartsWith("IPM.")) continue;
                 string entry = Convert.ToString(Get(row, "Item", "EntryID")), name = Convert.ToString(Get(row, "Item", "SenderName")).Trim(), address = Convert.ToString(Get(row, "Item", who)).Trim().ToLowerInvariant();
                 if (!address.Contains("@")) address = ""; // Outlook's own code for someone inside the company
-                var m = new Message { id = Short(entry), address = address, name = name == "" ? address : name, subject = Convert.ToString(Get(row, "Item", "Subject")), date = utc.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), time = utc.ToString("HH:mm", CultureInfo.InvariantCulture), unread = Convert.ToBoolean(Get(row, "Item", "UnRead")), box = box, via = "outlook" };
+                var m = new Message { id = Short(entry), address = address, name = name == "" ? address : name, subject = Convert.ToString(Get(row, "Item", "Subject")), date = utc.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), time = utc.ToString("HH:mm", CultureInfo.InvariantCulture), unread = Convert.ToBoolean(Get(row, "Item", "UnRead")), box = box, via = "outlook" }; if (clip != "") { object has = Get(row, "Item", clip); m.files = has is bool && (bool)has; }
                 got.Add(m); spots[m.id] = new[] { entry, number }; n++;
             }
         }
@@ -470,13 +475,108 @@ namespace CaseDesk
             bool done = false; Run(delegate { Get(Get(Get(open(), "Session"), "GetItemFromID", spot[0], spot[1]), "Display"); done = true; }); return done;
         }
 
+        // ---- one email, when the person opens it
+        bool asked; // the thread is busy with something the person asked for, which can take a while with big files
+        T Ask<T>(Func<T> work, int patience)
+        {
+            T got = default(T); string why = ""; Thread t = null, before;
+            for (int tries = 0; t == null; tries++)
+            {
+                lock (gate)
+                {
+                    before = at1;
+                    if (before == null || !before.IsAlive)
+                    {
+                        asked = true;
+                        t = at1 = new Thread(delegate()
+                        {
+                            try { got = work(); }
+                            catch (Exception e)
+                            {
+                                Exception x = e is TargetInvocationException && e.InnerException != null ? e.InnerException : e; if (x is IOException) why = x.Message;
+                                else if (x is COMException && ((COMException)x).ErrorCode == unchecked((int)0x800401E3)) why = "Outlook isn't open. Open it, then try again.";
+                                else why = "Outlook couldn't do that. Check whether it's asking something on its own screen, then try again.";
+                            }
+                            finally { asked = false; GC.Collect(); GC.WaitForPendingFinalizers(); }
+                        }) { IsBackground = true };
+                        t.SetApartmentState(ApartmentState.STA); t.Start();
+                    }
+                }
+                if (t == null && (tries > 0 || !before.Join(Patience))) throw new IOException("Outlook is busy. Try again in a minute.");
+            }
+            if (!t.Join(patience)) throw new IOException("Outlook is taking a long time. Check whether it's asking something on its own screen, then try again."); if (why != "") throw new IOException(why); return got;
+        }
+        object Item(string id)
+        {
+            string[] spot; lock (gate) if (!where.TryGetValue(id, out spot)) throw new IOException("That email is no longer in the recent list.");
+            object ns = Get(open(), "Session"); try { return Get(ns, "GetItemFromID", spot[0], spot[1]); } catch (TargetInvocationException) { } catch (COMException) { }
+            throw new IOException("That email isn't where it was. It may have been moved or deleted in Outlook.");
+        }
+        static string Say(object item, string name) { try { return Convert.ToString(Get(item, name)) ?? ""; } catch (TargetInvocationException) { } catch (COMException) { } catch (MissingMemberException) { } return ""; }
+        static object Extra(object file, string tag) { try { return Get(Get(file, "PropertyAccessor"), "GetProperty", tag); } catch (TargetInvocationException) { } catch (COMException) { } catch (MissingMemberException) { } return null; }
+        static string Named(object file) { string n = Say(file, "FileName"); if (n == "") n = Say(file, "DisplayName"); return n == "" ? "Attachment" : n; }
+
+        /// What one email says, and what is attached to it. pic: a picture that is part of the message, such as a logo.
+        public object Message(string id)
+        {
+            if (!installed()) throw new IOException("Classic Outlook isn't on this computer.");
+            return Ask<object>(delegate
+            {
+                object item = Item(id); string text = Say(item, "Body"), html = Say(item, "HTMLBody"); bool cut = text.Length > Longest; var files = new List<object>(); object all = Get(item, "Attachments");
+                for (int i = 1, n = Convert.ToInt32(Get(all, "Count")); i <= n; i++)
+                {
+                    object f = Get(all, "Item", i); string name = Named(f), cid = Convert.ToString(Extra(f, Cid)) ?? ""; object unseen = Extra(f, Unseen); int kind = 1; long size = 0; try { kind = Convert.ToInt32(Get(f, "Type")); size = Convert.ToInt64(Get(f, "Size")); } catch (TargetInvocationException) { } catch (COMException) { }
+                    bool image = Regex.IsMatch(name, @"\.(png|jpe?g|gif|bmp|svg|webp|emz|wmz)$", RegexOptions.IgnoreCase);
+                    bool pic = kind == 6 || image && (unseen is bool && (bool)unseen || cid != "" && html.IndexOf("cid:" + cid, StringComparison.OrdinalIgnoreCase) >= 0 || Regex.IsMatch(name, @"^(image\d{3}|outlook-[\w-]+)\.\w+$", RegexOptions.IgnoreCase));
+                    files.Add(new Dictionary<string, object> { { "n", i }, { "name", name }, { "size", size }, { "pic", pic }, { "link", kind == 4 || kind == 7 } });
+                }
+                return new Dictionary<string, object> { { "to", Say(item, "To") }, { "cc", Say(item, "CC") }, { "text", cut ? text.Substring(0, Longest) : text }, { "cut", cut }, { "files", files } };
+            }, Patience);
+        }
+        const int Longest = 300000, LongSave = 900000;
+
+        /// Saves the chosen attachments. Outlook writes each one to Case Desk's own folder first, then it is put in the case folder without replacing anything.
+        public object Keep(string id, List<Dictionary<string, object>> want, string dir, string sub, Func<string, string, string> ask)
+        {
+            if (!installed()) throw new IOException("Classic Outlook isn't on this computer."); if (want.Count == 0) throw new IOException("Tick at least one file.");
+            string hold = Path.Combine(Path.GetDirectoryName(file), "from-email"); if (Directory.Exists(hold)) foreach (string old in Directory.GetDirectories(hold)) if (Directory.GetCreationTimeUtc(old) < DateTime.UtcNow.AddHours(-1)) Clean(old);
+            string mine = Path.Combine(hold, Guid.NewGuid().ToString("N")); Directory.CreateDirectory(mine); var done = new List<object>();
+            try
+            {
+                var why = Ask<Dictionary<int, string>>(delegate
+                {
+                    var bad = new Dictionary<int, string>(); object all = Get(Item(id), "Attachments"); int count = Convert.ToInt32(Get(all, "Count"));
+                    foreach (var w in want)
+                    {
+                        int n = Number(w); if (n < 1 || n > count) { bad[n] = "It isn't in that email any more."; continue; } object f = Get(all, "Item", n);
+                        if (Named(f) != Due.S(w, "name")) { bad[n] = "The email has changed. Open it again."; continue; }
+                        try { Get(f, "SaveAsFile", Path.Combine(mine, n + ".file")); }
+                        catch (TargetInvocationException) { bad[n] = "Outlook couldn't save it. The disk may be full, or the file may be blocked."; } catch (COMException) { bad[n] = "Outlook couldn't save it. The disk may be full, or the file may be blocked."; }
+                    }
+                    return bad;
+                }, LongSave);
+                foreach (var w in want)
+                {
+                    int n = Number(w); string at = Path.Combine(mine, n + ".file"), name = Due.S(w, "as"), no; if (name == "") name = Due.S(w, "name"); Dictionary<string, object> r;
+                    if (why.TryGetValue(n, out no) || !File.Exists(at)) r = new Dictionary<string, object> { { "state", "failed" }, { "why", no ?? "Outlook couldn't save it." } };
+                    else if (ask == null) r = Files.Put(at, dir, sub, name);
+                    else { string to = ask(string.IsNullOrEmpty(sub) ? dir : Path.Combine(dir, sub), Files.Tidy(name)); r = to == "" ? new Dictionary<string, object> { { "state", "cancel" } } : Files.Put(at, Path.GetDirectoryName(to), "", Path.GetFileName(to)); }
+                    r["n"] = n; done.Add(r);
+                }
+            }
+            finally { Clean(mine); }
+            return new Dictionary<string, object> { { "files", done } };
+        }
+        static int Number(Dictionary<string, object> w) { object n; return w.TryGetValue("n", out n) && n is int ? (int)n : 0; }
+        static void Clean(string dir) { try { Directory.Delete(dir, true); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+
         /// Outlook wants its callers on a thread of this kind. One at a time, and never waited on for long, in case Outlook has a question on the screen.
         void Run(Action work)
         {
             Thread t;
             lock (gate)
             {
-                if (at1 != null && at1.IsAlive) { state = "busy"; return; }
+                if (at1 != null && at1.IsAlive) { if (!asked) state = "busy"; return; }
                 t = at1 = new Thread(delegate()
                 {
                     try { work(); }
@@ -510,20 +610,28 @@ namespace CaseDesk
             dir = folder; host = h; port = p; check = c; Outlook = o; Outlook.Arrived = Pass; Directory.CreateDirectory(dir);
             Add("mail"); for (int n = 2; n <= 9; n++) if (File.Exists(Path.Combine(dir, "mail-" + n + ".dat"))) Add("mail-" + n);
         }
-        Mailbox Add(string stem) { var b = new Mailbox(dir, host, port, check, stem); b.Arrived = Pass; lock (gate) boxes.Add(b); return b; }
+        /// An account can be in both Gmail and Outlook. While Outlook is open it speaks for the account, and Gmail does when it's closed.
+        bool ByOutlook(string box) { return Outlook.State == "ok" && Outlook.On.Contains(box.ToLowerInvariant()); }
+        static void Pair(List<Message> show, List<Message> other)
+        {
+            foreach (var m in show) foreach (var o in other)
+                if (o.box == m.box && o.address == m.address && o.subject.Trim() == m.subject.Trim() && Math.Abs((Minute(o) - Minute(m)).TotalMinutes) <= 3) { m.twin = o.id; break; }
+        }
+        static DateTime Minute(Message m) { DateTime d; DateTime.TryParseExact(m.date + " " + m.time, "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out d); return d; }
+        Mailbox Add(string stem) { var b = new Mailbox(dir, host, port, check, stem); b.Arrived = delegate(List<Message> got) { if (!ByOutlook(b.User)) Pass(got); }; lock (gate) boxes.Add(b); return b; }
         void Pass(List<Message> got) { if (Arrived != null) Arrived(got); }
         List<Mailbox> Boxes { get { lock (gate) return new List<Mailbox>(boxes); } }
 
         public string Json(string cases)
         {
-            var sort = new Sorter(cases); var list = new List<Message>(); var each = new List<object>(); string state = "off", user = "", at = "";
+            var sort = new Sorter(cases); var list = new List<Message>(); var each = new List<object>(); string state = "off", user = "", at = ""; var viaGmail = new List<Message>(); var viaOutlook = Outlook.List; var gmail = new HashSet<string>();
             foreach (var b in Boxes)
             {
-                string s = b.State; if (s == "off") continue; each.Add(new Dictionary<string, object> { { "user", b.User }, { "via", "gmail" }, { "state", s }, { "at", b.At } });
-                list.AddRange(b.List); if (user == "") { user = b.User; at = b.At; state = s; } else if (s == "signin" || state == "offline") state = s;
+                string s = b.State; if (s == "off") continue; var got = b.List; string mine = b.User.ToLowerInvariant(); gmail.Add(mine); if (ByOutlook(mine)) { viaGmail.AddRange(got); continue; } Pair(got, viaOutlook); each.Add(new Dictionary<string, object> { { "user", b.User }, { "via", "gmail" }, { "state", s }, { "wait", !b.Tried && s == "offline" }, { "at", b.At } });
+                list.AddRange(got); if (user == "") { user = b.User; at = b.At; state = s; } else if (s == "signin" || state == "offline") state = s;
             }
-            foreach (string u in Outlook.On) { each.Add(new Dictionary<string, object> { { "user", u }, { "via", "outlook" }, { "state", Outlook.State }, { "at", Outlook.At } }); if (user == "") { user = u; at = Outlook.At; state = "ok"; } }
-            list.AddRange(Outlook.List); foreach (var m in list) sort.Sort(m); list.Sort((a, b) => string.CompareOrdinal(b.date + b.time + b.id, a.date + a.time + a.id));
+            foreach (string u in Outlook.On) { if (gmail.Contains(u) && !ByOutlook(u)) continue; each.Add(new Dictionary<string, object> { { "user", u }, { "via", "outlook" }, { "state", Outlook.State }, { "wait", !Outlook.Tried && Outlook.State == "closed" }, { "at", Outlook.At } }); if (user == "") { user = u; at = Outlook.At; state = "ok"; } }
+            viaOutlook.RemoveAll(m => gmail.Contains(m.box) && !ByOutlook(m.box)); Pair(viaOutlook, viaGmail); list.AddRange(viaOutlook); foreach (var m in list) sort.Sort(m); list.Sort((a, b) => string.CompareOrdinal(b.date + b.time + b.id, a.date + a.time + a.id));
             return new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.Serialize(new Dictionary<string, object> { { "state", state }, { "user", user }, { "at", at }, { "messages", list }, { "boxes", each }, { "outlook", new Dictionary<string, object> { { "state", Outlook.State }, { "all", Outlook.All } } } });
         }
 
@@ -544,7 +652,7 @@ namespace CaseDesk
             if (Outlook.On.Count > 0) Outlook.Use(u == "" ? new List<string>() : Outlook.On.FindAll(x => x != u.ToLowerInvariant()));
         }
 
-        public void Check() { foreach (var b in Boxes) b.Check(); if (Outlook.On.Count > 0) Outlook.Look(); }
+        public void Check() { foreach (var b in Boxes) b.Check(); if (Outlook.On.Count > 0) { Outlook.Look(); Outlook.Tried = true; } }
         public string Link(string id) { foreach (var b in Boxes) { string l = b.Link(id); if (l != null) return l; } return null; }
     }
 }
