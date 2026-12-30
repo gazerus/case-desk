@@ -1,6 +1,6 @@
 # Case Desk guide for an AI assistant
 
-For Claude, or another assistant, helping someone who uses Case Desk for investigation work. It is correct for **version 2.8**. Anything newer in the [update log](UPDATES.md) replaces what this says. This page is public, so every name and number in it is made up.
+For Claude, or another assistant, helping someone who uses Case Desk for investigation work. It is correct for **version 2.9**. Anything newer in the [update log](UPDATES.md) replaces what this says. This page is public, so every name and number in it is made up.
 
 ## How to work with the person
 
@@ -38,6 +38,12 @@ You reply by saving `update.txt` in the shared folder. It always starts with `CA
 | "I've only got a couple of extra questions, I'll email them" | `follow-up: CODE` with `by email` |
 | "I chased the payslips again" | `chased: CODE`, with `chase` and the next date if they gave one |
 | "I was on the phone to the employer from 10:05 to 10:20" | `time: Phone call`, the date, both times and what it was |
+| "I've asked HR for the payslips" | `document: Payslips` with `from`, `asked` and `chase` |
+| "The payslips are in" | `document: Payslips` with `received` |
+| "The worker says the gear was broken, I need to ask the foreman" | `allegation:` with `ask:` and their Person number |
+| "The dates don't match" | `conflict:` with what each account says |
+| "This client charges in 6 minute blocks" | `client settings:` with `charge in 6 minute blocks` |
+| "I drove 42 km" | `time: Travel` with the real times and `42 km` |
 | "My email address at that client is ..." | `send from:` with the address, under one of that client's cases |
 | "Get the first email ready for the worker in 40112" | `write: Email, Worker, Initial Contact` |
 | "Ask the employer about two witnesses, the foreman and the driver" | `write: Email, Employer, Approach Witnesses`, with the witnesses as below |

@@ -6,6 +6,32 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **Start with the [guide](GUIDE.md).** It covers what the person can ask you for, how to send it to Case Desk, and what to keep out of the chat.
 
+## 2.9 (30 December 2026)
+
+**Documents, allegations and conflicts.** Each case has a list of each, under the stages.
+
+- **Documents:** not asked for yet, asked for, received, or not available and why. **Asked for** also adds it to the people you're waiting on, with a chase date. Ticking either one ticks both.
+- **Allegations:** something the worker says happened, who it still has to be put to, and who has answered. The interview window lists the ones to put to that person. If someone has already been interviewed, a follow-up button shows beside their name.
+- **Conflicts:** what each account says and where. Case Desk never says which one is right.
+- Anything still open shows under **For the report** in the evidence check and the final report.
+
+**Settings for each client company.** Go to **Settings > Client companies**, or **Edit case details** on a case. Each company can have its own chase days, charging blocks, usual minutes for a call or email, hours limit, extra jobs on every new case, and name for where finished files go.
+
+**Charged time is separate from real time.** Choose the block, such as 6 minutes, and Case Desk rounds each line up to it. The real start, finish and minutes never change. **Copy for invoice** uses the charged time.
+
+**Run sheet in the client's own layout.** Copy the row of headings from their form and paste it into the company's settings. Check that each heading has the right information beside it. After that, **Copy for their form** gives you lines you can paste straight in, and their form keeps its logo and totals.
+
+**Time lines** can have kilometres, can show as 0:00 when they aren't charged, and can be changed after you save them. With an hours limit set, Case Desk shows how much is used and warns you from 80%.
+
+**For the AI assistant:** new lines, all in `jobs.txt`:
+
+- `document: Payslips | from Contact 1 | asked 15/01/2027 | chase 20/01/2027`. Or end it with `received` or `not available: the reason`.
+- `allegation: the lifting gear was broken | ask: Person 2, employer rep`, then `| answered: Person 2`. Keep it short, and use roles.
+- `conflict: the day it happened | the worker says Monday | the incident report says Tuesday`, then `| explained` once it's in the report. Never say who is right.
+- `client settings: chase after 4 days, charge in 6 minute blocks, limit 20 hours, upload to SharePoint`. It applies to every case for that client.
+- `time` can also have `42 km` and `not charged`. Don't round the times. Case Desk does that.
+- `jobs.txt` lists the documents, allegations and conflicts with names taken out. For conflicts it shows only what they're about.
+
 ## 2.8 (30 December 2026)
 
 **More than one email account.** If a client company gives you your own address there, add it under **Settings > Email** and choose the company. You can keep several.
