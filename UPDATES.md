@@ -4,6 +4,12 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **For an AI assistant helping someone use Case Desk:** ask which version they have, then read every entry up to that version. A newer entry replaces what an older one says. This page is public, so it never holds case details.
 
+## 2.1 (30 December 2026)
+
+- **Start timer on each job:** in Next items, on the case, and in the interview window. One click starts the timer with the case, the type of work and the job already filled in. The job shows "Timer on" while it runs. Click **Stop and save** in the green bar when finished, and it goes on the case for the run sheet.
+- Only one job can be timed at a time. Starting another offers **Stop and save** for the first.
+- The timer bar at the top still works for anything that isn't on the list. **Start timer** at the bottom of a case fills in the case for you.
+
 ## 2.0 (30 December 2026)
 
 **First contact now has every step, for the worker (claimant in NSW) and the employer.** The Outreach stage is grouped by person.
