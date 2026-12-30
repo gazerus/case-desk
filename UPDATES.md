@@ -6,6 +6,10 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **Start with the [guide](GUIDE.md).** It covers what the person can ask you for, how to send it to Case Desk, and what to keep out of the chat.
 
+## 3.11 (30 December 2026)
+
+**Saved attachments always keep their original file names.** The option to take the worker's name out of a file name is gone. A file still gets a number if a different one with the same name is already there, and nothing is ever replaced.
+
 ## 3.10 (30 December 2026)
 
 **Marking an email done closes it.** Click **Mark done** while reading an email, and it closes and goes back to the Email page. **Undo** brings it back to the list.

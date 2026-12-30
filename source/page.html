@@ -1319,12 +1319,6 @@ let EM=null, EMGO=null; // the email that is open, and the save to finish once i
 const recDir=c=>(CD[c.id]?.dirs||[]).find(d=>!d.includes('\\')&&/receiv/i.test(d))||'';
 /* the client's first papers go with the instructions. Anything later, or from someone else on the case, goes with what's been received */
 function emSub(c,m){const ins=insDir(c),known=S.items.some(i=>i.caseId===c.id&&!eq(i.person,c.client)&&i.person!=='Client'&&(eq(i.contact,m.address)||eq(fullName(i.person),fullName(m.name))))||[c.worker,c.employerContact,...(c.reps||[]).map(r=>r.name),...ivs(c.id).map(v=>v.who)].some(n=>n&&eq(fullName(n),fullName(m.name)))||[c.employerEmail,...(c.reps||[]).map(r=>r.email)].some(a=>eq(a,m.address));return ins&&!known&&!clmIn(c).length?ins:recDir(c)}
-/* the worker's name, taken out of a file name */
-function noName(n,c){
-  const e=extOf(n),w=fullName(c.worker).split(' ').filter(Boolean),L='(?<!\\p{L})',R='(?!\\p{L})',g='[\\s_.,-]*',sur=w.length&&reEsc(w[w.length-1]),first=w.length>1&&reEsc(w[0]);if(!sur||w[w.length-1].length<2)return n;let s=e?n.slice(0,-e.length):n;const was=s;
-  const cut=x=>s=s.replace(new RegExp(L+x+"(?:['’]s)?"+R,'giu'),' ');if(first){const mid=w.slice(1,-1).map(x=>'(?:'+reEsc(x)+g+')?').join('');cut(first+g+mid+sur);cut(sur+g+first);cut(first[0]+'\\.?[\\s_-]+'+sur);cut(sur+'[\\s_,-]+'+first[0])}cut(sur);if(s===was)return n;if(first)cut(first);
-  s=s.replace(/\(\s*\)/g,' ').replace(/\s+/g,' ').replace(/([-_–,.])(?:\s*[-_–,.])+/g,'$1').replace(/^[\s\-_–,.]+|[\s\-_–,.]+$/g,'');return (s||'Document')+e;
-}
 const RISK=/\.(exe|com|bat|cmd|scr|pif|msi|js|jse|vbs|vbe|wsf|hta|ps1|lnk|jar|reg|iso|img|docm|xlsm|pptm)$/i;
 const kb=n=>n>=1e6?(n/1e6).toFixed(1)+' MB':Math.max(1,Math.round(n/1e3))+' KB';
 async function pMsg(id){
@@ -1332,7 +1326,7 @@ async function pMsg(id){
   if(m.via!=='outlook')return show(`${head}<p>Case Desk reads emails through classic Outlook. This one came from Gmail directly. If the same account is in Outlook on this computer, click <b>Use Outlook</b> and choose it.</p><div class="end"><button class="main" data-act="pout">Use Outlook</button>${mOpen(m)}</div>`);
   show(`${head}<p role="status">Getting it from Outlook. If Outlook asks whether to allow it, choose Allow...</p>`);const p=$('#dlg h2');let d;
   try{d=await ask('/mail',{do:'message',id})}catch(e){if(!D.open||$('#dlg h2')!==p)return;return show(`${head}<p class="say bad" role="alert">${esc(e.message)}</p><div class="end"><button class="main" data-act="mread" data-id="${esc(id)}">Try again</button>${mOpen(m)}</div>`)}
-  if(!D.open||$('#dlg h2')!==p)return;const old=mark(m).kept||{n:[]};EM={m,d,head,cid:mailCase(m)?.id||'',sub:null,off:new Set(d.files.filter(f=>f.pic||f.link||RISK.test(f.name)||old.n.includes(f.n)).map(f=>f.n)),named:new Set(),res:null};await emCase();
+  if(!D.open||$('#dlg h2')!==p)return;const old=mark(m).kept||{n:[]};EM={m,d,head,cid:mailCase(m)?.id||'',sub:null,off:new Set(d.files.filter(f=>f.pic||f.link||RISK.test(f.name)||old.n.includes(f.n)).map(f=>f.n)),res:null};await emCase();
 }
 /* the case's folders are looked up before the button says where the files will go */
 async function emCase(){const c=theCase(EM.cid);EM.lost='';if(c?.folder)try{await caseDir(c)}catch(e){EM.lost=e.message}if(c&&EM.sub===null)EM.sub=emSub(c,EM.m);drawMsg()}
@@ -1340,7 +1334,7 @@ const emPick=()=>EM.d.files.filter(f=>!f.link&&!EM.off.has(f.n));
 const emWhere=c=>caseRef(c)+', '+(EM.sub||'case folder');
 function drawMsg(){
   const {m,d}=EM,c=theCase(EM.cid),kept=mark(m).kept,real=d.files.filter(f=>!f.pic),pics=d.files.filter(f=>f.pic),pick=emPick(),bare=c&&c.folder&&!EM.lost&&!CD[c.id].dirs.length;
-  const row=f=>{const clean=c?noName(f.name,c):f.name;return `<div class="step"><div class="b"><label class="chk"><input type="checkbox" data-em="${f.n}" id="em-${f.n}" ${EM.off.has(f.n)?'':'checked'} ${f.link?'disabled':''}><span style="overflow-wrap:anywhere">${esc(f.name)}</span></label><div class="s">${esc(kb(f.size))}${kept?.n.includes(f.n)?'. Already saved':''}${f.link?'. This is a link to a file, not the file. Open the email in Outlook to get it':RISK.test(f.name)?'. <span class="lateT">This kind of file can run a program. Only save it if you were expecting it</span>':''}</div>${clean!==f.name&&!EM.off.has(f.n)?`<label class="chk s"><input type="checkbox" data-emn="${f.n}" id="emn-${f.n}" ${EM.named.has(f.n)?'':'checked'}><span style="overflow-wrap:anywhere">Take the worker's name out of the file name: ${esc(clean)}<br>This changes the file name only. The file itself isn't redacted.</span></label>`:''}</div></div>`};
+  const row=f=>`<div class="step"><div class="b"><label class="chk"><input type="checkbox" data-em="${f.n}" id="em-${f.n}" ${EM.off.has(f.n)?'':'checked'} ${f.link?'disabled':''}><span style="overflow-wrap:anywhere">${esc(f.name)}</span></label><div class="s">${esc(kb(f.size))}${kept?.n.includes(f.n)?'. Already saved':''}${f.link?'. This is a link to a file, not the file. Open the email in Outlook to get it':RISK.test(f.name)?'. <span class="lateT">This kind of file can run a program. Only save it if you were expecting it</span>':''}</div></div></div>`;
   const can=c&&c.folder&&!EM.lost&&!bare&&pick.length;
   show(`${EM.head}${d.to?`<p class="s" style="overflow-wrap:anywhere">To ${esc(d.to)}${d.cc?'. Cc '+esc(d.cc):''}</p>`:''}
   ${kept?`<p class="say" style="overflow-wrap:anywhere"><b>✓ Attachments saved ${esc(when(kept.on))}</b>${[...new Set(kept.at.map(x=>x[0]))].map(to=>`<br>In ${esc(to)}: ${esc(kept.at.filter(x=>x[0]===to).map(x=>x[1]).join(', '))}`).join('')}</p>`:''}
@@ -1351,10 +1345,9 @@ function drawMsg(){
   <h3>Message</h3><div style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:50vh;overflow:auto" tabindex="0" aria-label="Message">${esc(d.text.replace(/\r\n?/g,'\n').replace(/\n{3,}/g,'\n\n').trim()||'(no words in it)')}</div>${d.cut?'<p class="s">This is a very long email. Open it in Outlook to see the rest.</p>':''}
   <div class="end">${mOpen(m)}<button data-act="mtask" data-id="${esc(m.id)}">Add a task</button><button data-act="mdone" data-shut="1" data-id="${esc(m.id)}">${mark(m).done?'Put back':'Mark done'}</button><button class="quiet" data-act="close">Close</button></div>`);
 }
-const emAs=(f,c)=>EM.named.has(f.n)?f.name:noName(f.name,c);
 async function emSave(){
   const e=EM,c=theCase(e.cid),pick=emPick(),dir=c.folder,sub=e.sub||'';show(`${e.head}<p role="status">Saving ${plural(pick.length,'file','files')}. Big files can take a few minutes. Leave Outlook open...</p>`);let r;
-  try{r=(await ask('/mail',{do:'keep',id:e.m.id,dir,sub,files:pick.map(f=>({n:f.n,name:f.name,as:emAs(f,c)}))})).files}catch(x){r=pick.map(f=>({n:f.n,state:'failed',why:x.message}))}
+  try{r=(await ask('/mail',{do:'keep',id:e.m.id,dir,sub,files:pick.map(f=>({n:f.n,name:f.name}))})).files}catch(x){r=pick.map(f=>({n:f.n,state:'failed',why:x.message}))}
   e.res=r;e.dir=sub?pj(dir,sub):dir;e.to=emWhere(c);emKept(e,c);try{await caseDir(c)}catch(x){}clmSay();draw();if(EM===e)drawKept();
 }
 /* the mark is Case Desk's own. The email in Outlook isn't changed */
@@ -1363,13 +1356,13 @@ function drawKept(){
   const e=EM,c=theCase(e.cid),good=e.res.filter(x=>x.state==='saved'),same=e.res.filter(x=>x.state==='there'),bad_=e.res.filter(x=>x.state==='failed'),nameOf=x=>e.d.files.find(f=>f.n===x.n)?.name||'',line=(x,s)=>`<div class="step"><div class="b"><span style="overflow-wrap:anywhere">${esc(x.name||nameOf(x))}</span><div class="s">${s}</div></div>${x.state==='failed'?`<button data-act="emas" data-n="${x.n}" aria-label="Save as: ${esc(nameOf(x))}">Save as</button>`:''}</div>`;
   const inIns=insDir(c)&&(e.sub||'').startsWith(insDir(c));
   show(`<h2>${bad_.length?good.length||same.length?`${plural(bad_.length,'file','files')} didn't save`:'Nothing was saved':good.length?plural(good.length,'file','files')+' saved':'Already there'}</h2><p style="overflow-wrap:anywhere">${esc(label(c))}, in <b>${esc(e.dir)}</b></p>
-  ${bad_.map(x=>line(x,`<span class="lateT">${esc(x.why)}</span>`)).join('')}${good.map(x=>{const w=emAs(e.d.files.find(f=>f.n===x.n),c);return line(x,x.at?'Saved in '+esc(x.at):x.name!==w&&/ \(\d+\)(\.[^.]*)?$/.test(x.name)?'Saved with a number, because a different file already has that name':'Saved')}).join('')}${same.map(x=>line(x,'The same file was already there, so it was left alone')).join('')}
+  ${bad_.map(x=>line(x,`<span class="lateT">${esc(x.why)}</span>`)).join('')}${good.map(x=>line(x,x.at?'Saved in '+esc(x.at):x.name!==nameOf(x)&&/ \(\d+\)(\.[^.]*)?$/.test(x.name)?'Saved with a number, because a different file already has that name':'Saved')).join('')}${same.map(x=>line(x,'The same file was already there, so it was left alone')).join('')}
   ${good.length&&inIns?'<p class="say">They\'ll show as new on the <b>Read the claim file</b> job. Redact them before Claude helps with them.</p>':''}
   <div class="end"><button class="${bad_.length?'':'main'}" data-act="emopen">Open folder</button>${bad_.length?'<button class="main" data-act="emsave2">Try again</button>':''}<button data-act="mdone" data-shut="1" data-id="${esc(e.m.id)}">${mark(e.m).done?'Put back':'Mark the email done'}</button><button data-act="emback">Back to the email</button></div>`);
 }
 /* back from making or choosing the case's folder. Making it finishes the save */
 async function emResume(id,go){if(!EMGO||EMGO.cid!==id)return false;EM=EMGO;EMGO=null;EM.sub=null;await emCase();if(go&&emPick().length&&!EM.lost)await emSave();return true}
-document.addEventListener('change',e=>{const t=e.target;if(!EM)return;if(t.dataset.em){t.checked?EM.off.delete(+t.dataset.em):EM.off.add(+t.dataset.em);drawMsg();$('#'+t.id)?.focus()}else if(t.dataset.emn){t.checked?EM.named.delete(+t.dataset.emn):EM.named.add(+t.dataset.emn)}else if(t.id==='em-s'){EM.sub=t.value;drawMsg();$('#em-s').focus()}else if(t.id==='em-c'){EM.cid=t.value;EM.sub=null;if(t.value)choose(EM.m,t.value);emCase().then(()=>$('#em-c')?.focus())}});
+document.addEventListener('change',e=>{const t=e.target;if(!EM)return;if(t.dataset.em){t.checked?EM.off.delete(+t.dataset.em):EM.off.add(+t.dataset.em);drawMsg();$('#'+t.id)?.focus()}else if(t.id==='em-s'){EM.sub=t.value;drawMsg();$('#em-s').focus()}else if(t.id==='em-c'){EM.cid=t.value;EM.sub=null;if(t.value)choose(EM.m,t.value);emCase().then(()=>$('#em-c')?.focus())}});
 /* ---------- files (Windows app only): putting them away, filling in templates, and transcripts for Claude ----------
    Files.cs does the reading, moving and saving. It never overwrites or deletes anything. */
 const FL=o=>ask('/files',o), CODES=/\[[A-Z]+-\d+(?:-[A-Z0-9]+)?\]|\[(?:PI COMPANY|INSURANCE COMPANY|LAW FIRM|MEDICAL CLINIC)[^\]\n]{0,12}\]|\bJOB TITLE(?: \d+)? ?[-–] ?[A-Z]+[ -]\d/i;
@@ -2211,7 +2204,7 @@ const act={
   async boxoff(id){try{const b=M.boxes.find(b=>sameCo(b.user,id));if(b)await mailDo({do:'disconnect',user:b.user});snap();delete S.boxes[id.toLowerCase()];save();draw();pSettings();toast(b?b.via==='outlook'?'Case Desk no longer looks at that account.':'Gmail disconnected. You can also remove the app password in the Google account.':'Removed.')}catch(e){toast(e.message)}},
   async useout(id){try{await mailDo({do:'outlook',use:[...M.boxes.filter(b=>b.via==='outlook').map(b=>b.user),id]});draw();pBox(id)}catch(e){toast(e.message)}},
   mread(id){pMsg(id)}, emsave(){emSave()}, async emsave2(){const bad_=new Set(EM.res.filter(x=>x.state==='failed').map(x=>x.n));EM.d.files.forEach(f=>bad_.has(f.n)?EM.off.delete(f.n):EM.off.add(f.n));await emSave()}, emback(){EM.d.files.forEach(f=>{if(mark(EM.m).kept?.n.includes(f.n))EM.off.add(f.n)});emCase()}, async emopen(){try{await openFolder(EM.dir)}catch(e){toast(e.message)}},
-  async emas(id,b){const e=EM,c=theCase(e.cid),n=+b.dataset.n,f=e.d.files.find(f=>f.n===n);b.disabled=true;toast('Choose where to save it.');let r;try{r=(await ask('/mail',{do:'keepas',id:e.m.id,dir:c.folder,sub:e.sub||'',files:[{n,name:f.name,as:emAs(f,c)}]})).files[0]}catch(x){r={n,state:'failed',why:x.message}}b.disabled=false;if(r.state==='cancel')return;if(r.path)r.at=upOf(r.path);e.res=e.res.map(x=>x.n===n?r:x);emKept(e,c);save();draw();if(EM===e)drawKept()},
+  async emas(id,b){const e=EM,c=theCase(e.cid),n=+b.dataset.n,f=e.d.files.find(f=>f.n===n);b.disabled=true;toast('Choose where to save it.');let r;try{r=(await ask('/mail',{do:'keepas',id:e.m.id,dir:c.folder,sub:e.sub||'',files:[{n,name:f.name}]})).files[0]}catch(x){r={n,state:'failed',why:x.message}}b.disabled=false;if(r.state==='cancel')return;if(r.path)r.at=upOf(r.path);e.res=e.res.map(x=>x.n===n?r:x);emKept(e,c);save();draw();if(EM===e)drawKept()},
   emset(){EMGO=EM;pDir(EM.cid,'mail')}, async emmk(){const c=theCase(EM.cid);EMGO=EM;if(!c.folder)return pMake(c.id);try{await FL({do:'mksubs',dir:c.folder,subs:await usualSubs()});await emResume(c.id,true)}catch(e){EMGO=null;toast(e.message)}},
   async mopen(id){try{await mailDo({do:'open',id})}catch(e){toast(e.message)}},
   mdone(id,b){const m=M.messages.find(x=>x.id===id),d=mark(m).done;setMark(m,{done:d?'':today()});if(!d&&b.dataset.shut)D.close();toast(d?'Put back.':'Done.',undoBtn)},
