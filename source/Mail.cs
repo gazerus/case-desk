@@ -167,11 +167,14 @@ namespace CaseDesk
     public class Sorter
     {
         class Case { public string Id, Ref, Worker, Client; public HashSet<string> Addresses = new HashSet<string>(), Names = new HashSet<string>(); }
-        class Wait { public string Id, CaseId, Address, Name, Since; }
+        /// Everyone who answers for the employer: the main contact and anyone filling in.
+        class Reps { public string Main = "", Employer = ""; public HashSet<string> Names = new HashSet<string>(), Addresses = new HashSet<string>(), Raw = new HashSet<string>(); }
+        class Wait { public Reps Also; public string Id, CaseId, Address, Name, Since; }
         readonly List<Case> cases = new List<Case>(); readonly List<Wait> waits = new List<Wait>();
         readonly Dictionary<string, string> client = new Dictionary<string, string>(); // an email account that belongs to one client company
         readonly Dictionary<string, string> chosen = new Dictionary<string, string>(); // picked by hand
 
+        static readonly string[] Employer = { "eem", "orep", "wdet", "wback", "emp", "pae", "wexb" }; // jobs that go to the employer
         static string Low(string s) { return s.Trim().ToLowerInvariant(); }
         static string Name(string s) // "Voss, Priya" and "Priya Voss" are the same; one-word names are too loose to use
         {
@@ -193,6 +196,20 @@ namespace CaseDesk
                 object s; if (c.TryGetValue("senders", out s) && s is object[]) foreach (object a in (object[])s) if (a is string) Put(x.Addresses, Low((string)a));
                 by[x.Id] = x; cases.Add(x);
             }
+            var reps = new Dictionary<string, Reps>(); var others = new HashSet<string>(); var asRep = new HashSet<string>();
+            foreach (var c in Due.L(root, "cases"))
+            {
+                Case x; if (!by.TryGetValue(Due.S(c, "id"), out x)) continue; var l = Due.L(c, "reps"); var r = new Reps { Main = Low(Due.S(c, "employerContact")), Employer = Low(Due.S(c, "employer")) };
+                Put(r.Names, Name(r.Main)); Put(r.Raw, r.Main); Put(r.Addresses, Low(Due.S(c, "employerEmail"))); bool extra = false;
+                foreach (var e in l) { extra = true; Put(r.Names, Name(Due.S(e, "name"))); Put(r.Raw, Low(Due.S(e, "name"))); Put(r.Addresses, Low(Due.S(e, "email"))); }
+                foreach (string n in r.Names) Put(x.Names, n); foreach (string a in r.Addresses) Put(x.Addresses, a);
+                if (extra) { reps[x.Id] = r; others.Add(x.Id + "|" + x.Worker); }
+            }
+            foreach (var v in Due.L(root, "ivs"))
+            {
+                Reps r; if (!reps.TryGetValue(Due.S(v, "caseId"), out r)) continue; string w = Low(Due.S(v, "who"));
+                if (Due.S(v, "role") == "rep" && (w == "" || w == "employer rep" || r.Raw.Contains(w))) asRep.Add(Due.S(v, "id")); else others.Add(Due.S(v, "caseId") + "|" + w);
+            }
             foreach (var v in Due.L(root, "ivs")) { Case x; if (by.TryGetValue(Due.S(v, "caseId"), out x)) Put(x.Names, Name(Due.S(v, "who"))); }
             var items = Due.L(root, "items"); var open = new HashSet<string>();
             foreach (var i in items) if (Due.S(i, "done") == "") open.Add(Due.S(i, "id"));
@@ -202,7 +219,11 @@ namespace CaseDesk
                 string address = Low(Due.S(i, "contact")), name = Name(Due.S(i, "person")); if (!address.Contains("@")) address = "";
                 Put(x.Addresses, address); Put(x.Names, name);
                 if (Due.S(i, "who") == "other" && Due.S(i, "done") == "" && !open.Contains(Due.S(i, "after")))
-                    waits.Add(new Wait { Id = Due.S(i, "id"), CaseId = x.Id, Address = address, Name = name, Since = Due.S(i, "since") });
+                    {
+                    Reps r; string iv = Due.S(i, "iv"), who = Low(Due.S(i, "person"));
+                    bool rep = reps.TryGetValue(x.Id, out r) && (iv != "" ? asRep.Contains(iv) : !others.Contains(x.Id + "|" + who) && (Array.IndexOf(Employer, Due.S(i, "k")) >= 0 || who == "employer" || r.Raw.Contains(who) || who != "" && who == r.Employer));
+                    waits.Add(new Wait { Also = rep ? r : null, Id = Due.S(i, "id"), CaseId = x.Id, Address = address, Name = name, Since = Due.S(i, "since") });
+                }
             }
             object own; if (root.TryGetValue("boxes", out own) && own is Dictionary<string, object>)
                 foreach (var p in (Dictionary<string, object>)own) if (p.Value is string && (string)p.Value != "") client[Low(p.Key)] = Low((string)p.Value);
@@ -240,7 +261,7 @@ namespace CaseDesk
                 }
             }
             foreach (var w in waits)
-                if ((w.CaseId == m.about || m.about == "") && ((w.Address != "" && w.Address == m.address) || (w.Name != "" && w.Name == name)) && string.CompareOrdinal(m.date, w.Since) >= 0) m.replies.Add(w.Id);
+                if ((w.CaseId == m.about || m.about == "") && ((w.Address != "" && w.Address == m.address) || (w.Name != "" && w.Name == name) || w.Also != null && (w.Also.Addresses.Contains(m.address) || name != "" && w.Also.Names.Contains(name))) && string.CompareOrdinal(m.date, w.Since) >= 0) m.replies.Add(w.Id);
         }
     }
 

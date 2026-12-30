@@ -6,6 +6,23 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **Start with the [guide](GUIDE.md).** It covers what the person can ask you for, how to send it to Case Desk, and what to keep out of the chat.
 
+## 3.6 (30 December 2026)
+
+**More than one employer contact.** For when someone is filling in for the usual contact, or two people look after a case.
+
+- **Add them** in **Edit case details**: click **Add another employer contact** under the main one, then type their name and email. New cases have it too. There's also a place for the main contact's email.
+- **The case still has one set of employer jobs and documents.** Nothing is doubled up.
+- **Employer emails greet everyone**, such as "Hi Mia and Theo". The main contact goes in **To** and the others in **Cc**. That covers the initial contact, witness requests, interview times and every chaser.
+- **Open in email** fills in both. If you paste the email yourself, use **Copy To** and **Copy Cc**.
+- **Emails to the worker and witnesses never include them.**
+- **A reply from any of them** counts as the employer's reply.
+- **When the usual contact is back**, untick **Include them in employer emails**. Their details stay, ready for next time. To remove someone, clear their name.
+- **Their names are hidden** in claim files, transcripts and the job list, like everyone else's.
+
+Cases without extra contacts work the way they did before.
+
+**For the AI assistant:** `jobs.txt` has a line such as `Employer emails: greet Person 2 and Contact 1. To Person 2, the rest in Cc` when a case has more than one. Write one email to all of them, not one each. You can't add or change contacts, because Case Desk never shows you their names. Tell the person to use **Edit case details**.
+
 ## 3.5 (30 December 2026)
 
 **Closed cases come out of the backup after a month.** This replaces what 3.4 says about older backups keeping every file.
