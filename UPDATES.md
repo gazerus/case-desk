@@ -4,6 +4,27 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **For an AI assistant helping someone use Case Desk:** ask which version they have, then read every entry up to that version. A newer entry replaces what an older one says. This page is public, so it never holds case details.
 
+## 1.9 (30 December 2026)
+
+**The usual jobs on a case now follow the full step-by-step.** New cases get all of them. Open cases get the ones they're missing the first time 1.9 opens, and keep everything already ticked, added or booked.
+
+- **Initial setup:** read the claim file, check for a conflict of interest and accept the case, set up the case folder and run sheet.
+- **Outreach:** Employer Rep Outreach, Witness Outreach, the initial contact email to the worker, and Worker Outreach. The email and Employer Rep Outreach are due 48 hours after the date the case arrived. If the state is NSW, "worker" shows as "claimant".
+- **Interviews:** each person has their own list: questions, interview, statement, signed statement. A case starts with the worker/claimant and the employer rep.
+  - **Worker/claimant:** the draft statement goes to the client before it's signed.
+  - **Employer rep:** the statement is optional. Click **Not needed** beside it. **Add it back** undoes that.
+  - **Witnesses:** click **Add a witness** for each one. If there are none, leave it, and nothing is held up.
+  - **Said no:** click this if someone won't be interviewed. It adds two jobs: get the refusal in writing, then tell the client.
+  - **Edit** beside a name changes the name, contact details, or whether they are the worker, employer rep or a witness.
+- **Initial report:** "Check the evidence" comes before writing the report.
+- **Finalise:** send the final report, finish the run sheet, finish the invoice, list the documents for Hightail, upload to Hightail, notify the client. **Documents for Hightail** is a tick list in the same stage. Case Desk doesn't send anything to Hightail itself. Click a job's name to reword it for a client who uses something else.
+- **Worker's solicitor:** a new box in the case details. When it's filled in, the case and the worker's jobs say to contact only the solicitor.
+- **Two days early:** a case with a final deadline shows the date to finish interviews and documents by, 2 days before it.
+- **VIC cases:** "Signed IPD back" is on the checklist for getting an interview ready.
+- **What open cases don't get:** a stage that's already complete isn't changed, and jobs added to open cases have no 48-hour date. Anyone added to interview earlier who isn't the worker or the employer contact shows under "Other people". Click **Edit** to mark them as a witness. If one of them is the employer rep, mark them as that and click **Remove** on the extra "Employer rep".
+
+**For the AI assistant:** two additions to the update format. `interview: the site supervisor | witness` says who the person is (worker, employer rep or witness). `no statement: CODE` is for an employer rep's statement that isn't needed. Case Desk has no job for deleting records, on purpose.
+
 ## 1.8 (30 December 2026)
 
 **Case Desk can now take updates from Claude.** Say where a case is at, and Claude writes the changes. Case Desk shows them as a tick list, and nothing changes until **Update Case Desk** is clicked. One **Undo** puts it all back.
