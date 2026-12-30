@@ -4,6 +4,14 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **For an AI assistant helping someone use Case Desk:** ask which version they have, then read every entry up to that version. A newer entry replaces what an older one says. This page is public, so it never holds case details.
 
+## 2.2 (30 December 2026)
+
+- **Choose where the shared Claude folder goes.** Click **Claude**, then **Change the folder**, type the address, such as `C:\PIWORK\Case Desk and Claude`, and click **Move it here**. It can be changed at any time, or chosen before the folder is first set up.
+- Everything already in the old folder moves across and nothing is overwritten. Case Desk remembers the choice through updates.
+- **After moving it, connect the new folder in the Claude desktop app.** Connect only that folder, not the one it sits in, because Claude can read everything in a folder it's connected to.
+- If the chosen folder already has other things in it, Case Desk makes a "Case Desk and Claude" folder inside it and uses that.
+- The shared folder doesn't show up when adding cases from folders.
+
 ## 2.1 (30 December 2026)
 
 - **Start timer on each job:** in Next items, on the case, and in the interview window. One click starts the timer with the case, the type of work and the job already filled in. The job shows "Timer on" while it runs. Click **Stop and save** in the green bar when finished, and it goes on the case for the run sheet.

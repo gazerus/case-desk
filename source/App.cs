@@ -12,7 +12,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Case Desk")]
 [assembly: AssemblyProduct("Case Desk")]
-[assembly: AssemblyVersion("2.1.0.0")]
+[assembly: AssemblyVersion("2.2.0.0")]
 
 namespace CaseDesk
 {
@@ -70,7 +70,7 @@ namespace CaseDesk
         public Tray(EventWaitHandle open, EventWaitHandle quit, bool show)
         {
             IntPtr make = ui.Handle; // ties `ui` to this thread
-            store = new Store(Path.Combine(home, "data"));
+            store = new Store(Path.Combine(home, "data")); Share.Load(Path.Combine(home, "data"));
             byte[] page = Page();
             mail = new Mailbox(Path.Combine(home, "data"));
             diary = new Diary(Path.Combine(home, "data"));

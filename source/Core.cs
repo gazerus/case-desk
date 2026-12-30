@@ -236,7 +236,8 @@ namespace CaseDesk
                     if (m == "POST")
                     {
                         var o = Due.Parse(Body(c, MaxBody)) as Dictionary<string, object>; string what = o == null ? "" : Due.S(o, "do");
-                        if (what == "on") Share.On(); else if (what == "off") Share.Off(); else if (what == "jobs") Share.Jobs(Due.S(o, "text"));
+                        if (what == "move") { int stuck = Share.Move(Due.S(o, "to")); if (stuck > 0) c.Response.Headers["X-Stuck"] = stuck.ToString(); }
+                        else if (what == "on") Share.On(); else if (what == "off") Share.Off(); else if (what == "jobs") Share.Jobs(Due.S(o, "text"));
                         else if (what == "open") { Share.On(); if (OpenFolder != null) OpenFolder(Share.Dir); }
                         else if (what == "used") { object n; var names = new List<string>(); if (o.TryGetValue("names", out n) && n is IEnumerable) foreach (object x in (IEnumerable)n) names.Add(x as string); Share.Used(names); }
                     }
@@ -402,16 +403,81 @@ namespace CaseDesk
     public static class Share
     {
         const int MaxFile = 100000;
-        public static string Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Case Desk and Claude");
+        public const string Name = "Case Desk and Claude";
+        public static string Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Name);
+        static string choice = "", own = ""; static readonly object gate = new object();
+
+        /// The folder someone chose is kept beside the cases, so an update or a restart doesn't change it.
+        public static void Load(string data)
+        {
+            own = Path.GetFullPath(data); choice = Path.Combine(data, "claude-folder.txt");
+            try { if (File.Exists(choice)) { string d = File.ReadAllText(choice).Trim(); if (d != "" && Path.IsPathRooted(d)) Dir = Path.GetFullPath(d); } }
+            catch (IOException) { } catch (ArgumentException) { } catch (NotSupportedException) { } catch (UnauthorizedAccessException) { }
+        }
+
+        static bool Within(string dir, string root) { return (dir.TrimEnd('\\', '/') + Path.DirectorySeparatorChar).StartsWith(root.TrimEnd('\\', '/') + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase); }
+        public static bool Same(string dir) { return Within(dir, Dir) && Within(Dir, dir); }
+
+        /// Moves the shared folder. Claude can see everything in it, so a folder that already holds other things is never used itself: a new one is made inside it.
+        /// Returns how many files could not be moved because something had them open. Nothing is ever overwritten.
+        public static int Move(string to)
+        {
+            to = (to ?? "").Trim().Trim('"').Trim();
+            if (to == "" || to.StartsWith("\\\\") || to.StartsWith("//") || to.IndexOfAny(Path.GetInvalidPathChars()) >= 0 || !Path.IsPathRooted(to)) throw new IOException("Type the whole folder address, such as C:\\PIWORK\\" + Name + ".");
+            try { to = Path.GetFullPath(to); } catch (ArgumentException) { throw new IOException("That folder address isn't one Windows can use."); } catch (NotSupportedException) { throw new IOException("That folder address isn't one Windows can use."); }
+            lock (gate)
+            {
+                if (Same(to)) return 0;
+                if (Directory.Exists(to) && !string.Equals(Path.GetFileName(to.TrimEnd('\\', '/')), Name, StringComparison.OrdinalIgnoreCase) && Directory.GetFileSystemEntries(to).Length > 0) to = Path.Combine(to, Name);
+                if (Same(to)) return 0;
+                if (File.Exists(to)) throw new IOException("There is already a file with that name.");
+                if (Within(to, Dir) || Within(Dir, to)) throw new IOException("Choose a folder that isn't inside the one it's in now, or around it.");
+                if (own != "" && (Within(to, own) || Within(own, to))) throw new IOException("That is where Case Desk keeps its own files. Choose another folder.");
+                string up = Path.GetDirectoryName(to);
+                if (up == null || !Directory.Exists(up)) throw new IOException("There is no folder called " + up + " on this computer.");
+                string old = Dir;
+                try
+                {
+                    Directory.CreateDirectory(to); string test = Path.Combine(to, Guid.NewGuid().ToString("N") + ".tmp"); File.WriteAllText(test, ""); File.Delete(test);
+                    if (choice != "") File.WriteAllText(choice, to, new UTF8Encoding(false));
+                }
+                catch (UnauthorizedAccessException) { throw new IOException("Windows would not let Case Desk use " + to + "."); }
+                Dir = to;
+                if (!Directory.Exists(old)) return 0;
+                try { File.Delete(Path.Combine(old, "jobs.txt")); } catch (IOException) { } catch (UnauthorizedAccessException) { } // written fresh in the new place
+                return Across(new DirectoryInfo(old), to);
+            }
+        }
+
+        static int Across(DirectoryInfo from, string to)
+        {
+            int stuck = 0; Directory.CreateDirectory(to);
+            foreach (var f in from.GetFiles())
+            {
+                string name = Path.GetFileNameWithoutExtension(f.Name), at = Path.Combine(to, f.Name);
+                for (int n = 2; File.Exists(at) || Directory.Exists(at); n++) at = Path.Combine(to, name + " (" + n + ")" + f.Extension);
+                try { File.Move(f.FullName, at); } catch (IOException) { stuck++; } catch (UnauthorizedAccessException) { stuck++; }
+            }
+            foreach (var d in from.GetDirectories())
+            {
+                if ((d.Attributes & FileAttributes.ReparsePoint) != 0) { stuck++; continue; }
+                try { stuck += Across(d, Path.Combine(to, d.Name)); } catch (IOException) { stuck++; } catch (UnauthorizedAccessException) { stuck++; }
+            }
+            try { if (from.GetFileSystemInfos().Length == 0) from.Delete(); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            return stuck;
+        }
 
         public static void On() { Directory.CreateDirectory(Dir); }
         public static void Off() { File.Delete(Path.Combine(Dir, "jobs.txt")); }
         public static void Jobs(string text)
         {
-            On(); string to = Path.Combine(Dir, "jobs.txt"), part = to + ".new";
-            File.WriteAllText(part, text.Replace("\r\n", "\n").Replace("\n", "\r\n"), new UTF8Encoding(true));
-            if (File.Exists(to)) File.Delete(to);
-            File.Move(part, to);
+            lock (gate)
+            {
+                On(); string to = Path.Combine(Dir, "jobs.txt"), part = to + ".new";
+                File.WriteAllText(part, text.Replace("\r\n", "\n").Replace("\n", "\r\n"), new UTF8Encoding(true));
+                if (File.Exists(to)) File.Delete(to);
+                File.Move(part, to);
+            }
         }
 
         /// Updates that have finished being written, oldest first.
@@ -478,6 +544,7 @@ namespace CaseDesk
             foreach (var d in all)
             {
                 if ((d.Attributes & (FileAttributes.Hidden | FileAttributes.System)) != 0) continue;
+                if (Share.Same(d.FullName) || string.Equals(d.Name, Share.Name, StringComparison.OrdinalIgnoreCase)) continue; // shared with Claude, not a case
                 if (--left < 0) break;
                 list.Add(new Dictionary<string, object> { { "name", d.Name }, { "in", deep > 1 ? Inside(d, deep - 1, ref left) : new List<object>() } });
             }

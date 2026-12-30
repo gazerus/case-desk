@@ -890,20 +890,21 @@ function jobsFor(c){
   const its=S.items.filter(i=>i.caseId===c.id);
   return [`CASE ${caseRef(c)}`,`Up to: ${STAGES[nowStage(c)]||'all stages complete'}`+(c.due?`. Final deadline: ${auDate(c.due)}`:''),...its.filter(i=>!i.done).map(line),...(its.some(i=>i.done)?['Finished:',...its.filter(i=>i.done).map(line)]:[])].join('\n');
 }
-const SHARED=`If you are reading this as jobs.txt in the "Case Desk and Claude" folder:
+const SHARED=`If you are reading this as jobs.txt in the folder Case Desk shares with you:
 - Read this file again each time, because Case Desk keeps it up to date.
 - Save your answer in the same folder as update.txt, instead of showing it for copying. If update.txt is already there, it hasn't been checked yet, so use update 2.txt, and so on.
 - Don't change jobs.txt or anything in the "used" folder.
 - Then tell me what you put in it and that it's ready to check. Case Desk doesn't change anything until I do.`;
 let W={dir:'',files:[]},shT;
 const shareJobs=()=>{if(!APP||!S.share)return;clearTimeout(shT);shT=setTimeout(()=>ask('/claude',{do:'jobs',text:claudeText(openCases())+'\n\n'+SHARED}).catch(()=>{}),700)};
-async function shareLook(){if(APP&&S.share)W=await ask('/claude')}
+async function shareLook(any){if(APP&&(S.share||any)){W=await ask('/claude');if(!S.share)W.files=[]}}
+function pMove(){show(`<h2>Where should the shared folder go?</h2><form data-form="cmove"><label>Folder address<input name="to" id="f-to" value="${esc(W.dir)}" placeholder="C:\\PIWORK\\Case Desk and Claude" required autocomplete="off" spellcheck="false"></label><p class="s" style="margin-top:10px">The files already in it move across. If you choose a folder that has other things in it, Case Desk makes a "Case Desk and Claude" folder inside it, so Claude never sees the rest.</p><p>${S.share?'Afterwards, connect the new folder in Claude. ':''}Connect only that folder, not the one it sits in.</p><div class="end"><button class="main">${S.share?'Move it here':'Use this folder'}</button><button type="button" data-act="claude">Go back</button></div></form>`);$('#f-to').select()}
 const claudeText=cs=>`My Case Desk jobs on ${auDate(today())}. Names have been taken out.\n\n${cs.map(jobsFor).join('\n\n')}\n\n${HOWTO}`;
 let cIds=[];
 function pClaude(id){
   const cs=openCases();if(!cs.length){pNew();return toast('Add a case first.')}
   cIds=id?[id]:cs.map(c=>c.id);
-  const box=!APP?'':S.share?`<h3>Shared folder</h3><p>Claude's desktop app can read your job list and send updates back through this folder:<br><b style="overflow-wrap:anywhere">${esc(W.dir)}</b></p><p class="s">In Claude, choose this folder to work in, say where a case is at, and ask it to update Case Desk. You check the changes here before anything is done.</p><div class="acts"><button data-act="copen">Open the folder</button><button class="quiet" data-act="coff">Stop sharing</button></div><h3>Or copy and paste</h3>`:`<h3>Use Claude's desktop app</h3><p>Case Desk can share a folder with it, so there's nothing to copy or paste. It keeps a job list there with case numbers, jobs and dates. Names it knows are taken out, but a name you typed only in a job would show.</p><div class="acts"><button class="main" data-act="con">Set up the shared folder</button></div><h3>Or copy and paste</h3>`;
+  const box=!APP?'':S.share?`<h3>Shared folder</h3><p>Claude's desktop app can read your job list and send updates back through this folder:<br><b style="overflow-wrap:anywhere">${esc(W.dir)}</b></p><p class="s">In Claude, choose this folder to work in, say where a case is at, and ask it to update Case Desk. You check the changes here before anything is done. Connect only this folder, not the one it sits in, because Claude can read everything in a folder you connect.</p><div class="acts"><button data-act="copen">Open the folder</button><button data-act="cmove">Change the folder</button><button class="quiet" data-act="coff">Stop sharing</button></div><h3>Or copy and paste</h3>`:`<h3>Use Claude's desktop app</h3><p>Case Desk can share a folder with it, so there's nothing to copy or paste. It keeps a job list there with case numbers, jobs and dates. Names it knows are taken out, but a name you typed only in a job would show.</p><div class="acts"><button class="main" data-act="con">Set up the shared folder</button><button data-act="cmove">Choose where it goes</button></div>${W.dir?`<p class="s" style="overflow-wrap:anywhere">It will be ${esc(W.dir)}</p>`:''}<h3>Or copy and paste</h3>`;
   show(`<h2>Update with Claude</h2>${box}<h3>1. Give Claude the job list</h3><label>Which case?<select id="c-case">${opts([['','All open cases'],...cs.map(c=>[c.id,label(c)])],id||'')}</select></label>
   <label style="margin-top:10px">What Claude will see<textarea id="c-out" rows="7">${esc(claudeText(cIds.map(theCase)))}</textarea></label><p class="s">Names that Case Desk knows are swapped for Person 1, Contact 1 and so on. Read it before you copy it, and take out anything else that's private.</p>
   <div class="acts"><button class="main" data-act="ccopy">Copy for Claude</button></div>
@@ -1012,8 +1013,9 @@ function ics(i){
 }
 const act={
   view(id){view=id;draw();scrollTo(0,0)}, close(){shut()}, closed(){showClosed=!showClosed;draw()},
-  async claude(id){try{await shareLook()}catch(e){}pClaude(id)},
+  async claude(id){try{await shareLook(true)}catch(e){}pClaude(id)},
   async con(){try{W=await ask('/claude',{do:'on'});S.share=true;save();pClaude(cIds.length===1?cIds[0]:'');toast('Shared folder ready.')}catch(e){toast(e.message)}},
+  cmove(){pMove()},
   async copen(){try{await ask('/claude',{do:'open'})}catch(e){toast(e.message)}},
   async coff(){S.share=false;clearTimeout(shT);W.files=[];save();draw();try{await ask('/claude',{do:'off'})}catch(e){}pClaude('');toast('Stopped. The job list has been removed from the folder.')},
   async cwait(){try{await shareLook()}catch(e){return toast(e.message)}if(!W.files.length){draw();return toast('That update is no longer there.')}CF=W.files.map(f=>f.name);CH=W.files.flatMap(f=>readClaude(f.text));pChanges()},
@@ -1130,6 +1132,10 @@ const forms={
   item(o,id){snap();const v={title:o.title.trim(),kind:o.kind,who:o.who,person:o.person.trim(),contact:o.contact.trim(),since:o.since,chaseOn:o.chaseOn,due:o.due,after:o.after,allIv:!!o.allIv,stage:+o.stage},was=id?item(id).stage:v.stage,cid=id?item(id).caseId:o.caseId;
     if(id){Object.assign(item(id),v);const x=item(id);if(x.k==='int'&&theIv(x.iv))theIv(x.iv).at=x.due}else S.items.push(newItem(o.caseId,v));syncStage(cid,v.stage);if(was!==v.stage)syncStage(cid,was);save();draw();shut();toast('Saved.',undoBtn)},
   chase(o,id){snap();const i=item(id);i.chased.push(today());i.chaseOn=o.next;save();draw();shut();toast(`Noted. Chase again ${when(o.next)}.`,undoBtn)},
+  async cmove(o){const was=W.dir;clearTimeout(shT);try{
+    const r=await fetch('/claude',{method:'POST',headers:{'X-Key':PASS},body:JSON.stringify({do:'move',to:o.to})});if(!r.ok)throw Error((await r.text()).replace(/^Case Desk could not use the shared folder\. /,''));
+    W=await r.json();if(!S.share)W.files=[];const stuck=+r.headers.get('X-Stuck')||0;shareJobs();draw();pClaude(cIds.length===1?cIds[0]:'');
+    toast(W.dir===was?'It is already there.':stuck?`Moved, but ${plural(stuck,'item is','items are')} still in ${was} because Windows had ${stuck===1?'it':'them'} open.`:S.share?'Folder moved. Now connect the new one in Claude.':'The shared folder will go there.')}catch(e){shareJobs();toast(e.message)}},
   tstart(o){if(!theCase(o.caseId))return toast('Choose the case first.');snap();const n=Date.now();S.timer={caseId:o.caseId,kind:o.kind,note:o.note.trim(),began:n,start:n,held:0,paused:false};tPick={caseId:o.caseId,kind:o.kind,note:''};save();draw()},
   tend(o){endTimer(Math.round(+o.mins))},
   cread(o){CF=[];CH=readClaude(o.text);pChanges()},
