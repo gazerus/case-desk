@@ -130,6 +130,24 @@ namespace CaseDesk
                     Walk(new DirectoryInfo(dir), dir, 5, files, dirs, ref left);
                     r["files"] = files; r["dirs"] = dirs; r["cut"] = left < 0; break;
                 }
+                case "beside": // the names of the folders where a new case folder would go
+                {
+                    string dir = Full(Due.S(o, "dir")); var names = new List<string>(); bool there = Directory.Exists(dir);
+                    if (there) try { foreach (var d in new DirectoryInfo(dir).GetDirectories()) if (!Skip(d) && !Share.Same(d.FullName) && names.Count < Most) names.Add(d.Name); } catch (UnauthorizedAccessException) { throw new IOException("Windows won't let Case Desk look in " + dir + "."); }
+                    r["there"] = there; r["names"] = names; break;
+                }
+                case "mkcase": // a new case folder with its usual folders inside. If the name is taken, nothing is touched
+                {
+                    string dir = Full(Due.S(o, "dir")), up = Path.GetDirectoryName(dir), name = Tidy(Due.S(o, "name")), at = Path.Combine(dir, name);
+                    if (up == null) throw new IOException("Choose a folder to put it in, such as C:\\PIWORK\\Company.");
+                    if (Share.Same(dir) || Share.Same(up)) throw new IOException("Claude can see that folder. Choose the client company's folder instead.");
+                    if (!Directory.Exists(dir) && !Directory.Exists(up)) throw new IOException("There is no folder called " + up + " on this computer.");
+                    if (Directory.Exists(at) || File.Exists(at)) throw new IOException("There is already a folder called " + name + " there, so nothing was made. Click \"It already has a folder\" to use it.");
+                    var subs = new List<string>(); object l; if (o.TryGetValue("subs", out l) && l is System.Collections.IEnumerable && !(l is string)) foreach (object s in (System.Collections.IEnumerable)l) if (s is string && ((string)s).Trim() != "" && subs.Count < 30) subs.Add(Tidy((string)s));
+                    try { Directory.CreateDirectory(at); foreach (string s in subs) Directory.CreateDirectory(Path.Combine(at, s)); }
+                    catch (UnauthorizedAccessException) { throw new IOException("Windows won't let Case Desk make a folder in " + dir + "."); }
+                    r["path"] = at; r["name"] = name; break;
+                }
                 case "read":
                 {
                     string p = Existing(Due.S(o, "path")); if (new FileInfo(p).Length > Biggest) throw new IOException("That file is too big for Case Desk to open.");

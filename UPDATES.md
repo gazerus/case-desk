@@ -6,6 +6,21 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **Start with the [guide](GUIDE.md).** It covers what the person can ask you for, how to send it to Case Desk, and what to keep out of the chat.
 
+## 3.2 (30 December 2026)
+
+**Create case folder.** This is a new first job on every case, before **Read the claim file**. Cases that are still being set up and have no folder get it too.
+
+- **Create it** makes a folder named with the case number, beside that company's other cases, with the usual folders inside.
+- **The first time**, Case Desk asks where it goes and which folders to put inside. It suggests the ones already used in other cases. After that, one click does it.
+- **Leave names out of the folder name.** Case Desk takes the worker's name out if it's part of the case number.
+- **If there's already a folder** for that number, Case Desk offers to use it. It never renames, moves or replaces anything.
+- **Then save the claim files** in the instructions folder. The **Read the claim file** job says which folder that is, and **Open the folder** goes straight to it.
+- Change the list of folders any time in **Settings > Case folders**.
+
+**Set up the case folder and run sheet** is now **Set up the run sheet**, because the folder has its own job.
+
+**For the AI assistant:** a new line, `case folders: Instructions | Received | Statements`, sets the folders made inside each new case. Always send the whole list, in order. It doesn't need a case. Send it only if they ask.
+
 ## 3.1 (30 December 2026)
 
 **Adding witnesses is simpler.** The Outreach stage used to have one Witness Outreach job for all of them. Now it has an **Add witness** button.

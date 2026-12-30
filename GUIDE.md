@@ -1,6 +1,6 @@
 # Case Desk guide for an AI assistant
 
-For Claude, or another assistant, helping someone who uses Case Desk for investigation work. It is correct for **version 3.1**. Anything newer in the [update log](UPDATES.md) replaces what this says. This page is public, so every name and number in it is made up.
+For Claude, or another assistant, helping someone who uses Case Desk for investigation work. It is correct for **version 3.2**. Anything newer in the [update log](UPDATES.md) replaces what this says. This page is public, so every name and number in it is made up.
 
 ## How to work with the person
 
@@ -50,6 +50,7 @@ You reply by saving `update.txt` in the shared folder. It always starts with `CA
 | "My invoice is 12 and a half hours" | `invoice: 12.5 hours` |
 | "I've checked the spelling" | `checked:` with the exact words from the list |
 | "The client wants the background shorter" | `client changes:` with each change |
+| "Every new case should have these folders" | `case folders:` with the whole list, in order. It doesn't need a case |
 | "I'm away Thursday and Friday" | `days off:` with both dates |
 | "My email address at that client is ..." | `send from:` with the address, under one of that client's cases |
 | "Get the first email ready for the worker in 40112" | `write: Email, Worker, Initial Contact` |
@@ -105,6 +106,7 @@ If something private is pasted by mistake, say so straight away, don't repeat it
 
 - **New case:** New case > paste the instruction email > check every box > Add case.
 - **Cases already under way (once only):** New case > Add cases from my folders instead > Find my cases > type each surname, set how far it's up to > Add cases.
+- **Making the case folder:** open the case > **Create it** beside **Create case folder**. Then save the claim files in the instructions folder.
 - **Adding a witness:** open the case > **Outreach** > **Add witness**. Each one gets their own list, and the button sits below for the next.
 - **After an interview:** click it in Meetings & Deadlines > tick **Interview complete** > say if a follow-up is needed. The next job is due 2 weekdays later.
 - **Someone isn't ready:** **On hold** beside their name, then **Start again** later. **Said no** asks why, and **They've agreed now** undoes it.

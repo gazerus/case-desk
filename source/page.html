@@ -163,9 +163,10 @@ const KINDS=['Reading','Questions','Interview','Statement','Report','Email','Pho
 const STAGES=['Initial setup','Outreach','Interviews','Initial report','Clarification and follow-ups','Final report','Finalise'];
 const UPLOAD='Hightail'; // how finished files go to the client
 const STEPS=[ // [key, title, type, whose turn, starts after, stage, person]
+  ['cfold','Create case folder','Other','me','',0],
   ['read','Read the claim file','Reading','me','',0],
   ['coi','Check for a conflict of interest and accept the case','Email','me','read',0],
-  ['set','Set up the case folder and run sheet','Other','me','coi',0],
+  ['set','Set up the run sheet','Other','me','coi',0],
   ['wem','Send initial contact email to worker/claimant','Email','me','coi',1],
   ['owrk','Worker/Claimant Outreach','Phone call','me','wem',1],
   ['tpl','Templates and documents from the client','Documents','other','coi',1,'Client'],
@@ -218,7 +219,7 @@ const TINT=['#ffc9d9','#ffd3b0','#ffe99a','#bfebc8','#b5e6ee','#bcd4ff','#dcc8ff
 const IVSTATE=['Not started','Initial interview done','Reclarifying','Complete'];
 const KINDSTAGE={Reading:0,'Phone call':1,Email:1,Documents:1,Questions:2,Interview:2,Statement:2,Travel:2,Report:3};
 const ISMAIL=/^[^\s@,;<>"]+@[^\s@,;<>"]+$/;
-const blank=()=>({v:1,sample:false,name:'',chaseDays:3,cases:[],items:[],ivs:[],time:[],timer:null,mail:{},backup:'',notified:{},skip:[],share:false,ready:[],moves:[],tpl:{dirs:{},jobs:{}},fill:{},log:[],mins:{},boxes:{},clients:{},lists:[],off:[],out:6});
+const blank=()=>({v:1,subs:[],sample:false,name:'',chaseDays:3,cases:[],items:[],ivs:[],time:[],timer:null,mail:{},backup:'',notified:{},skip:[],share:false,ready:[],moves:[],tpl:{dirs:{},jobs:{}},fill:{},log:[],mins:{},boxes:{},clients:{},lists:[],off:[],out:7});
 const newItem=(caseId,o)=>({id:uid(),caseId,title:'',kind:'Other',who:'me',stage:0,person:'',contact:'',after:'',since:'',chaseOn:'',due:'',chased:[],done:'',iv:'',k:'',allIv:false,...o});
 /* tasks for a whole case, then for one interview */
 function build(c){
@@ -300,10 +301,11 @@ function careJobs(v,c,items){
   need('min',v.minor,"Ask the client first, because they're under 18",'Email');need('itp',!!v.interp,'Book an interpreter'+(v.interp?': '+v.interp:''),'Phone call');need('itpc',!!v.interp,'Tell the client about the interpreter','Email');if(v.interp&&!f('itp').done)f('itp').title='Book an interpreter: '+v.interp;
 }
 /* first contact is due 48 hours after the case arrives, so what comes before it is too */
-const HRS48=['read','coi','eem','wem'];
+const HRS48=['cfold','read','coi','eem','wem'];
 /* a new case starts with the worker and the employer rep; witnesses are added as they turn up */
 function buildCase(c){
   const a=build(c);for(const i of a)if(HRS48.includes(i.k))i.due=plus(c.got||today(),2);
+  if(c.folder)for(const i of a)if(i.k==='cfold')i.done=today();
   const id=k=>a.find(i=>i.k===k).id,two=[buildIv(c,c.worker,'',id('read'),'wrk',id('owrk')),buildIv(c,c.employerContact||REP,'',id('read'),'rep',id('orep'))];
   const vs=two.map(x=>x[0]),all=[...a,...two.flatMap(x=>x[1])];caseJobs(c,all,vs);return [vs,all];
 }
@@ -318,11 +320,11 @@ function samples(){
     s.items.push(...its);
     c.stages=STAGES.map((_,n)=>{const a=its.filter(i=>i.stage===n);return a.length>0&&a.every(i=>i.done)});
   };
-  mk(101,'Tahlia Brennock','Fernhill Aged Care','Priya Voss','VIC','Shoulder injury',16,4,'Prefers a text before any phone call.',['read','coi','set','wem','owrk','tpl','eem','orep','wdet','wback','emp','owit'],[['Tahlia Brennock',4,0,{sign:{since:plus(t,-6),chaseOn:plus(t,-1),contact:'tahlia@example.com',chased:[plus(t,-3)]}}],['Priya Voss',5],['Cam Ostrow',3,1,{sign:{}}]]);
-  mk(102,'Dermot Aling','Coastline Freight','Joel Haskett','NSW','Back injury',9,11,'',['read','coi','set','wem','owrk','tpl','eem','orep'],[['Dermot Aling',3,0,{st:{due:t}}],['Joel Haskett',0,0,{ask:{since:plus(t,-2),chaseOn:plus(t,1)}}]],{emp:{since:plus(t,-5),chaseOn:t,contact:'(02) 5550 0142'}});
-  mk(103,'Mei Castellan','Brightside Catering','Orla Finch','QLD','Stress claim',5,18,'Support person will be at the interview.',['read','coi','set','wem','owrk','tpl','eem','orep','wdet','wback','emp','owit'],[['Mei Castellan',2,0,{},0,'14:30',['confirm','cal','files']],['Orla Finch',1,0,{},1,'10:00',['cal']],['Bram Tully',1,0,{},6,'09:15']]);
+  mk(101,'Tahlia Brennock','Fernhill Aged Care','Priya Voss','VIC','Shoulder injury',16,4,'Prefers a text before any phone call.',['cfold','read','coi','set','wem','owrk','tpl','eem','orep','wdet','wback','emp','owit'],[['Tahlia Brennock',4,0,{sign:{since:plus(t,-6),chaseOn:plus(t,-1),contact:'tahlia@example.com',chased:[plus(t,-3)]}}],['Priya Voss',5],['Cam Ostrow',3,1,{sign:{}}]]);
+  mk(102,'Dermot Aling','Coastline Freight','Joel Haskett','NSW','Back injury',9,11,'',['cfold','read','coi','set','wem','owrk','tpl','eem','orep'],[['Dermot Aling',3,0,{st:{due:t}}],['Joel Haskett',0,0,{ask:{since:plus(t,-2),chaseOn:plus(t,1)}}]],{emp:{since:plus(t,-5),chaseOn:t,contact:'(02) 5550 0142'}});
+  mk(103,'Mei Castellan','Brightside Catering','Orla Finch','QLD','Stress claim',5,18,'Support person will be at the interview.',['cfold','read','coi','set','wem','owrk','tpl','eem','orep','wdet','wback','emp','owit'],[['Mei Castellan',2,0,{},0,'14:30',['confirm','cal','files']],['Orla Finch',1,0,{},1,'10:00',['cal']],['Bram Tully',1,0,{},6,'09:15']]);
   mk(104,'Ruben Okafor-Lyle','Halden Roofing','Sam Teague','VIC','Fall from height',2,25,'',[],[['Ruben Okafor-Lyle',0],['Sam Teague',0]],{read:{due:plus(t,1)}});
-  mk(105,'Wendy Parrish','Millbrook Primary','Lena Cho','QLD','Wrist injury',24,-1,'',['read','coi','set','wem','owrk','tpl','eem','orep','wdet','wback','emp','owit','ev','gap'],[['Wendy Parrish',5],['Lena Cho',5]],{fin:{due:plus(t,-1)}});
+  mk(105,'Wendy Parrish','Millbrook Primary','Lena Cho','QLD','Wrist injury',24,-1,'',['cfold','read','coi','set','wem','owrk','tpl','eem','orep','wdet','wback','emp','owit','ev','gap'],[['Wendy Parrish',5],['Lena Cho',5]],{fin:{due:plus(t,-1)}});
   const at=n=>s.cases[n].id;
   s.time=[{id:uid(),caseId:at(1),date:plus(t,-1),kind:'Interview',mins:102,note:''},{id:uid(),caseId:at(1),date:plus(t,-1),kind:'Email',mins:6,note:'Interview follow-up'},{id:uid(),caseId:at(4),date:plus(t,-2),kind:'Report',mins:78,note:'First half'}];
   return s;
@@ -332,7 +334,7 @@ const cleanClient=x=>{const n=(v,top)=>Math.min(top,Math.max(0,+v||0));return {n
 const isSep=n=>/^(final |interim )?report\b|run ?sheet|invoice|\bipd\b|participation/i.test(n);
 function clean(d){ // accepts a backup or stored copy, throws if it isn't one
   if(!d||d.v!==1||!Array.isArray(d.cases)||!Array.isArray(d.items)||!Array.isArray(d.time))throw Error('Not a Case Desk file');
-  const str=v=>v==null?'':String(v),dt=v=>okDate(v)?v:'',o={...blank(),sample:!!d.sample,name:str(d.name),chaseDays:Math.min(30,Math.max(1,Math.round(+d.chaseDays)||3)),backup:dt(d.backup),notified:d.notified&&typeof d.notified==='object'?d.notified:{},skip:Array.isArray(d.skip)?d.skip.filter(p=>typeof p==='string'&&p):[],share:!!d.share};const strs=x=>Object.fromEntries(Object.entries(x&&typeof x==='object'?x:{}).filter(([k,v])=>typeof v==='string'&&v));
+  const str=v=>v==null?'':String(v),dt=v=>okDate(v)?v:'',o={...blank(),sample:!!d.sample,name:str(d.name),chaseDays:Math.min(30,Math.max(1,Math.round(+d.chaseDays)||3)),backup:dt(d.backup),notified:d.notified&&typeof d.notified==='object'?d.notified:{},skip:Array.isArray(d.skip)?d.skip.filter(p=>typeof p==='string'&&p):[],share:!!d.share,subs:Array.isArray(d.subs)?d.subs.filter(s=>typeof s==='string'&&s.trim()).slice(0,30):[]};const strs=x=>Object.fromEntries(Object.entries(x&&typeof x==='object'?x:{}).filter(([k,v])=>typeof v==='string'&&v));
   o.ready=(Array.isArray(d.ready)?d.ready:[]).filter(r=>r&&o.cases.some(c=>c.id===r.caseId)&&['write','file','hide','transcribe'].includes(r.kind)).map(r=>({id:str(r.id)||uid(),caseId:r.caseId,kind:r.kind,name:str(r.name),who:str(r.who),sub:str(r.sub),extra:(Array.isArray(r.extra)?r.extra:[]).filter(Array.isArray).map(e=>[str(e[0]),str(e[1])])}));
   o.moves=(Array.isArray(d.moves)?d.moves:[]).filter(m=>m&&typeof m.from==='string'&&typeof m.to==='string').map(m=>({from:m.from,to:m.to,on:dt(m.on)||today()})).slice(0,20);o.tpl={dirs:strs(d.tpl?.dirs),jobs:strs(d.tpl?.jobs)};o.fill=strs(d.fill);o.boxes=Object.fromEntries(Object.entries(d.boxes&&typeof d.boxes==='object'?d.boxes:{}).filter(([k,v])=>typeof v==='string'&&ISMAIL.test(k)).map(([k,v])=>[k.toLowerCase(),v]));o.vibe=str(d.vibe);o.vquiet=str(d.vquiet);
   o.cases=d.cases.map(c=>({id:str(c.id)||uid(),ref:str(c.ref),worker:str(c.worker),client:str(c.client),folder:str(c.folder),steps:SETS[c.steps]?c.steps:'std',solicitor:str(c.solicitor),employer:str(c.employer),employerContact:str(c.employerContact),state:str(c.state),type:str(c.type),claim:['phys','mind'].includes(c.claim)?c.claim:'',cross:['yes','no'].includes(c.cross)?c.cross:'',work:['emp','con','sole'].includes(c.work)?c.work:'',initial:!!c.initial,limit:Math.min(9999,Math.max(0,+c.limit||0)),got:dt(c.got),due:dt(c.due),notes:str(c.notes),closed:dt(c.closed),sample:!!c.sample,red:(Array.isArray(c.red)?c.red:[]).filter(r=>r&&r.name).map(r=>({src:str(r.src),at:str(r.at),name:str(r.name),on:dt(r.on)||today()})),names:c.names&&c.names.app==='redactor'&&Array.isArray(c.names.rows)?c.names:null,idue:dt(c.idue),chk:Object.fromEntries(Object.entries(c.chk&&typeof c.chk==='object'?c.chk:{}).filter(([k,v])=>okDate(v))),invh:Math.min(9999,Math.max(0,+c.invh||0)),docs:Array.isArray(c.docs)?c.docs.filter(x=>x&&x.t).map(x=>({t:str(x.t),done:!!x.done,sep:x.sep===undefined?isSep(str(x.t)):!!x.sep})):[],senders:Array.isArray(c.senders)?c.senders.filter(a=>typeof a==='string'):[],stages:STAGES.map((_,n)=>!!(Array.isArray(c.stages)&&c.stages[n]))}));
@@ -376,6 +378,9 @@ function clean(d){ // accepts a backup or stored copy, throws if it isn't one
     for(const v of vs)contactJobs(v,c,o.items);
   }
   if(!(d.out>=3))for(const v of o.ivs){const c=o.cases.find(c=>c.id===v.caseId);if(c.closed||c.stages[2]||v.nost)continue;addTrack(v,c,o.items);if(v.state===0)contactJobs(v,c,o.items)} // new in 2.6
+  if(!(d.out>=7))for(const c of o.cases)if(!c.closed&&!c.folder){ // new in 3.2: a job to make the case folder, for cases that are still being set up and have none
+    const a=o.items.filter(i=>i.caseId===c.id),rd=a.find(i=>i.k==='read'),st=a.find(i=>i.k==='set');if(!rd||rd.done||c.stages[0]||a.some(i=>i.k==='cfold'))continue;
+    o.items.splice(o.items.indexOf(rd),0,newItem(c.id,{title:'Create case folder',k:'cfold',due:rd.due}));if(st&&!st.done&&st.title==='Set up the case folder and run sheet')st.title='Set up the run sheet'}
   if(!(d.out>=6))for(const c of o.cases)if(!c.closed){ // new in 3.1: each witness has their own outreach job, so the one for all of them goes if it isn't done
     const x=o.items.find(i=>i.caseId===c.id&&i.k==='owit'&&!i.iv&&!i.done);if(!x)continue;dropJob(o.items,x);
     const a=o.items.filter(i=>i.caseId===c.id&&i.stage===1);if(a.length&&a.every(i=>i.done))c.stages[1]=true}
@@ -406,7 +411,7 @@ if(APP){
   addEventListener('beforeunload',e=>{if(pending!==null)e.preventDefault()});
   addEventListener('focus',()=>{if(pending!==null||sending||bad||D.open)return;const was=rev;try{const t=fetchState();if(rev!==was){S=t?clean(JSON.parse(t)):blank();undoTo=null;draw()}if(goNext){goNext=false;view='next';draw();scrollTo(0,0)}}catch(e){}});
 }
-try{const raw=APP?fetchState():localStorage.getItem(KEY);const d=raw&&JSON.parse(raw);S=d?clean(d):APP?blank():samples();if(d&&d.out!==6)setTimeout(save)}catch(e){bad=true;S=blank()}
+try{const raw=APP?fetchState():localStorage.getItem(KEY);const d=raw&&JSON.parse(raw);S=d?clean(d):APP?blank():samples();if(d&&d.out!==7)setTimeout(save)}catch(e){bad=true;S=blank()}
 function save(){
   if(bad)return toast('Not saved. Open Settings and restore a backup first.');
   if(APP){pending=JSON.stringify(S);shareJobs();return void push()}
@@ -1019,7 +1024,8 @@ const ASKQ=[['state','the state'],['claim','physical or mental health'],['cross'
 /* what the answers about the case add to a job */
 function more(i){
   const c=theCase(i.caseId),v=i.iv&&theIv(i.iv),both=v&&['wrk','rep'].includes(v.role),con=['con','sole'].includes(c.work);
-  if(i.k==='read'){const l=ASKQ.filter(([k])=>!c[k]).map(q=>q[1]);return l.length?`Still to answer under "Edit case details": ${l.join(', ')}.`:''}
+  if(i.k==='cfold')return APP?'Case Desk makes it for you.':'';
+  if(i.k==='read'){const l=ASKQ.filter(([k])=>!c[k]).map(q=>q[1]);return [APP&&c.folder?`Save the claim files in ${insDir(c)?'"'+insDir(c)+'"':'the case folder'}.`:'',l.length?`Still to answer under "Edit case details": ${l.join(', ')}.`:''].filter(Boolean).join(' ')}
   if(i.k==='q'&&v)return [c.claim==='phys'?'Cover the task, equipment, the place, weights, photos, safety and who saw it.':c.claim==='mind'?'Cover events over time, each allegation, support, complaints and policies.':'',both&&con?'Add the contractor questions.':'',both&&c.cross==='yes'?'Add the cross-border questions.':''].filter(Boolean).join(' ');
   if(i.k==='int'&&v)return [c.state==='VIC'&&c.claim==='mind'&&v.role==='wrk'?'Say their rights at the start. 4 hours at most.':'',v.how==='written'?'Ask the client first. They still need the forms and a signed, dated declaration.':'',v.how==='person'&&v.place?'At '+v.place+'.':''].filter(Boolean).join(' ');
   return i.k==='fin'&&c.state==='VIC'?'Add your licence number and its expiry date.':'';
@@ -1103,7 +1109,7 @@ function pCase(id){
   <h3>Stages</h3>${STAGES.map((sn,n)=>{const a=its.filter(i=>i.stage===n),d=c.stages[n],cur=n===nowStage(c);return `<details class="stage" data-n="${n}" ${cur||stOpen.id===id&&stOpen.on.has(n)?'open':''} style="--c:${TINT[n]}"><summary><span class="sn ${d?'on':cur?'cur':''}">${d?'✓':n+1}</span><span class="b">${stName(c,n)}</span><span class="s">${d?'Complete':a.length?`${a.filter(i=>i.done).length} of ${a.length} done`:'No tasks'}</span></summary>${n===2?people(c,a,rows,row):n===1?outreach(c,a,rows):rows(a)}${n===6?docList(c):''}${n===3||n===5?missBox(c):''}
   <div class="acts"><button class="quiet" data-act="stage" data-id="${esc(id)}" data-n="${n}">${d?'Reopen this stage':'Mark stage complete'}</button></div></details>`}).join('')}
   ${facts(c)}<div class="acts"><button data-act="newitem" data-id="${esc(id)}">Add a task</button><button data-act="tfor" data-id="${esc(id)}">Start timer</button><button data-act="time" data-id="${esc(id)}">Add time</button>${!c.closed&&c.due&&!sentAll(c)&&!its.some(i=>i.k==='inter')?`<button data-act="late" data-id="${esc(id)}">Can't make the deadline</button>`:''}${sentAll(c)?`<button data-act="redo" data-id="${esc(id)}">The client wants changes</button>`:''}${c.closed?'':`<button data-act="claude" data-id="${esc(id)}">Update with Claude</button>`}${ts.length?`<button data-act="sheet" data-id="${esc(id)}">Run sheet</button>`:''}${APP&&c.folder?`<button data-act="cshow" data-id="${esc(id)}">Open its folder</button>`:''}${APP&&!c.sample?`<button data-act="tpl" data-id="${esc(id)}">Make a document</button><button data-act="files" data-id="${esc(id)}">Put a file away</button><button data-act="trans" data-id="${esc(id)}">Transcribe a recording</button>`:''}${ts.length?`<span class="s" style="align-self:center">${hrs(sumOf(ts,spent))} recorded</span>`:''}</div>${limitBox(c)}
-  <details style="margin-top:18px"><summary>Edit case details</summary>${c.client?`<p class="s"><button class="quiet" data-act="client" data-id="${esc(c.client.trim())}">Settings for ${esc(c.client.trim())}</button></p>`:''}${APP&&!c.sample?`<p class="s" style="overflow-wrap:anywhere">Its folder: ${c.folder?esc(c.folder):'not set'} <button class="quiet" data-act="cdir" data-id="${esc(id)}">${c.folder?'Change':'Set its folder'}</button></p>`:''}<form data-form="case" data-id="${esc(id)}">${caseFields(c)}<div class="end"><button class="main">Save changes</button></div></form></details>
+  <details style="margin-top:18px"><summary>Edit case details</summary>${c.client?`<p class="s"><button class="quiet" data-act="client" data-id="${esc(c.client.trim())}">Settings for ${esc(c.client.trim())}</button></p>`:''}${APP&&!c.sample?`<p class="s" style="overflow-wrap:anywhere">Its folder: ${c.folder?esc(c.folder):'not set'} <button class="quiet" data-act="cdir" data-id="${esc(id)}">${c.folder?'Change':'Set its folder'}</button>${c.folder?'':` <button class="quiet" data-act="mkdir" data-id="${esc(id)}">Create it</button>`}</p>`:''}<form data-form="case" data-id="${esc(id)}">${caseFields(c)}<div class="end"><button class="main">Save changes</button></div></form></details>
   <div class="end">${c.closed?`<button data-act="reopen" data-id="${esc(id)}">Reopen case</button>`:`<button class="main" data-act="closecase" data-id="${esc(id)}">Close case</button>`}<button class="danger" data-act="delcase" data-id="${esc(id)}">Delete case</button></div>`);
   D.scrollTop=top;
 }
@@ -1161,6 +1167,7 @@ function pSettings(){
   show(`<h2>Settings</h2><form data-form="settings"><div class="f">${field('name','Your name',S.name,'required')}${field('chaseDays','Working days before chasing',S.chaseDays,'type="number" min="1" max="30" required')}</div><div class="end"><button class="main">Save</button></div></form>
   ${cos().length?`<h3>Client companies</h3><p>Each one can have its own chase days, charging, hours limit, extra jobs and run sheet.</p><div class="acts">${cos().map(n=>`<button data-act="client" data-id="${esc(n)}">${esc(n)}</button>`).join('')}</div>`:''}
   <h3 id="offs">Days off</h3><p>Weekends and Queensland public holidays are skipped already. Add your own, and new chase dates skip those too.</p>${S.off.filter(o=>o.to>=today()).map(o=>`<div class="step"><div class="b">${esc(offSay(o))}${o.what?`<div class="s">${esc(o.what)}</div>`:''}</div><button class="quiet" data-act="offdel" data-n="${S.off.indexOf(o)}" aria-label="Remove ${esc(offSay(o))}">Remove</button></div>`).join('')}<form data-form="off"><div class="f">${field('from','First day','','type="date" required')}${field('to','Last day (leave empty for one day)','','type="date"')}${field('what','What for? (optional)','','autocomplete="off"','w')}</div><div class="acts"><button>Add days off</button></div></form>
+  ${APP?`<h3>Case folders</h3><form data-form="subs"><label>Folders to make inside each new case, one to a line<textarea name="subs" id="f-subs" rows="4">${esc(S.subs.join('\n'))}</textarea></label><div class="acts"><button>Save these folders</button></div></form>`:''}
   <h3>Reminders</h3><p>${APP?'Case Desk pops up a reminder between 8 am and 6 pm when someone needs chasing, a task is due or a final deadline is within 2 days. It works with this window closed, as long as its icon is showing near the clock. Reminders show numbers and workers\' surnames, and nothing else about a case.':N==='granted'?'On. They show while Case Desk is open.':N==='denied'?'Your browser is blocking them for this page.':N==='none'?'This browser does not support them.':'They show while Case Desk is open, with no names.'}</p>${!APP&&N==='default'?'<div class="acts"><button data-act="notify">Turn on reminders</button></div>':''}
   ${APP?`<h3 id="mbx">Email</h3>${boxes().map(b=>`<div class="step"><div class="b"><b>${esc(b.user)}</b><div class="s">${S.boxes[b.user.toLowerCase()]?'For '+esc(S.boxes[b.user.toLowerCase()]):'For any client'}, ${esc(boxSay(b))}</div></div><button data-act="pbox" data-id="${esc(b.user)}" aria-label="Change ${esc(b.user)}">Change</button></div>`).join('')||'<p>Not connected.</p>'}<p class="s">If a client company gives you your own address there, add it and choose the company. Case Desk then says which address to send from on each case.</p><div class="acts"><button data-act="pmail">Connect Gmail</button><button data-act="pout">Use Outlook</button><button data-act="pbox" data-id="">Just add an address</button></div>`:''}
   ${APP?`<h3>Google Calendar</h3><p>${G.state==='off'?'Not connected.':G.state==='refused'?'Google has stopped accepting the link. Connect it again.':G.state==='ok'?'Connected, checked at '+esc(G.at)+'.':'Connected, but Google can\'t be reached right now.'}</p><div class="acts"><button data-act="pcal">${G.state==='off'?'Connect Google Calendar':'Change'}</button>${G.state==='off'?'':'<button data-act="caloff">Disconnect</button>'}</div>`:''}
@@ -1223,6 +1230,41 @@ const extOf=n=>(n.match(/\.[^.]+$/)||[''])[0].toLowerCase();
 let CD={};
 async function caseDir(c){const d=await FL({do:'list',dir:c.folder});CD[c.id]=d;return d}
 const subOpts=(c,v)=>{const dirs=(CD[c.id]?.dirs||[]),a=[['','The case folder itself'],...dirs.map(d=>[d,d])];if(v&&!dirs.includes(v))a.push([v,v+' (new folder)']);return opts(a,v)};
+if(APP)setTimeout(()=>openCases().filter(c=>c.folder&&!c.sample&&!CD[c.id]).forEach(c=>caseDir(c).catch(()=>{})),1200); // so jobs can name the right folder straight away
+/* making the folder for a new case. Only new folders are made, and one that is already there is used as it is */
+const pj=(a,b)=>a+(a[0]==='/'?'/':'\\')+b;
+const upOf=p=>p.replace(/[\\\/][^\\\/]*$/,''), INS=/instruct|claim|referral|brief/i;
+const insDir=c=>(CD[c.id]?.dirs||(c.mine||[])).find(d=>!d.includes('\\')&&INS.test(d))||'';
+const most=a=>{const n=new Map();a.forEach(x=>n.set(x,(n.get(x)||0)+1));return [...n].sort((x,y)=>y[1]-x[1])[0]?.[0]||''};
+const PLAIN=['Instructions','Received','Statements','Report','Sent'];
+function refName(c){ // the case number, with the worker's name taken out if the client put it in there
+  let r=caseRef(c);for(const w of fullName(c.worker).split(/[^\p{L}]+/u).filter(w=>w.length>2))r=r.replace(new RegExp('(?<!\\p{L})'+reEsc(w)+'(?!\\p{L})','giu'),'');
+  r=r.replace(/[<>:"\/\\|?*]+/g,'-').replace(/([-_ ])[-_ ]+/g,'$1').replace(/^[-_ .]+|[-_ .]+$/g,'');return /\d/.test(r)||r===c.ref?r:'C'+c.id.slice(0,6).toUpperCase();
+}
+function homeOf(c){ // where this client's cases are kept, going by the ones that already have folders
+  const f=S.cases.filter(x=>x.folder&&x.id!==c.id),mine=c.client&&f.filter(x=>coKey(x.client)===coKey(c.client));if(mine&&mine.length)return most(mine.map(x=>upOf(x.folder)));
+  const root=most(f.filter(x=>x.client&&leaf(upOf(x.folder)).toLowerCase()===x.client.trim().toLowerCase()).map(x=>upOf(upOf(x.folder))))||'C:\\PIWORK';return c.client?pj(root,c.client.trim().replace(/[<>:"\/\\|?*]/g,' ').trim()):root;
+}
+async function usualSubs(){ // the folders used most inside the cases already there
+  if(S.subs.length)return S.subs;const cs=S.cases.filter(c=>c.folder&&!c.closed).slice(-8),n=new Map();
+  await Promise.all(cs.map(async c=>{try{const d=CD[c.id]||await caseDir(c);new Set(d.dirs.filter(x=>!x.includes('\\'))).forEach(x=>n.set(x,(n.get(x)||0)+1))}catch(e){}}));
+  const a=[...n].filter(x=>x[1]>1&&x[1]>=cs.length/2).map(x=>x[0]).sort((a,b)=>a.localeCompare(b,'en-AU',{numeric:true}));return a.length>1?a:PLAIN;
+}
+const sameRef=(n,c)=>{const k=refKey(refName(c));return k.length>2&&(refKey(n)===k||refKey(readName(n).code||'')===k||refKey(n).startsWith(k)&&!/^\d/.test(refKey(n).slice(k.length)))};
+async function pMake(id,o={}){
+  const c=theCase(id),dir=o.dir||homeOf(c),name=o.name||refName(c),subs=o.subs||await usualSubs();let near={there:false,names:[]};try{near=await FL({do:'beside',dir})}catch(e){}
+  const got=near.names.filter(n=>sameRef(n,c)||n.toLowerCase()===name.toLowerCase());
+  if(!o.ask&&!got.length&&S.subs.length&&near.there&&c.ref)return makeCase(id,dir,name,S.subs); // nothing to ask, so one click does it
+  show(`<h2>Create the case folder</h2><p class="s">${esc(label(c))}</p>${got.map(n=>`<div class="say bad"><b>There's already a folder for this case.</b> <span style="overflow-wrap:anywhere">${esc(n)}</span><div class="acts" style="margin-top:8px"><button class="main" data-act="mkuse" data-id="${esc(id)}" data-dir="${esc(pj(dir,n))}">Use that folder</button></div></div>`).join('')}
+  <form data-form="mkdir" data-id="${esc(id)}"><div class="f">${field('dir','Make it inside',dir,'required autocomplete="off" spellcheck="false"','w')}${field('name','Folder name',name,'required autocomplete="off" spellcheck="false"','w')}</div><p class="s">${near.there?'':"The company folder isn't there yet, so Case Desk will make that too. Check the address is right. "}Use the case number only, with no names.</p>
+  <label style="margin-top:10px">Folders inside it, one to a line<textarea name="subs" id="f-subs" rows="7">${esc(subs.join('\n'))}</textarea></label><p class="s">Case Desk remembers these for next time.</p>
+  <div class="end"><button class="main">Create the folder</button><button type="button" data-act="cdir" data-id="${esc(id)}">It already has a folder</button><button type="button" data-act="case" data-id="${esc(id)}">Go back</button></div></form>`);
+}
+async function useDir(c,dir){CD[c.id]=await FL({do:'list',dir});snap();c.folder=dir;change(()=>{const i=S.items.find(i=>i.caseId===c.id&&i.k==='cfold'&&!i.done);if(i)i.done=today()});if(!TL[tKey(c)]?.length)delete TL[tKey(c)];syncStage(c.id,0);save();draw();tplNames()}
+async function makeCase(id,dir,name,subs){
+  const c=theCase(id);let r;try{r=await FL({do:'mkcase',dir,name,subs});await useDir(c,r.path)}catch(e){return toast(e.message)}
+  const d=insDir(c);pCase(id);toast(`Folder ${r.name} is ready. Save the claim files in ${d?'"'+d+'"':'it'}.`,`<button data-act="insopen" data-id="${esc(id)}">Open it</button>`);
+}
 function pDir(id,next=''){const c=theCase(id);show(`<h2>Where is the folder for ${esc(c.worker||c.ref)}?</h2><form data-form="cdir" data-id="${esc(id)}" data-next="${esc(next)}"><label>Folder address<input name="dir" id="f-dir" value="${esc(c.folder)}" placeholder="C:\\PIWORK\\Company\\Case folder" required autocomplete="off" spellcheck="false"></label><p class="s" style="margin-top:10px">Open the folder in File Explorer, click the address at the top, press Ctrl+C, then click here and press Ctrl+V.</p><div class="end"><button class="main">Use this folder</button><button type="button" data-act="case" data-id="${esc(id)}">Go back</button></div></form>`)}
 /* ---------- putting files away ---------- */
 let IN={claude:[],downloads:[]}, inId='';
@@ -1306,7 +1348,8 @@ function known(f,c,v,email){
 const meKey=l=>!/investigator|^your |^licen[cs]e/.test(l)?'':/phone|mobile|number/.test(l)?'phone':/email/.test(l)?'email':/licen[cs]e/.test(l)?'licence':'';
 let T=null; // the template being filled in
 const TJOB={wem:/worker.*initial contact|initial contact.*worker/i,eem:/employer.*initial contact|initial contact.*employer/i,wdet:/approach witnesses/i,conf:/confirm/i,ipd:/\bipd\b|participation declaration/i,draft:/draft statement/i,dper:/draft statement/i,wex:/additional witness/i};
-const wBtn=i=>APP&&!i.done&&i.who==='me'&&TJOB[i.k]?`<button class="quiet" data-act="tpl" data-item="${esc(i.id)}" data-id="${esc(i.caseId)}" aria-label="Write it: ${esc(ttl(i))}">Write it</button>`:'';
+const fdBtn=i=>APP&&!i.done&&i.k==='cfold'&&!theCase(i.caseId).sample?`<button class="main" data-act="mkdir" data-id="${esc(i.caseId)}" aria-label="Create the folder: ${esc(ttl(i))}">Create it</button>`:APP&&!i.done&&i.k==='read'&&theCase(i.caseId).folder?`<button class="quiet" data-act="insopen" data-id="${esc(i.caseId)}">Open the folder</button>`:'';
+const wBtn=i=>fdBtn(i)+wBtn1(i),wBtn1=i=>APP&&!i.done&&i.who==='me'&&TJOB[i.k]?`<button class="quiet" data-act="tpl" data-item="${esc(i.id)}" data-id="${esc(i.caseId)}" aria-label="Write it: ${esc(ttl(i))}">Write it</button>`:'';
 async function tplList(c){
   const k=(c.client||'').trim().toLowerCase();let dir=S.tpl.dirs[k];
   if(!dir&&c.folder){dir=(await FL({do:'templates',near:c.folder,stop:apart(c)})).dir;if(dir){S.tpl.dirs[k]=dir;save()}}
@@ -1558,6 +1601,7 @@ invoice: 12.5 hours
 checked: Spelling is checked
 client changes: Add the dates to the summary | Shorten the background
 days off: 21/01/2027 to 23/01/2027 | away
+case folders: Instructions | Received | Statements
 client settings: chase after 4 days, charge in 6 minute blocks, limit 20 hours, upload to SharePoint
 time: Phone call | 15/01/2027 | 10:05 am to 10:20 am | Call to the employer rep about witnesses
 time: Travel | 15/01/2027 | 8:00 am to 8:50 am | Drive to the interview | 42 km
@@ -1576,6 +1620,7 @@ END
 - "document" is something I need for the case: asked for, received or not available, with the reason. Asking for it adds it to what I'm waiting on, so don't send a "waiting" line as well. "allegation" is something the worker says happened, with who it still has to be put to and who has answered. "conflict" is where accounts don't match: put what each one says, and never say who is right. To change one that's on my list, use the same words for it. Keep them short and use roles.
 - "deadline" is the client's date, with the insurer's date after it if that's different. "interim report" is only for when I say the deadline can't be met. Never suggest an extension.
 - "upload list" adds to what goes to the client. "invoice" is the hours on my invoice, so Case Desk can compare it with the run sheet. "checked" ticks a final check, using the exact words from my list, and only when I say I've done it. "client changes" is what the client wants changed after the report went in.
+- "case folders" is the list of folders Case Desk makes inside every new case, in order. Only send it if I ask, and always send the whole list. It doesn't need a case.
 - "days off" can go anywhere in the block, with no case.
 - "client settings" goes on every case for that client. Only send the parts I told you.
 - "send from" is my own email address at this client's company, and goes on all their cases. Only send one I gave you. When you write an email for me, remind me which address to send it from: my address at that client if the list says I have one, or my usual one.
@@ -1662,11 +1707,12 @@ function readClaude(text){
   let c=null;const out=[],seen=new Set();text=text.slice(0,60000);const at=text.search(/CASE DESK UPDATE/i);if(at>=0)text=text.slice(at).replace(/^.*(\n|$)/,'');
   for(let raw of text.split(/\r?\n/)){
     const l=raw.replace(/^[\s>*•`-]+|[\s*`]+$/g,'').replace(/\*\*/g,'');if(/^end\b[.:]?$/i.test(l)){if(at>=0)break;continue}if(!l)continue;
-    const bad=why=>out.push({c,line:l,say:why,bad:true}),m=l.match(/^(case|done|not done|chased|follow-?\s?up|booked|due|deadline|interim report|client changes|invoice|checked|upload list|day off|days off|document|allegation|conflict|client settings|send from|on hold|hold|resume|contact|can['’]?t reach|called off|interpreter|support|under 18|case details|said no|said yes|more changes|won['’]?t sign|notice(?: sent)?|time|to-?\s?do|waiting|interview|no\s?statement|note|write|file|transcribe|hide)\s*:\s*(.*)$/i);
+    const bad=why=>out.push({c,line:l,say:why,bad:true}),m=l.match(/^(case|done|not done|chased|follow-?\s?up|booked|due|deadline|interim report|client changes|invoice|checked|upload list|day off|days off|case folders|document|allegation|conflict|client settings|send from|on hold|hold|resume|contact|can['’]?t reach|called off|interpreter|support|under 18|case details|said no|said yes|more changes|won['’]?t sign|notice(?: sent)?|time|to-?\s?do|waiting|interview|no\s?statement|note|write|file|transcribe|hide)\s*:\s*(.*)$/i);
     if(!m){if(at>=0)bad("Case Desk couldn't read this line");continue}
     const verb=m[1].toLowerCase().replace(/[-\s'’]/g,''),parts=m[2].split('|').map(s=>s.trim()),v=parts[0];
     if(verb==='case'){const k=refKey(v),hit=k?openCases().filter(x=>refKey(caseRef(x))===k):[];c=hit.length===1?hit[0]:null;if(!c)bad(hit.length?'More than one open case has this number':'No open case has this number');continue}
     if(/^days?off$/.test(verb)){const ds=[...m[2].matchAll(/\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}/g)].map(x=>askDate(x[0])),[a,b]=[ds[0],ds[1]||ds[0]],what=(parts.slice(1).find(p=>!/\d[\/.-]\d/.test(p))||'');!a||!b||b<a?bad('The dates are not clear'):out.push({c,say:`Days off: ${offSay({from:a,to:b})}${what?', '+what:''}`,run:()=>addOff(a,b,what),on:!S.off.some(o=>o.from===a&&o.to===b)});continue}
+    if(verb==='casefolders'){const l=[...new Set(parts.filter(Boolean))].slice(0,30);l.length?out.push({c,say:'Make these folders inside each new case: '+l.join(', '),run:()=>{S.subs=l},on:true}):bad('No folders were listed');continue}
     if(!c){bad('Not used, because its case is not clear');continue}
     const key=c.id+verb+m[2].toLowerCase();if(seen.has(key))continue;seen.add(key);
     const kase=c,add=(say,run,off)=>out.push({c:kase,say,run,on:!off}),opt=w=>{const p=parts.slice(1).find(p=>new RegExp('^'+w+'\\b','i').test(p));return p?p.replace(new RegExp('^'+w+'\\b[:\\s]*','i'),''):''};
@@ -1850,6 +1896,7 @@ const act={
   async fopenit(id){try{await FL({do:'open',path:id})}catch(e){toast(e.message)}},
   async fback(id){const m=S.moves[+id];if(!m)return;const cut=m.from.length-leaf(m.from).length-1;try{const x=await FL({do:'move',from:m.to,dir:m.from.slice(0,cut),name:leaf(m.from)});CD={};S.moves.splice(+id,1);save();await pFile(inId);toast(x.name+' is back where it was.')}catch(e){toast(e.message)}},
   trans(id){pTrans(id)}, vgo(id,b){vStart(id,b.dataset.path)}, vquiet(){S.vquiet=vSnag();save();draw()}, vwho(){pWho()}, vsame(){vClear()}, async vstop(){if(!vSure){vSure=true;toast('Stop it? What it has done so far will be lost.','<button data-act="vstop">Yes, stop it</button>');setTimeout(()=>vSure=false,9000);return}vSure=false;await vAsk({do:'stop'});shut();toast('Stopped. The recording hasn\'t changed.')}, async vdrop(){if(!vSure){vSure=true;toast('Throw this transcript away? The recording stays where it is.','<button data-act="vdrop">Yes, throw it away</button>');setTimeout(()=>vSure=false,9000);return}vSure=false;await vClear();shut();toast('Thrown away. The recording hasn\'t changed.')}, async vok(){const id=V.caseId;await vClear();theCase(id)&&!theCase(id).closed?pTrans(id):shut()},
+  mkdir(id){pMake(id)}, async mkuse(id,b){try{await useDir(theCase(id),b.dataset.dir);pCase(id);toast('Folder saved. Nothing in it was changed.',undoBtn)}catch(e){toast(e.message)}}, async insopen(id){const c=theCase(id);try{if(!CD[id])await caseDir(c);await openFolder(insDir(c)?pj(c.folder,insDir(c)):c.folder)}catch(e){toast(e.message)}},
   cdir(id){pDir(id,'case')}, tpl(id,b){pTpl(id,b.dataset.item||'')}, tall(id,b){pTpl(id,b.dataset.item||'',true)}, tpick(id,b){pFill(id,b.dataset.path,b.dataset.item||'')}, tdir(id,b){pTdir(id,b.dataset.item||'')},
   async tcopy(){keepMe();const yes=await copy($('#t-out').value);if(yes)rDone();toast(yes?`Copied. Paste it into a new email in ${viaName(fromBox(theCase(T.id)))}.`:'Could not copy.',jobDone())}, async tcopys(){toast(await copy($('#t-sub').value)?'Subject copied.':'Could not copy.')},
   red(){pRed()}, rany(id){pAny(id)}, rhide(id,b){pHide(id,b.dataset.path)}, async rget(){try{await fetch('/finder',{method:'POST',headers:{'X-Key':PASS}})}catch(e){}if(await getFinder(NEXT))NEXT()},
@@ -1961,9 +2008,9 @@ const act={
   delcase(id){sure('Delete this case, its tasks and its time?','Delete case','delcase2',id)},
   delcase2(id){snap();S.cases=S.cases.filter(c=>c.id!==id);S.items=S.items.filter(i=>i.caseId!==id);S.ivs=S.ivs.filter(v=>v.caseId!==id);S.time=S.time.filter(t=>t.caseId!==id);S.log=S.log.filter(t=>t.caseId!==id);S.lists=S.lists.filter(t=>t.caseId!==id);if(S.timer?.caseId===id)S.timer=null;save();draw();shut();toast('Case deleted.',undoBtn)},
   fresh(){sure(S.sample?'Clear the made-up cases? Any you added yourself will stay.':'Clear every case on this computer?','Clear','fresh2')},
-  fresh2(){snap();const keep=S.sample?S.cases.filter(c=>!c.sample):[],mineIds=new Set(keep.map(c=>c.id)),own=x=>mineIds.has(x.caseId);S={...blank(),name:S.name,chaseDays:S.chaseDays,skip:S.skip,share:S.share,moves:S.moves,tpl:S.tpl,fill:S.fill,mins:S.mins,boxes:S.boxes,clients:S.clients,off:S.off,lists:S.lists.filter(own),log:S.log.filter(own),cases:keep,items:S.items.filter(own),ivs:S.ivs.filter(own),time:S.time.filter(own)};if(bad)force=true;bad=false;save();draw();shut();toast('Cleared.',undoBtn)},
+  fresh2(){snap();const keep=S.sample?S.cases.filter(c=>!c.sample):[],mineIds=new Set(keep.map(c=>c.id)),own=x=>mineIds.has(x.caseId);S={...blank(),name:S.name,chaseDays:S.chaseDays,skip:S.skip,share:S.share,subs:S.subs,moves:S.moves,tpl:S.tpl,fill:S.fill,mins:S.mins,boxes:S.boxes,clients:S.clients,off:S.off,lists:S.lists.filter(own),log:S.log.filter(own),cases:keep,items:S.items.filter(own),ivs:S.ivs.filter(own),time:S.time.filter(own)};if(bad)force=true;bad=false;save();draw();shut();toast('Cleared.',undoBtn)},
   demo(){if(!S.cases.some(c=>!c.sample))act.demo2();else sure('Replace your cases with the made-up ones? Save a backup first.','Replace','demo2')},
-  demo2(){snap();S={...samples(),skip:S.skip,share:S.share,moves:S.moves,tpl:S.tpl,fill:S.fill};if(bad)force=true;bad=false;save();draw();shut();toast('Made-up cases loaded.',undoBtn)},
+  demo2(){snap();S={...samples(),skip:S.skip,share:S.share,subs:S.subs,moves:S.moves,tpl:S.tpl,fill:S.fill};if(bad)force=true;bad=false;save();draw();shut();toast('Made-up cases loaded.',undoBtn)},
   backup(){if(bad)return toast('Restore a backup first.');pBackup()},
   restore(){const f=document.createElement('input');f.type='file';f.accept='.json,.casedesk';f.onchange=async()=>{try{const d=JSON.parse(await f.files[0].text());if(d.caseDeskBackup===1){locked_=d;pUnlock()}else useBackup(clean(d))}catch(e){toast('That is not a Case Desk backup. Nothing was changed.')}};f.click()},
   async notify(){await Notification.requestPermission();pSettings();remind()},
@@ -1974,7 +2021,9 @@ const forms={
   saidno(o,id){const v=theIv(id);snap();setNo(v,o.why.trim());save();draw();pCase(v.caseId);toast(`${v.who} said no. Get it in writing, then tell the client.`,undoBtn)},
   nosign(o,id){const v=theIv(id);snap();setUnsigned(v,o.why.trim());save();draw();pCase(v.caseId);toast('Finished without a signature. Tell the client why.',undoBtn)},
   notice(o,id,f){const v=theIv(id);snap();setNotice(v,o.on);save();draw();f.dataset.stay&&!v.at?pCase(v.caseId):pPrep(id);toast(`Saved. The earliest interview date is ${nice(addNsw(o.on,5))}.`,undoBtn)},
-  async cdir(o,id,f){const c=theCase(id),dir=o.dir.trim().replace(/^"|"$/g,'').replace(/(.)[\\\/]+$/,'$1');try{CD[id]=await FL({do:'list',dir})}catch(e){return toast(e.message)}snap();c.folder=dir;if(!TL[tKey(c)]?.length)delete TL[tKey(c)];save();tplNames();f.dataset.next==='files'?await pFile(id):f.dataset.next==='trans'?await pTrans(id):pCase(id);toast('Folder saved.',undoBtn)},
+  subs(o){S.subs=[...new Set(o.subs.split(/\r?\n/).map(s=>s.trim()).filter(Boolean))].slice(0,30);save();toast('Saved. New case folders will have these.')},
+  async mkdir(o,id){const subs=[...new Set(o.subs.split(/\r?\n/).map(s=>s.trim()).filter(Boolean))].slice(0,30),dir=o.dir.trim().replace(/^"|"$/g,'').replace(/(.)[\\\/]+$/,'$1');S.subs=subs;await makeCase(id,dir,o.name.trim(),subs)},
+  async cdir(o,id,f){const c=theCase(id),dir=o.dir.trim().replace(/^"|"$/g,'').replace(/(.)[\\\/]+$/,'$1');try{await useDir(c,dir)}catch(e){return toast(e.message)}f.dataset.next==='files'?await pFile(id):f.dataset.next==='trans'?await pTrans(id):pCase(id);toast('Folder saved.',undoBtn)},
   async tdir(o,id,f){const c=theCase(id),dir=o.dir.trim().replace(/^"|"$/g,'');try{await FL({do:'list',dir})}catch(e){return toast(e.message)}S.tpl.dirs[tKey(c)]=dir;delete TL[tKey(c)];save();tplNames();pTpl(id,f.dataset.item)},
   vpath(o,id){vStart(id,o.path.trim().replace(/^"|"$/g,''))}, vibe(o,id){S.vibe=o.vibe.trim().replace(/^"|"$/g,'');save();vStart(id,vAgain)}, who(o){vSave(o)},
   put(o,path){const f=theFile(path);if(f)putAway(f,theCase(o.caseId),o.sub,o.name)},
