@@ -1,1 +1,1 @@
-{"version": "3.12", "news": "When saving attachments, each file can go to its own folder."}
+{"version": "3.13", "news": "Case Desk suggests a folder for each email attachment, and asks when it isn't clear."}

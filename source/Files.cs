@@ -130,7 +130,7 @@ namespace CaseDesk
         public static string Templates(string near, string stop)
         {
             if (near == "" || !Directory.Exists(near)) return "";
-            int left = Most;
+            int left = Most; string spare = ""; bool own = true;
             for (var at = new DirectoryInfo(Full(near)); at != null && at.Parent != null && at.Parent.Parent != null && !(stop != "" && string.Equals(at.FullName.TrimEnd('\\', '/'), stop.TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase)); at = at.Parent) // stops below the folder that holds every company
             {
                 var level = new List<DirectoryInfo> { at };
@@ -143,15 +143,25 @@ namespace CaseDesk
                         foreach (var x in all)
                         {
                             if (Skip(x) || Link(x) || Share.Same(x.FullName)) continue;
-                            if (System.Text.RegularExpressions.Regex.IsMatch(x.Name, @"\btemplates?\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) return x.FullName;
-                            if (--left < 0) return "";
+                            if (System.Text.RegularExpressions.Regex.IsMatch(x.Name, @"\btemplates?\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+                            {
+                                if (string.Equals(d.Name, "Resources", StringComparison.OrdinalIgnoreCase)) return x.FullName; // the client's masters
+                                if (spare == "" && (own || !Numbered(x.Name)) && HasWord(x)) spare = x.FullName; continue; // a numbered one belongs to a single case
+                            }
+                            if (--left < 0) return spare;
                             next.Add(x);
                         }
                     }
                     level = next;
                 }
+                own = false; if (spare != "" && !Numbered(Path.GetFileName(spare))) return spare;
             }
-            return "";
+            return spare;
+        }
+        static bool Numbered(string n) { return n.Length > 0 && char.IsDigit(n[0]); }
+        static bool HasWord(DirectoryInfo d)
+        {
+            try { foreach (var f in d.GetFiles("*.do*", SearchOption.AllDirectories)) if (!Skip(f)) return true; } catch (UnauthorizedAccessException) { } catch (IOException) { } return false;
         }
 
         public static object Do(Dictionary<string, object> o, Action<string> open)

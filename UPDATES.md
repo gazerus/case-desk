@@ -6,6 +6,27 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **Start with the [guide](GUIDE.md).** It covers what the person can ask you for, how to send it to Case Desk, and what to keep out of the chat.
 
+## 3.13 (30 December 2026)
+
+**Case Desk suggests a folder for each attachment.** It goes by the file's name, and the folder can be changed before saving.
+
+- **If it isn't clear where a file goes, Case Desk asks.** The save button waits until every ticked file has a folder.
+- **Each client company has its own list,** because they don't all send the same papers. It's in **Settings > Where attachments go**. A company with no list is asked about every file until someone makes one there or clicks **Make a list** in the email.
+- **If all the cases so far are for one company,** that company starts with the usual list, shown below. If they're for more than one, choose **Make a list > Fill in the usual list** for the one it suits.
+- **Anything from the worker, a witness or an employer contact** is suggested for the "anything later" folder, whatever it's called.
+
+The usual list. The words are what Case Desk looks for in the file's name:
+
+    00 Case Notes: run, run sheet, record of conversation, case notes
+    01 Instructions: PI letter, instructions, referral, claim form, medical certificate, certificate of capacity, checklist, EmpReq, allegations, contractor questions, privacy policy
+    02 Received: signed IPD, email, anything later
+    03 Statements: IPD, statement, question sheet, interview questions, interview, transcript, recording
+    04 Report: Rep, report
+
+**New case folders** now start with 00 Case Notes, 00 Templates, 01 Instructions, 02 Received, 03 Statements, 04 Report and 05 Sent. If a different list is saved in **Settings > Case folders**, or most cases already use other folders, those are used instead.
+
+**Templates** come from the client's own `Resources\Templates` folder first, not from copies inside a case folder.
+
 ## 3.12 (30 December 2026)
 
 **Each attachment can go to its own folder.** When you read an email, every ticked file has a folder beside it.

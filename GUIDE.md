@@ -1,6 +1,6 @@
 # Case Desk guide for an AI assistant
 
-For Claude, or another assistant, helping someone who uses Case Desk for investigation work. It is correct for **version 3.12**. Anything newer in the [update log](UPDATES.md) replaces what this says. This page is public, so every name and number in it is made up.
+For Claude, or another assistant, helping someone who uses Case Desk for investigation work. It is correct for **version 3.13**. Anything newer in the [update log](UPDATES.md) replaces what this says. This page is public, so every name and number in it is made up.
 
 ## How to work with the person
 
@@ -119,7 +119,7 @@ If something private is pasted by mistake, say so straight away, don't repeat it
 - **Interviews in VIC:** the signed IPD comes back first. **In NSW:** the claimant needs notice at least 5 working days before.
 - **Time:** **Start timer** on the job, then **Stop and save**. Forgot to start it? **Time**, then **Add time**, with the real start and finish.
 - **Without you:** a case has **Make a document** and **Put a file away**, and some jobs have **Write it**.
-- **Saving email attachments:** Email > click the email's subject > check the ticked files, the case and the folder (each file can have its own) > **Save files**. Classic Outlook has to be open. An assistant can't see the email or its files, and shouldn't ask for them to be pasted in. Claim files go through **Redact** first.
+- **Saving email attachments:** Email > click the email's subject > check the ticked files, the case and the folder (Case Desk suggests one for each file, from the list in Settings > Where attachments go) > **Save files**. Classic Outlook has to be open. An assistant can't see the email or its files, and shouldn't ask for them to be pasted in. Claim files go through **Redact** first.
 - **Emails not showing after a restart or update:** they're read again each time Case Desk starts, so wait a minute. If the page is still empty, it says why. The account doesn't need to be set up again unless it asks.
 - **Someone filling in for the employer contact:** Edit case details > **Add another employer contact**. Employer emails then greet them all, with the main contact in To and the others in Cc. Untick them when they're no longer needed.
 - **Update:** Case Desk looks for new versions by itself. Click **Update now** when it appears at the top of the page. To look straight away: Settings > Check for updates. **Back up:** plug in the backup drive, then Settings > **Back up everything**. It locks the cases and the case files together on the drive. A closed case's files come out of the backup after a month. **Get something back:** Settings > **Restore a backup**. Files go into a new folder, so nothing is replaced.
