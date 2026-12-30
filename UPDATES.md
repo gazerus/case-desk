@@ -6,6 +6,22 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **Start with the [guide](GUIDE.md).** It covers what the person can ask you for, how to send it to Case Desk, and what to keep out of the chat.
 
+## 3.3 (30 December 2026)
+
+**Claim files for Claude.** Case Desk can now read a claim file, hide the private details and give Claude a safe copy, so it can help write the interview questions.
+
+- **Save the claim files** in the case's instructions folder. Case Desk looks there about every 20 seconds, and the **Read the claim file** job shows how many are new. **Check for files** looks straight away.
+- **Click Redact now.** Nothing starts until you do. Case Desk reads the file on this computer, including scans and photos. The first time, it downloads a small page reader (8 MB), and the name finder (about 125 MB) if it isn't there yet.
+- **Look at the pages it lists.** It says which pages it couldn't read, or found hard to read, and shows you each one. You can't save until you tick that you've looked. Handwriting usually can't be read, so type in anything important.
+- **Hide the details, read it through, then Save for Claude.** Only the words go in the copy, with nothing hidden underneath. The file itself never changes and is never sent.
+- **Companies show by what they are:** `[PI COMPANY]`, `[INSURANCE COMPANY]`, `[LAW FIRM]` and `[MEDICAL CLINIC]`. A second insurer is `[INSURANCE COMPANY 2]`. `[INSURANCE COMPANY - ALT1]` is the same insurer with its name written another way. Transcripts use these now too.
+- **Files that arrive later** show as new, even after the reading job is done. **Not needed** sets one aside, and **Take it back** moves a copy out of Claude's folder.
+- **What it reads:** PDF, Word (.docx), text files and pictures (JPG, PNG, WebP, BMP, GIF). For anything else, open it and print it to PDF. It also says when a PDF is locked, damaged or has other files attached inside it.
+
+**Invoices:** if you send them through a service, put its name in **Settings**, and it shows on the invoice job.
+
+**For the AI assistant:** the hidden copies are in the `Claim files` folder, named like `40112 claim file 1.docx`, and `jobs.txt` lists the ones that are ready. `hide: claim file` opens the claim files so the person can do one. For interview questions, start from that case's claim files, use plain, simple English and give the page each question comes from. "(unclear)" and "could not be read" mean something is missing, so ask.
+
 ## 3.2 (30 December 2026)
 
 **Create case folder.** This is a new first job on every case, before **Read the claim file**. Cases that are still being set up and have no folder get it too.

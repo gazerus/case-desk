@@ -102,6 +102,7 @@ namespace CaseDesk
         public string Url { get; private set; }
 
         public Server(Store s, Post box, Diary days, Updater up, byte[] html) : this(s, box, days, up, html, null, null) { }
+        public Finder Reader;
         public Server(Store s, Post box, Diary days, Updater up, byte[] html, byte[] redactor, Finder names)
         {
             hider = redactor; finder = names;
@@ -232,7 +233,7 @@ namespace CaseDesk
                 if (Same(c.Request.QueryString["k"], key)) Send(c, 200, "text/html; charset=utf-8", hider, true); else Send(c, 403, "text/plain", new byte[0]);
                 return;
             }
-            if (path != "/files" && path != "/finder" && path != "/vibe" && path != "/state" && path != "/mail" && path != "/calendar" && path != "/update" && path != "/folders" && path != "/claude") { Send(c, 404, "text/plain", new byte[0]); return; }
+            if (path != "/files" && path != "/finder" && path != "/reader" && path != "/vibe" && path != "/state" && path != "/mail" && path != "/calendar" && path != "/update" && path != "/folders" && path != "/claude") { Send(c, 404, "text/plain", new byte[0]); return; }
             if (!Same(c.Request.Headers["X-Key"], key)) { Send(c, 403, "text/plain", new byte[0]); return; }
             Interlocked.Exchange(ref heard, DateTime.UtcNow.Ticks);
             if (path == "/update")
@@ -250,8 +251,9 @@ namespace CaseDesk
                 }
                 Send(c, 200, "application/json; charset=utf-8", Encoding.UTF8.GetBytes(updater.Json())); return;
             }
-            if (path == "/finder" && finder != null)
+            if (path == "/finder" && finder != null || path == "/reader" && Reader != null)
             {
+                Finder finder = path == "/reader" ? Reader : this.finder;
                 if (c.Request.QueryString["data"] == "1") { if (!finder.Ready) { Send(c, 409, "text/plain", new byte[0]); return; } c.Response.ContentType = "application/octet-stream"; c.Response.Headers["Cache-Control"] = "no-store"; finder.Pour(c.Response); return; }
                 if (m == "POST") finder.Get();
                 Send(c, 200, "application/json; charset=utf-8", Encoding.UTF8.GetBytes(finder.Json())); return;
@@ -544,6 +546,7 @@ namespace CaseDesk
 
         public static string Outbox { get { return Path.Combine(Dir, "To file"); } }
         public static string Scripts { get { return Path.Combine(Dir, "Transcripts"); } }
+        public static string Claims { get { return Path.Combine(Dir, "Claim files"); } }
         public static string Kept { get { return own == "" ? Path.Combine(Path.GetTempPath(), "Case Desk transcripts") : Path.Combine(own, "old redacted transcripts"); } }
         public static void On() { Directory.CreateDirectory(Dir); Directory.CreateDirectory(Outbox); Directory.CreateDirectory(Scripts); }
         /// Files Claude has saved to be put away in a case folder, once they have finished being written.

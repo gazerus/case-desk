@@ -14,7 +14,7 @@ namespace CaseDesk
     /// Everything here happens because a button was clicked. Nothing is ever overwritten or deleted.
     public static class Files
     {
-        const int Most = 3000; const long Biggest = 30 * 1024 * 1024;
+        const int Most = 3000; const long Biggest = 100 * 1024 * 1024;
         public static string Downloads = FindDownloads();
 
         static string FindDownloads() // people can move this folder, and Windows notes where in the registry
@@ -150,7 +150,7 @@ namespace CaseDesk
                 }
                 case "read":
                 {
-                    string p = Existing(Due.S(o, "path")); if (new FileInfo(p).Length > Biggest) throw new IOException("That file is too big for Case Desk to open.");
+                    string p = Existing(Due.S(o, "path")); if (new FileInfo(p).Length > Biggest) throw new IOException("That file is too big for Case Desk to open. If it is a PDF, print it to PDF in smaller parts.");
                     try { using (var f = new FileStream(p, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) using (var m = new MemoryStream()) { f.CopyTo(m); r["data"] = Convert.ToBase64String(m.ToArray()); } }
                     catch (IOException) { throw new IOException(Path.GetFileName(p) + " is open in another program. Close it and try again."); }
                     r["name"] = Path.GetFileName(p); break;
@@ -176,21 +176,22 @@ namespace CaseDesk
                     down.Sort((a, b) => b.LastWriteTimeUtc.CompareTo(a.LastWriteTimeUtc));
                     r["claude"] = mine; r["downloads"] = down.GetRange(0, Math.Min(30, down.Count)).ConvertAll(f => (object)One(f, Downloads)); break;
                 }
-                case "share": // a transcript with the details hidden, checked and sent by the person using Case Desk
+                case "share": // a transcript or claim file with the details hidden, checked and sent by the person using Case Desk
                 {
                     byte[] data; try { data = Convert.FromBase64String(Due.S(o, "data")); } catch (FormatException) { throw new IOException("Nothing was saved."); }
-                    string dir = Share.Scripts; Directory.CreateDirectory(dir); string at = Free(dir, Due.S(o, "name"));
+                    string dir = Due.S(o, "kind") == "claim" ? Share.Claims : Share.Scripts; Directory.CreateDirectory(dir); string at = Free(dir, Due.S(o, "name"));
                     using (var f = new FileStream(at, FileMode.CreateNew, FileAccess.Write)) f.Write(data, 0, data.Length);
                     r["name"] = Path.GetFileName(at); break;
                 }
                 case "shared":
                 {
                     var names = new List<string>(); if (Directory.Exists(Share.Scripts)) foreach (var f in new DirectoryInfo(Share.Scripts).GetFiles()) if (!Skip(f)) names.Add(f.Name);
-                    r["names"] = names; break;
+                    r["names"] = names; names = new List<string>(); if (Directory.Exists(Share.Claims)) foreach (var f in new DirectoryInfo(Share.Claims).GetFiles()) if (!Skip(f)) names.Add(f.Name);
+                    r["claims"] = names; break;
                 }
-                case "unshare": // takes a transcript back out of Claude's reach, into Case Desk's own folder
+                case "unshare": // takes a transcript or claim file back out of Claude's reach, into Case Desk's own folder
                 {
-                    string from = Path.Combine(Share.Scripts, Tidy(Due.S(o, "name")));
+                    string from = Path.Combine(Due.S(o, "kind") == "claim" ? Share.Claims : Share.Scripts, Tidy(Due.S(o, "name")));
                     if (File.Exists(from)) { string dir = Share.Kept; Directory.CreateDirectory(dir); File.Move(from, Free(dir, Path.GetFileName(from))); }
                     break;
                 }
@@ -217,11 +218,16 @@ namespace CaseDesk
         const string Site = "https://raw.githubusercontent.com/gazerus/case-desk/name-finder/";
         public static readonly string[] Prints = { "3e662f37b5bca7de55f729400c8a6071268d326de3f5ea5bae5db13e26e7eace", "5db2924d06e494d60ff3c70af6b2ddb7a4b1fbaa41d66dd24e9d4c29c51d0267", "35fe4f5b6423581ecd396fdfa6edc018afe332be2343fc20a077924d208aa7db" };
         public static readonly long[] Sizes = { 45000000, 45000000, 33741755 };
-        readonly string dir, site; readonly string[] prints; readonly long[] sizes; readonly RemoteCertificateValidationCallback check; readonly object gate = new object();
+        /// The part that reads PDFs, scans and photos on this computer: PDF.js and Tesseract (both Apache 2.0) and Leptonica (BSD).
+        public static readonly string[] PagePrints = { "76188ab269fe7356112a13457b5be30d69b5170c83f9dc98ac86840161777d68" };
+        public static readonly long[] PageSizes = { 7749473 };
+        public static Finder ForPages(string home) { return new Finder(home, "https://raw.githubusercontent.com/gazerus/case-desk/page-reader/", PagePrints, PageSizes, null, "page reader"); }
+
+        readonly string what; readonly string dir, site; readonly string[] prints; readonly long[] sizes; readonly RemoteCertificateValidationCallback check; readonly object gate = new object();
         long got; bool busy, good; string error = "";
 
         public Finder(string home) : this(home, Site, Prints, Sizes, null) { }
-        public Finder(string home, string from, string[] p, long[] s, RemoteCertificateValidationCallback c) { dir = Path.Combine(home, "name finder"); site = from; prints = p; sizes = s; check = c; }
+        public Finder(string home, string from, string[] p, long[] s, RemoteCertificateValidationCallback c, string name = "name finder") { what = name; dir = Path.Combine(home, name); site = from; prints = p; sizes = s; check = c; }
 
         long Total { get { long t = 0; foreach (long s in sizes) t += s; return t; } }
         string Part(int n) { return Path.Combine(dir, "part" + (n + 1) + ".bin"); }
@@ -257,7 +263,7 @@ namespace CaseDesk
                     }
                 }
                 catch (IOException e) { why = e.Message; } catch (UnauthorizedAccessException e) { why = e.Message; }
-                lock (gate) { busy = false; good = why == ""; error = why == "" ? "" : "The name finder could not be downloaded. Check the internet connection and try again. (" + why + ")"; }
+                lock (gate) { busy = false; good = why == ""; error = why == "" ? "" : "The " + what + " could not be downloaded. Check the internet connection and try again. (" + why + ")"; }
             });
             t.IsBackground = true; t.Start();
         }

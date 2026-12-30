@@ -12,7 +12,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Case Desk")]
 [assembly: AssemblyProduct("Case Desk")]
-[assembly: AssemblyVersion("3.2.0.0")]
+[assembly: AssemblyVersion("3.3.0.0")]
 
 namespace CaseDesk
 {
@@ -76,7 +76,7 @@ namespace CaseDesk
             diary = new Diary(Path.Combine(home, "data"));
             updater = new Updater(home, Application.ExecutablePath, Assembly.GetExecutingAssembly().GetName().Version);
             updater.Swapped = delegate { ui.BeginInvoke((Action)HandOver); };
-            server = new Server(store, mail, diary, updater, page, Page("redactor.html"), new Finder(home));
+            server = new Server(store, mail, diary, updater, page, Page("redactor.html"), new Finder(home)) { Reader = Finder.ForPages(home) };
             server.Vibe = new Scribe(home); server.Vibe.Over = delegate(string who, bool good) { ui.BeginInvoke((Action)delegate { icon.ShowBalloonTip(20000, "Case Desk", good ? "The transcript is ready" + (who == "" ? "" : " (" + who + ")") + ". Open Case Desk to say who each speaker is." : "A recording could not be transcribed. Open Case Desk to see why.", ToolTipIcon.None); }); };
             server.OpenLink = delegate(string link) { ui.BeginInvoke((Action)delegate { Browse(link); }); };
             server.OpenFolder = delegate(string dir) { ui.BeginInvoke((Action)delegate { Process.Start(new ProcessStartInfo("explorer.exe", "\"" + dir.TrimEnd('\\') + "\"") { UseShellExecute = false }); }); };
