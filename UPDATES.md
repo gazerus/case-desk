@@ -6,6 +6,30 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **Start with the [guide](GUIDE.md).** It covers what the person can ask you for, how to send it to Case Desk, and what to keep out of the chat.
 
+## 2.7 (30 December 2026)
+
+**Case questions.** A case now asks its state, physical or mental health, cross-border or not, and employee, contractor or sole trader. The answers add the right jobs and reminders, and you can change them later under **Edit case details**. Finished jobs stay ticked.
+
+- **Contractor or sole trader:** jobs for pay and invoice records from both sides, and a reminder to add those questions.
+- **Mental health in Victoria:** the worker's interview checklist adds the same-sex interviewer, the support person and their rights. It warns you past 4 hours.
+- **Solicitor:** contact jobs go to the solicitor, not the worker. If one turns up part way through, Case Desk adds a job to tell the client.
+
+**Log contact.** Click it beside a person, then click what happened: no answer, left a message, spoke, text, email or replied. It counts your tries and can add the minutes to the run sheet. If someone doesn't answer, there's a job to tell the client by the 48-hour mark. **Couldn't reach them** is under **Said no**.
+
+**Bookings** now take in person (with an address), written questions, how long it will take, a support person, an interpreter and under 18. Each one adds its own jobs or checks. **Called off** takes the time off and keeps what's ready.
+
+**A few questions by email.** After an interview you can pick this instead of a follow-up. The statement waits for the answers.
+
+**No initial report, unless the client wants one.** That stage is now **Evidence check**, then **Follow up anything missing or unclear**. Tick **This client wants an initial report** on a case to bring it back. New cases for that client get it too. Open cases change over by themselves, and any initial report already written stays.
+
+**For the AI assistant:** new lines, all in `jobs.txt`:
+
+- `case details: VIC, mental health, cross-border, contractor, solicitor`. Also `not cross-border`, `employee`, `sole trader`, `no solicitor`, `initial report` and `no initial report`. `jobs.txt` shows which ones aren't set yet, so ask about those once.
+- `contact: Person 2 | left a message | 15/01/2027 10:05 am | 3 minutes`. Leave the minutes out unless they gave them.
+- `can't reach: Person 2`, `called off: Person 2`, `interpreter: Person 2 | language`, `support: Person 2 | who`, `under 18: Person 2`.
+- `booked` can also end with `in person` or `written`, and a length such as `90 minutes`.
+- `follow-up: CODE | by email` is for a few questions by email.
+
 ## 2.6 (30 December 2026)
 
 **Everything runs on Brisbane time**, whatever the computer is set to.

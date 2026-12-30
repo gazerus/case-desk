@@ -156,6 +156,7 @@ const addWork=(s,n)=>{while(n>0){s=plus(s,1);if(isWork(s))n--}return s};
 function when(s){const n=diff(s,today());return n===0?'today':n===1?'tomorrow':n===-1?'yesterday':n<0?`${-n} days ago`:n<7?nice(s):`${nice(s)} (${n} days)`}
 
 /* ---------- data ---------- */
+const GOT={none:['Phone call','No answer'],left:['Phone call','Left a message'],spoke:['Phone call','Spoke to them'],text:['Other','Sent a text'],email:['Email','Sent an email'],reply:['Email','They replied']}; // what came of trying to reach someone: [type of work, what is shown]
 const KINDS=['Reading','Questions','Interview','Statement','Report','Email','Phone call','Documents','Travel','Other'];
 const STAGES=['Initial setup','Outreach','Interviews','Initial report','Clarification and follow-ups','Final report','Finalise'];
 const UPLOAD='Hightail'; // how finished files go to the client
@@ -183,7 +184,7 @@ const STEPS=[ // [key, title, type, whose turn, starts after, stage, person]
   ['up','Upload to '+UPLOAD,'Documents','me','docs',6],
   ['tell','Notify client','Email','me','up',6]];
 /* a short reminder under a job */
-const FACTS="Use the client's template. Stick to facts, no opinions.",T48="Use the client's template. Contact them within 48 hours of getting the case.",TCALL='Phone to arrange the interview. Ask if they want phone or video.',TIPS={wem:T48,eem:T48,owrk:TCALL,orep:TCALL+" Ask who else it would be useful to speak to about the claim.",wdet:'Template: Approach Witnesses. If you haven\'t spoken to them yet, use Potential Witnesses (Short).',wback:'The employer asks the witnesses first, then sends the phone and email of those who agree.',wex:'Template: Approach Additional Witnesses.',link:'Only if they want video.',conf:"Use the client's template. Give the date, the time, phone or video, and any Teams link.",ipd:"Attach it to the client's template email.",cback:'Wait for this before it goes to them.',dper:'Ask them to mark any changes and answer the further questions.',amd:'Take out the "Further questions" part. Compare the whole text, in case something was typed over without being marked.',sign:'Keep chasing if it isn\'t back in 2 days. The client can work from the draft for now.',ntc:'The insurer has to give notice in writing at least 5 working days before the interview. Ask the client if it has gone.',copy:'Due within 10 working days of the interview.',hchk:'Ask if they are ready to go ahead.',owit:'Contact the ones who agreed to take part.',ev:'Follow up missing documents and list anything that conflicts.',rep:FACTS,fin:FACTS,inv:'Through Hnry.'};
+const FACTS="Use the client's template. Stick to facts, no opinions.",T48="Use the client's template. Contact them within 48 hours of getting the case.",TCALL='Phone to arrange the interview. Ask if they want phone or video.',TIPS={wem:T48,eem:T48,owrk:TCALL,orep:TCALL+" Ask who else it would be useful to speak to about the claim.",wdet:'Template: Approach Witnesses. If you haven\'t spoken to them yet, use Potential Witnesses (Short).',wback:'The employer asks the witnesses first, then sends the phone and email of those who agree.',wex:'Template: Approach Additional Witnesses.',link:'Only if they want video.',conf:"Use the client's template. Give the date, the time, phone or video, and any Teams link.",ipd:"Attach it to the client's template email.",cback:'Wait for this before it goes to them.',dper:'Ask them to mark any changes and answer the further questions.',amd:'Take out the "Further questions" part. Compare the whole text, in case something was typed over without being marked.',sign:'Keep chasing if it isn\'t back in 2 days. The client can work from the draft for now.',ntc:'The insurer has to give notice in writing at least 5 working days before the interview. Ask the client if it has gone.',copy:'Due within 10 working days of the interview.',hchk:'Ask if they are ready to go ahead.',sol1:"Ask for the interview, and say they're welcome to be there. Don't contact the worker.",sol2:'Chase once or twice. If the answer is no, get it in writing.',gap:'Missing documents, conflicts and questions with no answer yet.',itp:'Use one with the right accreditation. Allow more time, keep their details, and have them sign the statement too.',fuq:"Only ask what hasn't been answered.",owit:'Contact the ones who agreed to take part.',ev:'Follow up missing documents and list anything that conflicts.',rep:FACTS,fin:FACTS,inv:'Through Hnry.'};
 const SETS={std:STEPS}; // each case keeps the name of its set of steps, so another client's set can be added beside this one
 /* once a time is agreed with the worker/claimant or the employer rep; [key, title, type, whose turn, starts after]. The IPD is for Victoria */
 const CONTACT=[
@@ -199,8 +200,10 @@ const TRACK=[
   ['chg','Changes to the draft statement','Statement','other','them'],
   ['amd','Put in their changes','Statement','me'],
   ['fsign','Send the final statement to sign','Email','me']], SCLIENT='Send the signed statement to the client';
+const NOSOL='Their solicitor'; // when there is a solicitor but no name yet
+const noLink=v=>v.nolink||['phone','person','written'].includes(v.how);
 const isTrack=k=>k==='sclient'||TRACK.some(t=>t[0]===k);
-const PREPJOB={link:'link',confirm:'conf',ipd:'ipdb'}; // the job behind a tick on the interview checklist
+const PREPJOB={link:'link',confirm:'conf',ipd:'ipdb',itp:'itp'}; // the job behind a tick on the interview checklist
 const IVSTEPS=[ // each interview brings its own tasks; [key, title, type, whose turn, starts after]
   ['ask','Interview time','Interview','other',''],
   ['q','Write the interview questions','Questions','me',''],
@@ -212,7 +215,7 @@ const ROLES=[['wrk','Worker/Claimant'],['rep','Employer rep'],['wit','Witness'],
 const TINT=['#ffc9d9','#ffd3b0','#ffe99a','#bfebc8','#b5e6ee','#bcd4ff','#dcc8ff'];
 const IVSTATE=['Not started','Initial interview done','Reclarifying','Complete'];
 const KINDSTAGE={Reading:0,'Phone call':1,Email:1,Documents:1,Questions:2,Interview:2,Statement:2,Travel:2,Report:3};
-const blank=()=>({v:1,sample:false,name:'',chaseDays:3,cases:[],items:[],ivs:[],time:[],timer:null,mail:{},backup:'',notified:{},skip:[],share:false,ready:[],moves:[],tpl:{dirs:{},jobs:{}},fill:{},out:3});
+const blank=()=>({v:1,sample:false,name:'',chaseDays:3,cases:[],items:[],ivs:[],time:[],timer:null,mail:{},backup:'',notified:{},skip:[],share:false,ready:[],moves:[],tpl:{dirs:{},jobs:{}},fill:{},log:[],mins:{},out:4});
 const newItem=(caseId,o)=>({id:uid(),caseId,title:'',kind:'Other',who:'me',stage:0,person:'',contact:'',after:'',since:'',chaseOn:'',due:'',chased:[],done:'',iv:'',k:'',allIv:false,...o});
 /* tasks for a whole case, then for one interview */
 function build(c){
@@ -234,12 +237,12 @@ function addTrack(v,c,items){
 /* adds the contact jobs an interview should have and takes off the ones it shouldn't; anything already ticked on the checklist isn't asked for again */
 function contactJobs(v,c,items){
   const f=k=>items.find(i=>i.iv===v.id&&i.k===k),ask=f('ask'),held=f('int'),drop=k=>{const i=f(k);if(i&&!i.done){items.splice(items.indexOf(i),1);items.forEach(x=>{if(x.after===i.id)x.after=i.after})}};
-  const off=!['wrk','rep'].includes(v.role)||v.follow||v.no,vic=!c.state||c.state==='VIC';if(off)CONTACT.forEach(s=>drop(s[0]));if(!vic){drop('ipdb');drop('ipd')}
+  careJobs(v,c,items);const off=!['wrk','rep'].includes(v.role)||v.follow||v.no,vic=!c.state||c.state==='VIC';if(off)CONTACT.forEach(s=>drop(s[0]));if(!vic){drop('ipdb');drop('ipd')}
   if(c.state!=='NSW'||v.role!=='wrk'||v.follow||v.no)drop('ntc');else if(ask&&!held?.done&&!v.state&&!v.notice&&!f('ntc'))items.splice(items.indexOf(ask)+1,0,newItem(c.id,{title:'Check the interview notice has been sent',kind:'Email',k:'ntc',iv:v.id,stage:2,after:ask.id}));
-  if(v.nolink||v.how==='phone')drop('link');if(off||!ask||held?.done||v.state||c.stages[1])return;
+  if(noLink(v))drop('link');if(off||!ask||held?.done||v.state||c.stages[1])return;
   let last=ask;for(const [k,title,kind,who] of CONTACT){
     if(f(k)){last=f(k);continue}
-    if(k==='link'&&(v.nolink||v.how==='phone'||v.prep.link||v.link)||k==='conf'&&v.prep.confirm||/^ipd/.test(k)&&(!vic||v.prep.ipd))continue;
+    if(k==='link'&&(noLink(v)||v.prep.link||v.link)||k==='conf'&&v.prep.confirm||/^ipd/.test(k)&&(!vic||v.prep.ipd))continue;
     const i=newItem(c.id,{title,kind,who,k,iv:v.id,stage:1,after:last.id,person:who==='other'?v.who:'',contact:who==='other'?ask.contact:''}),next=items.find(x=>x.iv===v.id&&x.after===last.id&&CONTACT.some(s=>s[0]===x.k));
     if(next)next.after=i.id;items.splice(items.indexOf(last)+1,0,i);last=i;
   }
@@ -247,8 +250,45 @@ function contactJobs(v,c,items){
 /* a tick on the checklist and its job are one and the same */
 function setPrep(v,k,on){v.prep[k]=on;const i=PREPJOB[k]&&S.items.find(i=>i.iv===v.id&&i.k===PREPJOB[k]);if(i&&!!i.done!==on)change(()=>{i.done=on?today():''});if(i)syncStage(v.caseId,1)}
 function buildIv(c,who,contact='',readId='',role='',askId=readId){ // the interview time can wait for that person's outreach job
-  const v={id:uid(),caseId:c.id,who,state:0,at:'',time:'',prep:{confirm:false,cal:false,files:false,link:false},link:'',how:'',follow:false,from:'',role,nost:false,nolink:false,extra:[]},ids={};IVSTEPS.forEach(s=>ids[s[0]]=uid());
+  const v={id:uid(),caseId:c.id,who,state:0,at:'',time:'',prep:{confirm:false,cal:false,files:false,link:false},link:'',how:'',follow:false,from:'',role,nost:false,nolink:false,extra:[],place:'',len:0,support:'',interp:'',minor:false},ids={};IVSTEPS.forEach(s=>ids[s[0]]=uid());
   const a=IVSTEPS.map(([k,title,kind,w,after])=>newItem(c.id,{id:ids[k],title,kind,who:w,k,iv:v.id,stage:k==='ask'&&!c.stages[1]?1:2,after:after?ids[after]:k==='ask'?askId:readId,person:w==='other'?who:'',contact:w==='other'?contact:''}));addTrack(v,c,a);contactJobs(v,c,a);return [v,a];
+}
+/* the jobs that depend on the answers about a case. Changing an answer adds or takes off what isn't finished, and never touches what is */
+function caseJobs(c,items,vs,o={}){
+  const now=today(),f=k=>items.find(i=>i.caseId===c.id&&i.k===k),fin=f('fin'),open=k=>{const i=f(k);return i&&!i.done?i.id:''};if(!f('read')||c.closed)return;
+  const put=(x,at)=>{const i=newItem(c.id,x),n=at?items.indexOf(at):-1;n<0?items.push(i):items.splice(n+1,0,i);if(i.who==='other'&&!i.after){i.since=now;i.chaseOn=addWork(now,o.chase||3)}return i};
+  const step=(k,at)=>{const [,title,kind,who,,stage,person]=STEPS.find(s=>s[0]===k);return put({title,kind,who,stage,k,allIv:k==='rep',after:at?.id||'',person:person==='Client'?c.client||'Client':''},at)};
+  if(fin&&!fin.done&&!c.stages[4]){ // the initial report is only for clients who want one
+    if(c.initial){const rep=f('rep')||step('rep',f('ev')),fb=f('fb')||step('fb',rep);dropJob(items,f('gap'));if(!f('gap'))fin.after=fb.id}
+    else{if(!f('rep')?.done){dropJob(items,f('rep'));dropJob(items,f('fb'))}
+      if(!f('fb')&&!f('gap')){const ev=f('ev');fin.after=put({title:'Follow up anything missing or unclear',kind:'Other',k:'gap',stage:4,after:ev?ev.id:'',allIv:!ev},ev).id}}
+  }
+  const w=vs.find(v=>v.caseId===c.id&&v.role==='wrk'&&!v.from),ask=w&&items.find(i=>i.iv===w.id&&i.k==='ask');
+  if(c.solicitor&&w&&!w.no&&w.state!==3&&!f('sol1')){
+    const began=['wem','owrk'].some(k=>f(k)?.done)||!!ask?.done;
+    if(!(began&&o.old)){
+      const due=f('wem')?.due,a=put({title:"Contact the worker/claimant's solicitor about an interview",kind:'Email',k:'sol1',stage:c.stages[1]?2:1,after:open('coi'),due:due>now?due:now},f('wem')),b=put({title:'Answer from the solicitor',kind:'Email',who:'other',k:'sol2',stage:a.stage,after:a.id,person:c.solicitor},a);
+      if(began)put({title:'Tell the client about the solicitor',kind:'Email',k:'solt',stage:a.stage,due:now},b);
+      dropJob(items,f('wem'));dropJob(items,f('owrk'));if(ask&&!ask.done)ask.after=b.id;
+    }
+  }else if(c.solicitor){for(const i of [f('sol2')])if(i&&!i.done)i.person=c.solicitor}
+  else if(f('sol1')){
+    if(ask&&!ask.done&&!f('owrk')){const m=f('wem')||step('wem',f('sol1'));m.after=open('coi');const p=step('owrk',m);ask.after=p.id;if(!m.done)m.due=f('sol1').due}
+    for(const k of ['solt','sol2','sol1'])dropJob(items,f(k));
+  }
+  const pay=['con','sole'].includes(c.work)&&fin&&!fin.done,stage=c.stages[1]?4:1;
+  if(!pay){dropJob(items,f('paw'));dropJob(items,f('pae'))}
+  else{if(!f('paw'))put({title:'Pay and invoice records from the worker/claimant',kind:'Documents',who:'other',k:'paw',stage,after:open('sol2')||open('owrk'),person:c.solicitor||c.worker},f('sol2')||f('owrk'));
+    if(!f('pae'))put({title:"The employer's records of what they were paid",kind:'Documents',who:'other',k:'pae',stage,after:open('orep'),person:c.employerContact||c.employer||'Employer'},f('emp')||f('orep'))}
+}
+/* what someone needs for their interview: extra care, a support person, an interpreter, or an adult with them */
+function careJobs(v,c,items){
+  const f=k=>items.find(i=>i.iv===v.id&&i.k===k);if(f('int')?.done||v.no)return;
+  const mind=c.state==='VIC'&&c.claim==='mind'&&v.role==='wrk';
+  const tick=(k,t,on)=>{const e=v.extra.find(e=>e.k===k);if(on){if(e)e.t=t;else v.extra.push({t,done:false,k})}else if(e&&!e.done)v.extra.splice(v.extra.indexOf(e),1)};
+  tick('sex','Same-sex interviewer offered',mind&&!v.follow);tick('sup',v.support?'Support person will be there: '+v.support:'Support person offered',mind||!!v.support);tick('rights','Ready to say their rights at the start',mind);tick('adult','A parent, guardian or adult they chose will be there',v.minor);
+  const need=(k,on,title,kind,after)=>{const i=f(k);if(!on)dropJob(items,i);else if(!i){const n=newItem(c.id,{title,kind,k,iv:v.id,stage:2,after:after||''}),at=items.indexOf(f('int'));at<0?items.push(n):items.splice(at,0,n)}};
+  need('min',v.minor,"Ask the client first, because they're under 18",'Email');need('itp',!!v.interp,'Book an interpreter'+(v.interp?': '+v.interp:''),'Phone call');need('itpc',!!v.interp,'Tell the client about the interpreter','Email');if(v.interp&&!f('itp').done)f('itp').title='Book an interpreter: '+v.interp;
 }
 /* first contact is due 48 hours after the case arrives, so what comes before it is too */
 const HRS48=['read','coi','eem','wem'];
@@ -256,14 +296,14 @@ const HRS48=['read','coi','eem','wem'];
 function buildCase(c){
   const a=build(c);for(const i of a)if(HRS48.includes(i.k))i.due=plus(c.got||today(),2);
   const id=k=>a.find(i=>i.k===k).id,two=[buildIv(c,c.worker,'',id('read'),'wrk',id('owrk')),buildIv(c,c.employerContact||REP,'',id('read'),'rep',id('orep'))];
-  return [two.map(x=>x[0]),[...a,...two.flatMap(x=>x[1])]];
+  const vs=two.map(x=>x[0]),all=[...a,...two.flatMap(x=>x[1])];caseJobs(c,all,vs);return [vs,all];
 }
 function samples(){
   const s=blank(),t=today();s.sample=true;
   /* people: [name, how many of the 5 interview tasks are done, reclarifying?, changes to its tasks] */
   const mk=(n,worker,employer,employerContact,state,type,got,due,notes,done,people,tw={})=>{
     const c={id:uid(),ref:'SAMPLE-'+n,worker,employer,employerContact,state,type,got:plus(t,-got),due:plus(t,due),notes,closed:'',sample:true,senders:[],stages:STAGES.map(()=>false)};s.cases.push(c);
-    const its=build(c);its.forEach(i=>{if(done.includes(i.k))i.done=plus(t,-1);Object.assign(i,tw[i.k]||{})});
+    const its=build(c);caseJobs(c,its,[]);its.forEach(i=>{if(done.includes(i.k))i.done=plus(t,-1);Object.assign(i,tw[i.k]||{})});
     for(const [who,k,again,x={},at=null,time='',ready=[]] of people){const [v,a]=buildIv(c,who,'',its[0].id,who===worker?'wrk':who===employerContact?'rep':'wit',its.find(i=>i.k===(who===worker?'owrk':who===employerContact?'orep':'owit')).id);s.ivs.push(v);if(k)CONTACT.forEach(([z])=>{const n=a.findIndex(i=>i.k===z);if(n>=0)a.splice(n,1)});a.forEach(i=>{i.stage=i.k==='ask'||CONTACT.some(z=>z[0]===i.k)?1:2;if(ivIx(i.k)<k)i.done=plus(t,-1);Object.assign(i,x[i.k]||{})});
       v.state=again?2:k===5?3:k>2?1:0;if(at!==null){v.at=plus(t,at);v.time=time;ready.forEach(z=>v.prep[z]=true);v.how=ready.length?'video':'phone';if(ready.length>2)v.link='https://meet.google.com/abc-defg-hij';a.find(i=>i.k==='int').due=v.at}if(again)a.push(newItem(c.id,{title:'Reclarify a few points',kind:'Phone call',k:'again',iv:v.id,stage:2,due:t}));its.push(...a)}
     s.items.push(...its);
@@ -273,7 +313,7 @@ function samples(){
   mk(102,'Dermot Aling','Coastline Freight','Joel Haskett','NSW','Back injury',9,11,'',['read','coi','set','wem','owrk','tpl','eem','orep'],[['Dermot Aling',3,0,{st:{due:t}}],['Joel Haskett',0,0,{ask:{since:plus(t,-2),chaseOn:plus(t,1)}}]],{emp:{since:plus(t,-5),chaseOn:t,contact:'(02) 5550 0142'}});
   mk(103,'Mei Castellan','Brightside Catering','Orla Finch','QLD','Stress claim',5,18,'Support person will be at the interview.',['read','coi','set','wem','owrk','tpl','eem','orep','wdet','wback','emp','owit'],[['Mei Castellan',2,0,{},0,'14:30',['confirm','cal','files']],['Orla Finch',1,0,{},1,'10:00',['cal']],['Bram Tully',1,0,{},6,'09:15']]);
   mk(104,'Ruben Okafor-Lyle','Halden Roofing','Sam Teague','VIC','Fall from height',2,25,'',[],[['Ruben Okafor-Lyle',0],['Sam Teague',0]],{read:{due:plus(t,1)}});
-  mk(105,'Wendy Parrish','Millbrook Primary','Lena Cho','QLD','Wrist injury',24,-1,'',['read','coi','set','wem','owrk','tpl','eem','orep','wdet','wback','emp','owit','ev','rep','fb'],[['Wendy Parrish',5],['Lena Cho',5]],{fin:{due:plus(t,-1)}});
+  mk(105,'Wendy Parrish','Millbrook Primary','Lena Cho','QLD','Wrist injury',24,-1,'',['read','coi','set','wem','owrk','tpl','eem','orep','wdet','wback','emp','owit','ev','gap'],[['Wendy Parrish',5],['Lena Cho',5]],{fin:{due:plus(t,-1)}});
   const at=n=>s.cases[n].id;
   s.time=[{id:uid(),caseId:at(1),date:plus(t,-1),kind:'Interview',mins:102,note:''},{id:uid(),caseId:at(1),date:plus(t,-1),kind:'Email',mins:6,note:'Interview follow-up'},{id:uid(),caseId:at(4),date:plus(t,-2),kind:'Report',mins:78,note:'First half'}];
   return s;
@@ -283,11 +323,11 @@ function clean(d){ // accepts a backup or stored copy, throws if it isn't one
   const str=v=>v==null?'':String(v),dt=v=>okDate(v)?v:'',o={...blank(),sample:!!d.sample,name:str(d.name),chaseDays:Math.min(30,Math.max(1,Math.round(+d.chaseDays)||3)),backup:dt(d.backup),notified:d.notified&&typeof d.notified==='object'?d.notified:{},skip:Array.isArray(d.skip)?d.skip.filter(p=>typeof p==='string'&&p):[],share:!!d.share};const strs=x=>Object.fromEntries(Object.entries(x&&typeof x==='object'?x:{}).filter(([k,v])=>typeof v==='string'&&v));
   o.ready=(Array.isArray(d.ready)?d.ready:[]).filter(r=>r&&o.cases.some(c=>c.id===r.caseId)&&['write','file','hide','transcribe'].includes(r.kind)).map(r=>({id:str(r.id)||uid(),caseId:r.caseId,kind:r.kind,name:str(r.name),who:str(r.who),sub:str(r.sub),extra:(Array.isArray(r.extra)?r.extra:[]).filter(Array.isArray).map(e=>[str(e[0]),str(e[1])])}));
   o.moves=(Array.isArray(d.moves)?d.moves:[]).filter(m=>m&&typeof m.from==='string'&&typeof m.to==='string').map(m=>({from:m.from,to:m.to,on:dt(m.on)||today()})).slice(0,20);o.tpl={dirs:strs(d.tpl?.dirs),jobs:strs(d.tpl?.jobs)};o.fill=strs(d.fill);o.vibe=str(d.vibe);o.vquiet=str(d.vquiet);
-  o.cases=d.cases.map(c=>({id:str(c.id)||uid(),ref:str(c.ref),worker:str(c.worker),client:str(c.client),folder:str(c.folder),steps:SETS[c.steps]?c.steps:'std',solicitor:str(c.solicitor),employer:str(c.employer),employerContact:str(c.employerContact),state:str(c.state),type:str(c.type),got:dt(c.got),due:dt(c.due),notes:str(c.notes),closed:dt(c.closed),sample:!!c.sample,red:(Array.isArray(c.red)?c.red:[]).filter(r=>r&&r.name).map(r=>({src:str(r.src),at:str(r.at),name:str(r.name),on:dt(r.on)||today()})),names:c.names&&c.names.app==='redactor'&&Array.isArray(c.names.rows)?c.names:null,docs:Array.isArray(c.docs)?c.docs.filter(x=>x&&x.t).map(x=>({t:str(x.t),done:!!x.done})):[],senders:Array.isArray(c.senders)?c.senders.filter(a=>typeof a==='string'):[],stages:STAGES.map((_,n)=>!!(Array.isArray(c.stages)&&c.stages[n]))}));
+  o.cases=d.cases.map(c=>({id:str(c.id)||uid(),ref:str(c.ref),worker:str(c.worker),client:str(c.client),folder:str(c.folder),steps:SETS[c.steps]?c.steps:'std',solicitor:str(c.solicitor),employer:str(c.employer),employerContact:str(c.employerContact),state:str(c.state),type:str(c.type),claim:['phys','mind'].includes(c.claim)?c.claim:'',cross:['yes','no'].includes(c.cross)?c.cross:'',work:['emp','con','sole'].includes(c.work)?c.work:'',initial:!!c.initial,got:dt(c.got),due:dt(c.due),notes:str(c.notes),closed:dt(c.closed),sample:!!c.sample,red:(Array.isArray(c.red)?c.red:[]).filter(r=>r&&r.name).map(r=>({src:str(r.src),at:str(r.at),name:str(r.name),on:dt(r.on)||today()})),names:c.names&&c.names.app==='redactor'&&Array.isArray(c.names.rows)?c.names:null,docs:Array.isArray(c.docs)?c.docs.filter(x=>x&&x.t).map(x=>({t:str(x.t),done:!!x.done})):[],senders:Array.isArray(c.senders)?c.senders.filter(a=>typeof a==='string'):[],stages:STAGES.map((_,n)=>!!(Array.isArray(c.stages)&&c.stages[n]))}));
   const ok=new Set(o.cases.map(c=>c.id));
   if(d.mail&&typeof d.mail==='object')for(const [k,v] of Object.entries(d.mail))if(v&&typeof v==='object')o.mail[str(k)]={...(v.c===''||ok.has(v.c)?{c:v.c}:{}),done:dt(v.done),on:dt(v.on)||today()};
   const it=i=>({id:str(i.id)||uid(),caseId:str(i.caseId),title:str(i.title),kind:str(i.kind),stage:Number.isInteger(i.stage)&&STAGES[i.stage]?i.stage:/^Send the report/.test(i.title)?6:KINDSTAGE[i.kind]??4,who:i.who==='other'?'other':'me',person:str(i.person),contact:str(i.contact),after:str(i.after),since:dt(i.since),chaseOn:dt(i.chaseOn),due:dt(i.due),chased:Array.isArray(i.chased)?i.chased.filter(okDate):[],done:dt(i.done),iv:str(i.iv),k:str(i.k),allIv:!!i.allIv});o.items=d.items.filter(i=>ok.has(str(i.caseId))).map(it);
-  o.ivs=(Array.isArray(d.ivs)?d.ivs:[]).filter(v=>ok.has(str(v.caseId))).map(v=>({id:str(v.id)||uid(),caseId:str(v.caseId),who:str(v.who),state:[0,1,2,3].includes(v.state)?v.state:0,at:dt(v.at),time:/^([01]\d|2[0-3]):[0-5]\d$/.test(v.time)?v.time:'',prep:Object.fromEntries(['confirm','cal','files','link','ipd'].map(k=>[k,!!(v.prep&&v.prep[k])])),link:okLink(v.link)?v.link:'',how:['phone','video'].includes(v.how)?v.how:'',follow:!!v.follow,from:str(v.from),no:!!v.no,role:['wrk','rep','wit'].includes(v.role)?v.role:'',nost:!!v.nost,nolink:!!v.nolink,why:str(v.why),unsigned:str(v.unsigned),notice:dt(v.notice),short:dt(v.short),ipdgo:dt(v.ipdgo),hold:v.hold&&typeof v.hold==='object'?{why:str(v.hold.why),on:dt(v.hold.on)||today(),check:dt(v.hold.check)}:null,off:(Array.isArray(v.off)?v.off:[]).filter(i=>i&&str(i.caseId)===str(v.caseId)).map(it),extra:Array.isArray(v.extra)?v.extra.filter(e=>e&&e.t).map(e=>({t:str(e.t),done:!!e.done})):[]}));
+  o.ivs=(Array.isArray(d.ivs)?d.ivs:[]).filter(v=>ok.has(str(v.caseId))).map(v=>({id:str(v.id)||uid(),caseId:str(v.caseId),who:str(v.who),state:[0,1,2,3].includes(v.state)?v.state:0,at:dt(v.at),time:/^([01]\d|2[0-3]):[0-5]\d$/.test(v.time)?v.time:'',prep:Object.fromEntries(['confirm','cal','files','link','ipd','itp'].map(k=>[k,!!(v.prep&&v.prep[k])])),link:okLink(v.link)?v.link:'',how:['phone','video','person','written'].includes(v.how)?v.how:'',place:str(v.place),len:Math.min(600,Math.max(0,Math.round(+v.len)||0)),support:str(v.support),interp:str(v.interp),minor:!!v.minor,lost:!!v.lost,follow:!!v.follow,from:str(v.from),no:!!v.no,role:['wrk','rep','wit'].includes(v.role)?v.role:'',nost:!!v.nost,nolink:!!v.nolink,why:str(v.why),unsigned:str(v.unsigned),notice:dt(v.notice),short:dt(v.short),ipdgo:dt(v.ipdgo),hold:v.hold&&typeof v.hold==='object'?{why:str(v.hold.why),on:dt(v.hold.on)||today(),check:dt(v.hold.check)}:null,off:(Array.isArray(v.off)?v.off:[]).filter(i=>i&&str(i.caseId)===str(v.caseId)).map(it),extra:Array.isArray(v.extra)?v.extra.filter(e=>e&&e.t).map(e=>({t:str(e.t),done:!!e.done,...(e.k?{k:str(e.k)}:{})})):[]}));
   if(!Array.isArray(d.ivs))for(const c of o.cases){ // files from before interviews were counted
     const a=o.items.filter(i=>i.caseId===c.id),f=t=>a.find(i=>i.title===t),held=f('Hold the interview');if(!held)continue;
     const v={id:uid(),caseId:c.id,who:c.worker,state:f('Signed statement')?.done?3:held.done?1:0,at:'',time:'',prep:{confirm:false,cal:false,files:false},extra:[]};o.ivs.push(v);
@@ -295,6 +335,7 @@ function clean(d){ // accepts a backup or stored copy, throws if it isn't one
   }
   d.cases.forEach((c,x)=>{if(!Array.isArray(c.stages))for(let n=0;n<STAGES.length;n++){const a=o.items.filter(i=>i.caseId===o.cases[x].id&&i.stage===n);o.cases[x].stages[n]=a.length>0&&a.every(i=>i.done)}}); // files from version 1
   o.time=d.time.filter(x=>ok.has(str(x.caseId))).map(x=>({id:str(x.id)||uid(),caseId:str(x.caseId),date:dt(x.date)||today(),kind:str(x.kind),mins:Math.max(0,Math.round(+x.mins)||0),note:str(x.note),from:hm(x.from),to:hm(x.to)}));
+  o.log=(Array.isArray(d.log)?d.log:[]).filter(x=>x&&ok.has(str(x.caseId))&&GOT[x.got]).map(x=>({id:str(x.id)||uid(),caseId:str(x.caseId),iv:str(x.iv),got:x.got,date:dt(x.date)||today(),time:hm(x.time),note:str(x.note),time2:str(x.time2)}));o.mins=Object.fromEntries(Object.keys(GOT).filter(k=>d.mins?.[k]>0).map(k=>[k,Math.min(1440,Math.round(+d.mins[k])||1)]));
   const T=d.timer;o.timer=T&&ok.has(T.caseId)&&[T.began,T.start,T.held].every(Number.isFinite)?{caseId:T.caseId,kind:str(T.kind),note:str(T.note),began:T.began,start:T.start,held:T.held,paused:!!T.paused}:null;
   const LATE=['tpl','eem','wdet','wback']; // new in 2.0
   if(!(d.out>=2))for(const c of o.cases){ // cases from before 1.9 get the jobs they are missing and the employer rep's interview once, and 1.9 ones get what 2.0 added; a finished stage is left alone
@@ -320,6 +361,7 @@ function clean(d){ // accepts a backup or stored copy, throws if it isn't one
     for(const v of vs)contactJobs(v,c,o.items);
   }
   if(!(d.out>=3))for(const v of o.ivs){const c=o.cases.find(c=>c.id===v.caseId);if(c.closed||c.stages[2]||v.nost)continue;addTrack(v,c,o.items);if(v.state===0)contactJobs(v,c,o.items)} // new in 2.6
+  if(!(d.out>=4))for(const c of o.cases)if(!c.closed){c.initial=o.items.some(i=>i.caseId===c.id&&i.k==='rep'&&i.done);caseJobs(c,o.items,o.ivs,{old:true,chase:o.chaseDays})} // new in 2.7: no initial report unless the client wants one
   return o;
 }
 let S,bad=false,view=new URLSearchParams(location.search).get('v')==='next'?'next':'cases',q='',undoTo=null,toastT,showClosed=false;
@@ -343,7 +385,7 @@ if(APP){
   addEventListener('beforeunload',e=>{if(pending!==null)e.preventDefault()});
   addEventListener('focus',()=>{if(pending!==null||sending||bad||D.open)return;const was=rev;try{const t=fetchState();if(rev!==was){S=t?clean(JSON.parse(t)):blank();undoTo=null;draw()}if(goNext){goNext=false;view='next';draw();scrollTo(0,0)}}catch(e){}});
 }
-try{const raw=APP?fetchState():localStorage.getItem(KEY);const d=raw&&JSON.parse(raw);S=d?clean(d):APP?blank():samples();if(d&&d.out!==2)setTimeout(save)}catch(e){bad=true;S=blank()}
+try{const raw=APP?fetchState():localStorage.getItem(KEY);const d=raw&&JSON.parse(raw);S=d?clean(d):APP?blank():samples();if(d&&d.out!==4)setTimeout(save)}catch(e){bad=true;S=blank()}
 function save(){
   if(bad)return toast('Not saved. Open Settings and restore a backup first.');
   if(APP){pending=JSON.stringify(S);shareJobs();return void push()}
@@ -356,16 +398,18 @@ const ivs=id=>S.ivs.filter(v=>v.caseId===id), theIv=id=>S.ivs.find(v=>v.id===id)
 const rootIv=v=>{for(let n=0;v?.from&&theIv(v.from)&&n<50;n++)v=theIv(v.from);return v};
 const sameOne=v=>ivs(v.caseId).filter(x=>rootIv(x)===rootIv(v)); // someone's interview and its follow-ups
 /* a person on hold: their open jobs wait, apart from what the client or the law still needs */
-const heldBy=i=>{const r={wem:'wrk',owrk:'wrk',eem:'rep',orep:'rep'}[i.k],v=i.iv?rootIv(theIv(i.iv)):r&&ivs(i.caseId).find(x=>x.role===r&&!x.from);return v?.hold?v:null};
+const heldBy=i=>{const r={wem:'wrk',owrk:'wrk',sol1:'wrk',sol2:'wrk',eem:'rep',orep:'rep'}[i.k],v=i.iv?rootIv(theIv(i.iv)):r&&ivs(i.caseId).find(x=>x.role===r&&!x.from);return v?.hold?v:null};
 const paused=i=>!i.done&&!['htell','hchk','copy','sclient'].includes(i.k)&&!!heldBy(i);
 const locked=i=>{const a=i.after&&item(i.after);return paused(i)|| !!a&&!a.done||i.allIv&&ivs(i.caseId).some(v=>v.state!==3)};
 const after=i=>{const a=item(i.after);return paused(i)?'They are ready to go ahead': a&&!a.done?ttl(a):'All interviews complete'};
 const nm=v=>v.who+(v.follow?' (follow-up)':'');
+/* without an initial report, that stage is only a check of the evidence */
+const stName=(c,n)=>n===3&&!c.initial?'Evidence check':STAGES[n];
 /* the injured person is the claimant in New South Wales and the worker elsewhere; with no state set, both are shown */
 const say=(t,c)=>c?.state?t.replace(/(w)orker\/claimant/gi,(m,w)=>c.state==='NSW'?(w==='W'?'Claimant':'claimant'):w+'orker'):t;
 const ttl=i=>{const v=i.iv&&theIv(i.iv),t=say(i.title,theCase(i.caseId));return v&&v.who!==i.person?`${t}: ${v.who}`:t};
 /* makes a change, then starts the clock on anything it has just freed up. Returns what became ready. */
-function change(fn){const held=S.items.filter(i=>!i.done&&locked(i));fn();const free=held.filter(i=>S.items.includes(i)&&!i.done&&!locked(i));free.forEach(startWait);free.forEach(i=>{const a=item(i.after);if(i.k==='st'&&a?.k==='int'&&!i.due)i.due=soonAfter(theIv(a.iv))});return free}
+function change(fn){const held=S.items.filter(i=>!i.done&&locked(i));fn();const free=held.filter(i=>S.items.includes(i)&&!i.done&&!locked(i));free.forEach(startWait);free.forEach(i=>{const a=item(i.after);if(i.k==='st'&&!i.due&&(a?.k==='int'||a?.k==='fua'))i.due=a.k==='fua'?in2(today()):soonAfter(theIv(a.iv))});return free}
 /* something turns up while writing the statement: it goes back to waiting while a follow-up is held */
 /* on the way to a signature: another round of changes, or no signature at all */
 const sgBtn=(i,stay)=>{if(i.done||!i.iv||!theIv(i.iv)||locked(i))return '';const b=(a,t)=>`<button class="quiet" data-act="${a}" ${stay?'data-stay="1"':''} data-id="${esc(i.iv)}" aria-label="${t}: ${esc(theIv(i.iv).who)}">${t}</button>`;return ['fsign','sign'].includes(i.k)&&S.items.some(x=>x.iv===i.iv&&x.k==='dper')?b('redraft','More changes')+(i.k==='sign'?b('nosign','Won\'t sign'):''):i.k==='sign'?b('nosign','Won\'t sign'):''};
@@ -450,7 +494,7 @@ function vMail(){
 const ahead=i=>i.k==='int'&&theIv(i.iv)?.at>today(); // booked for a later day
 const alerts=c=>{const {m,w}=balls(c);return [...w.filter(i=>i.chaseOn&&i.chaseOn<=today()),...m.filter(i=>!(ahead(i)))]};
 const counts=c=>IVSTATE.map((t,n)=>[n,ivs(c.id).filter(v=>v.state===n).length,t]).filter(x=>x[1]);
-function strip(c){const cur=nowStage(c),k=counts(c);return `<div class="strip">${c.stages.map((d,n)=>{const nums=n===2&&k.length;return `<span class="chip ${d?'on':n===cur?'cur':''} ${nums?'nums':''}" style="--c:${TINT[n]}">${d?'<span aria-label="Complete">✓</span>':''}${STAGES[n]}${nums?`<span class="cnt">${k.map(([z,m,t])=>`<span class="n n${z}" role="img" aria-label="${m} ${t.toLowerCase()}" title="${m} ${t.toLowerCase()}">${m}</span>`).join('')}</span>`:''}</span>`}).join('')}</div>`}
+function strip(c){const cur=nowStage(c),k=counts(c);return `<div class="strip">${c.stages.map((d,n)=>{const nums=n===2&&k.length;return `<span class="chip ${d?'on':n===cur?'cur':''} ${nums?'nums':''}" style="--c:${TINT[n]}">${d?'<span aria-label="Complete">✓</span>':''}${stName(c,n)}${nums?`<span class="cnt">${k.map(([z,m,t])=>`<span class="n n${z}" role="img" aria-label="${m} ${t.toLowerCase()}" title="${m} ${t.toLowerCase()}">${m}</span>`).join('')}</span>`:''}</span>`}).join('')}</div>`}
 const key=()=>`<div class="key"><b>Interviews</b>${IVSTATE.map((t,n)=>`<span><i class="n n${n}"></i>${t}</span>`).join('')}</div>`;
 /* bring the current stage into view in each box */
 function scrollStrips(){for(const el of document.querySelectorAll('#main .strip')){const c=el.querySelector('.cur')||el.lastElementChild;el.scrollLeft=c.offsetLeft-el.offsetLeft-60}}
@@ -516,7 +560,7 @@ function nextRow(x){
     interview:()=>[`Interview ${esc(nm(v))}`,`Was booked for ${when(v.at)}. Did it go ahead?`,`${tBtn(i)}<button data-act="done" data-id="${id}">It's done</button><button data-act="book" data-id="${esc(v.id)}">Change time</button>`],
     prep:()=>[`Get ready to interview ${esc(nm(v))}`,`${cap(when(v.at))}${v.time?' at '+clock(v.time):''}. Still to do: ${esc(todoPrep(v).filter(p=>p.k!=='q').map(p=>p.short).join(', '))}`,`<button data-act="prep" data-id="${esc(v.id)}">Open checklist</button>`],
     reply:()=>[esc(i.title),`${esc(mail.name)} emailed ${when(mail.date)}`,`<button data-act="mopen" data-id="${esc(mail.id)}">Open in Gmail</button><button data-act="done" data-id="${id}">Got it</button><button data-act="mdone" data-id="${esc(mail.id)}">Not what I need</button>`],
-    task:()=>[esc(ttl(i)),x.own?(late?`Was due ${when(x.own)}`:`Do by ${when(x.own)}`):c.due?`Case ${c.due<t?'was due':'is due'} ${when(c.due)}`:'No date set',i.k==='ask'&&i.iv?`${tBtn(i)}<button data-act="book" data-id="${esc(i.iv)}">Pick a time</button>`:`${i.k==='hchk'?'':wBtn(i)+tBtn(i)+fuBtn(i)+sgBtn(i)+nsBtn(i)}<button data-act="done" data-id="${id}" aria-label="Mark done: ${esc(ttl(i))}, ${esc(c.worker)}">${i.k==='hchk'?'Open':'Done'}</button>`],
+    task:()=>[esc(ttl(i)),x.own?(late?`Was due ${when(x.own)}`:`Do by ${when(x.own)}`):c.due?`Case ${c.due<t?'was due':'is due'} ${when(c.due)}`:'No date set',i.k==='ask'&&i.iv?`${tBtn(i)}<button data-act="book" data-id="${esc(i.iv)}">Pick a time</button>`:`${i.k==='hchk'?'':wBtn(i)+lgBtn(i)+tBtn(i)+fuBtn(i)+sgBtn(i)+nsBtn(i)}<button data-act="done" data-id="${id}" aria-label="Mark done: ${esc(ttl(i))}, ${esc(c.worker)}">${i.k==='hchk'?'Open':'Done'}</button>`],
     chase:()=>[`Chase ${esc(i.person||'them')} for ${esc(lower(i.title))}`,x.now?`${i.since?`Asked ${when(i.since)}`:'No ask date'}${i.chased.length?`, chased ${plural(i.chased.length,'time','times')}`:''}`:`Chase ${when(i.chaseOn)}`,`${tBtn(i)}${sgBtn(i)}<button data-act="chase" data-id="${id}">Chase</button><button data-act="done" data-id="${id}">Got it</button>`],
     warn:()=>[`Check the notice for ${esc(nm(v))}`,esc(early(v).say),`<button data-act="prep" data-id="${esc(v.id)}">Open</button>`],
     email:()=>[esc(mail.subject||'(no subject)'),`From ${esc(mail.name)}, ${when(mail.date)}`,`<button data-act="mopen" data-id="${esc(mail.id)}">Open in Gmail</button><button data-act="mdone" data-id="${esc(mail.id)}">Done</button>`],
@@ -536,14 +580,15 @@ function inCal(v){
   const m=mineE.find(e=>has(e,v.who)&&e.date>=today()&&!others.some(x=>at(e,x)))||mineE.find(e=>e.date===v.at&&!others.some(x=>at(e,x)||has(e,x.who)));
   return m?{is:'moved',at:nice(m.date)+(m.time?' at '+clock(m.time):', all day')}:{is:'none'};
 }
-const howIs=v=>v.how==='phone'?'Phone interview':v.how==='video'?'Video interview':'Interview';
+const HOW={phone:'Phone',video:'Video',person:'In-person'},howIs=v=>HOW[v.how]?HOW[v.how]+' interview':v.how==='written'?'Written questions':'Interview';
+const HOWS=[['','Not decided'],['phone','Phone'],['video','Video chat'],['person','In person'],['written','Written questions']];
 const numberOf=v=>S.items.find(i=>i.iv===v.id&&i.contact)?.contact||'';
 const linkOf=v=>v.link||inCal(v).meet||'';
 function prepList(v){
   const q=S.items.find(i=>i.iv===v.id&&i.k==='q');
-  return [{k:'cal',t:'Added to Google Calendar',short:'calendar',done:v.prep.cal||inCal(v).is==='ok'},...(v.nolink?[]:[{k:'link',t:'Meeting link ready',short:'meeting link',done:v.prep.link||!!linkOf(v)}]),{k:'confirm',t:'Confirmation sent to them',short:'confirmation',done:v.prep.confirm},
+  return [{k:'cal',t:'Added to Google Calendar',short:'calendar',done:v.prep.cal||inCal(v).is==='ok'},...(v.nolink||['person','written'].includes(v.how)?[]:[{k:'link',t:'Meeting link ready',short:'meeting link',done:v.prep.link||!!linkOf(v)}]),{k:'confirm',t:'Confirmation sent to them',short:'confirmation',done:v.prep.confirm},
     ...(q?[{k:'q',t:'Questions prepared',short:'questions',done:!!q.done}]:[]),{k:'files',t:'Case files ready',short:'files',done:v.prep.files},...(theCase(v.caseId).state==='VIC'&&!v.follow?[{k:'ipd',t:'Signed IPD back',short:'signed IPD',done:!!v.prep.ipd}]:[]),
-    ...v.extra.map((e,n)=>({k:'x'+n,t:e.t,short:lower(e.t),done:e.done}))];
+    ...(S.items.some(i=>i.iv===v.id&&i.k==='itp')?[{k:'itp',t:'Interpreter booked',short:'interpreter',done:!!v.prep.itp}]:[]),...v.extra.map((e,n)=>({k:'x'+n,t:e.t,short:lower(e.t),done:e.done}))];
 }
 const todoPrep=v=>prepList(v).filter(p=>!p.done);
 /* the interview time where the case is, when that differs from this computer's */
@@ -591,33 +636,58 @@ function early(v){
   const e=addNsw(v.notice,5);return v.at<e?{short:'too soon after the notice',say:`The notice went on ${nice(v.notice)}, so the earliest date is ${nice(e)}. Sooner is only for exceptional and unavoidable reasons, and everyone has to agree.`}:null;
 }
 function warnBox(v){
-  const e=early(v),id=esc(v.id);
-  return (ipdStop(v)&&!wasHeld(v)?`<div class="say bad"><b>The signed IPD isn't back.</b> Don't start the interview without it.<div class="acts"><button data-act="ipdback" data-id="${id}">It's back</button><button data-act="ipdgo" data-id="${id}">Go ahead without it</button></div></div>`:v.ipdgo&&!v.prep.ipd?`<p class="s">Going ahead without the signed IPD, decided ${nice(v.ipdgo)}.</p>`:'')+
+  const e=early(v),id=esc(v.id),c=theCase(v.caseId),s2=S.items.find(i=>i.caseId===c.id&&i.k==='sol2'),wrk=v.role==='wrk'&&!wasHeld(v);
+  const max=c.state==='NSW'&&v.len>120?'Interviews in NSW are expected to take 2 hours at most.':c.state==='VIC'&&c.claim==='mind'&&v.len>240?'The limit is 4 hours for a mental health claim in Victoria.':'';
+  return (wrk&&s2&&!s2.done?`<div class="say bad"><b>They have a solicitor.</b> Get the solicitor's answer before this goes ahead.</div>`:'')+(wrk&&max?`<div class="say bad"><b>This is booked for ${hrs(v.len)}.</b> ${max}</div>`:'')+(ipdStop(v)&&!wasHeld(v)?`<div class="say bad"><b>The signed IPD isn't back.</b> Don't start the interview without it.<div class="acts"><button data-act="ipdback" data-id="${id}">It's back</button><button data-act="ipdgo" data-id="${id}">Go ahead without it</button></div></div>`:v.ipdgo&&!v.prep.ipd?`<p class="s">Going ahead without the signed IPD, decided ${nice(v.ipdgo)}.</p>`:'')+
     (e?`<div class="say bad"><b>${e.none?'Has the notice gone?':'This is inside the 5 working days.'}</b> ${esc(e.say)}<div class="acts"><button data-act="notice" data-id="${id}">${e.none?'It\'s been sent':'Fix the notice date'}</button><button data-act="short" data-id="${id}">Everyone agreed to less</button></div></div>`:'');
 }
 function pIpd(id,next){show(`<h2>The signed IPD isn't back</h2><p>${esc(theIv(id).who)} is on a Victorian claim, so the signed IPD should be back before the interview starts.</p><div class="end"><button class="main" data-act="ipdback" data-next="${next}" data-id="${esc(id)}">It's back</button><button data-act="ipdgo" data-next="${next}" data-id="${esc(id)}">Go ahead without it</button><button data-act="prep" data-id="${esc(id)}">Go back</button></div>`)}
 function ipdOn(id,next,go){const v=theIv(id);snap();if(go)v.ipdgo=today();else setPrep(v,'ipd',true);save();draw();if(next==='join'){pPrep(id);return goLink(linkOf(v))}if(next==='done'){const i=S.items.find(i=>i.iv===id&&i.k==='int');finish(i.id)}pPrep(id)}
 function pNotice(id,stay){const v=theIv(id);show(`<h2>When was the interview notice sent?</h2><p>For ${esc(v.who)}. The insurer sends it, in writing, at least 5 working days before the interview.</p><form data-form="notice" data-id="${esc(id)}" ${stay?`data-stay="${esc(stay)}"`:''}><div class="f">${field('on','Date it was sent',v.notice||today(),`type="date" max="${today()}" required`)}</div><div class="end"><button class="main">Save</button><button type="button" data-act="prep" data-id="${esc(id)}">Go back</button></div></form>`)}
 function setNotice(v,on){v.notice=on;v.short='';const i=S.items.find(i=>i.iv===v.id&&i.k==='ntc');change(()=>{if(i)i.done=today()});syncStage(v.caseId,2)}
+/* ---------- contact log: every try to reach someone, with one click ---------- */
+const logOf=v=>S.log.filter(l=>l.iv===rootIv(v).id).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+const roleOf=v=>{const c=theCase(v.caseId);return v.role==='wrk'?c.solicitor?`the ${lower(say('worker/claimant',c))}'s solicitor`:'the '+lower(say('worker/claimant',c)):v.role==='rep'?'the employer rep':v.role==='wit'?'a witness':'someone else on the case'};
+const triesOf=l=>[['none','left','spoke'],['text'],['email','reply']].map((k,n)=>[l.filter(x=>k.includes(x.got)).length,['call','text','email'][n]]).filter(x=>x[0]).map(([n,t])=>plural(n,t,t+'s')).join(', ');
+const heard=l=>l.some(x=>['spoke','reply'].includes(x.got));
+function logLine(v){const l=logOf(v),z=l[l.length-1];if(!z||v.from)return '';return `<p class="s nost">${triesOf(l)}. Last ${esc(nice(z.date))}${z.time?', '+clock(z.time):''}: ${lower(GOT[z.got][1])}. <button class="quiet" data-act="logs" data-id="${esc(v.id)}">See all</button></p>`}
+const lgBtn=i=>{const r={owrk:'wrk',sol1:'wrk',sol2:'wrk',orep:'rep'}[i.k],v=i.done||locked(i)?null:i.iv&&['ask','hchk'].includes(i.k)?rootIv(theIv(i.iv)):r&&ivs(i.caseId).find(x=>x.role===r&&!x.from);return v?`<button class="quiet" data-act="log" data-id="${esc(v.id)}" aria-label="Log contact with ${esc(v.who)}">Log contact</button>`:''};
+function pLog(id){
+  const v=rootIv(theIv(id)),b=bris();
+  show(`<h2>Log contact with ${esc(v.who)}</h2>${v.role==='wrk'?`<p class="say" ${theCase(v.caseId).solicitor?'':'hidden'}>${esc(sol(theCase(v.caseId),{k:'wem'}))}</p>`:''}<form data-form="log" data-id="${esc(v.id)}"><input type="hidden" name="got" id="f-got"><div class="f">${field('date','Date',b.date,`type="date" max="${b.date}" required`)}${field('time','Brisbane time',b.time,'type="time" required')}${field('mins','Minutes for the run sheet','','type="number" min="0" max="600" inputmode="numeric" placeholder="Same as last time"')}${field('note','Note','','autocomplete="off"')}</div><p class="s" style="margin:12px 0 0">Click what happened, and it's saved. Case Desk remembers the minutes for each one. Put 0 to leave it off the run sheet.</p><div class="acts">${Object.entries(GOT).map(([k,g])=>`<button type="button" data-act="logas" data-id="${k}">${g[1]}${S.mins[k]?` <span class="s">${S.mins[k]} min</span>`:''}</button>`).join('')}</div></form><div class="end"><button type="button" data-act="case" data-id="${esc(v.caseId)}">Go back</button></div>`);
+}
+function pLogs(id){const v=theIv(id),l=logOf(v);show(`<h2>Contact with ${esc(v.who)}</h2>${l.map(x=>`<div class="step"><div class="b"><b>${GOT[x.got][1]}</b><div class="s">${esc(nice(x.date))}${x.time?', '+clock(x.time):''}${x.note?'. '+esc(x.note):''}</div></div><button class="quiet" data-act="dellog" data-id="${esc(x.id)}" data-v="${esc(id)}">Remove</button></div>`).join('')||'<p>Nothing yet.</p>'}<div class="end"><button class="main" data-act="log" data-id="${esc(id)}">Log contact</button><button data-act="case" data-id="${esc(v.caseId)}">Open case</button></div>`)}
+/* the first try with no answer adds a job to tell the client by the 48-hour mark; hearing back takes it off again */
+function addLog(v,got,date,time,note='',mins){
+  v=rootIv(v);const c=theCase(v.caseId),m=mins===undefined?S.mins[got]||0:mins;if(mins>0)S.mins[got]=mins;S.log.push({id:uid(),caseId:c.id,iv:v.id,got,date,time,note});
+  if(m)addTime(c.id,date,GOT[got][0],m,`${{none:'Call to',left:'Call to',spoke:'Call with',text:'Text to',email:'Email to',reply:'Email from'}[got]} ${roleOf(v)}${got==='none'?', no answer':got==='left'?', left a message':''}`,time);
+  const nc=S.items.find(i=>i.iv===v.id&&i.k==='nc'&&!i.done),ask=S.items.find(i=>i.iv===v.id&&i.k==='ask');
+  change(()=>{if(heard(logOf(v)))dropJob(S.items,nc);else if(!nc&&ask&&!ask.done&&!v.no&&!S.items.some(i=>i.iv===v.id&&i.k==='nc')){const by=c.got?plus(c.got,2):today();S.items.push(newItem(c.id,{title:"Tell the client if you can't reach them",kind:'Email',k:'nc',iv:v.id,stage:c.stages[1]?2:1,due:by<today()?today():by}))}
+    if(ask&&!ask.done&&!locked(ask)&&ask.who==='other'){ask.chased.push(date);ask.chaseOn=addWork(today(),S.chaseDays)}});
+  syncStage(c.id,1);syncStage(c.id,2);return m;
+}
 /* ---------- a person on hold, a refusal, and a statement that won't be signed ---------- */
 function pHold(id){
   const v=rootIv(theIv(id)),h=v.hold;
   show(`<h2>${h?`${esc(v.who)} is on hold`:`Put ${esc(v.who)} on hold?`}</h2><p>${h?`Since ${nice(h.on)}. Finished jobs are still ticked.`:'For someone who isn\'t sure, wants advice first or is away. Their other jobs stop, a booked time comes off, and nothing that\'s finished is lost.'}</p><form data-form="hold" data-id="${esc(v.id)}"><div class="f">${field('why','Why?',h?h.why:'','autocomplete="off" required','w')}${field('check','Check back on',h?h.check&&h.check>today()?h.check:addWork(today(),S.chaseDays):addWork(today(),S.chaseDays),'type="date" required')}</div><div class="end">${h?`<button type="button" class="main" data-act="resume" data-id="${esc(v.id)}">Start again</button><button>Keep on hold</button>`:'<button class="main">Put on hold</button>'}<button type="button" data-act="${h?'saidno':'case'}" data-id="${esc(h?v.id:v.caseId)}">${h?'They said no':'Go back'}</button></div></form>`);
 }
+/* a booked time comes off, and the forms and prep that are done stay done */
+function unbook(x){if(wasHeld(x)||!(x.at||S.items.some(i=>i.iv===x.id&&i.k==='ask'&&i.done)))return;setPrep(x,'confirm',false);setPrep(x,'link',false);x.prep.cal=false;x.at=x.time=x.link='';for(const i of S.items)if(i.iv===x.id){if(i.k==='ask'){i.done='';startWait(i)}if(i.k==='int')i.due=''}ivFollows({iv:x.id});syncStage(x.caseId,1);syncStage(x.caseId,2)}
 function setHold(v,why,check){
   v=rootIv(v);const its=k=>S.items.find(i=>i.iv===v.id&&i.k===k&&!i.done);
   if(!v.hold){
-    for(const x of sameOne(v))if(!wasHeld(x)&&(x.at||S.items.some(i=>i.iv===x.id&&i.k==='ask'&&i.done))){setPrep(x,'confirm',false);setPrep(x,'link',false);x.prep.cal=false;x.at=x.time=x.link='';for(const i of S.items)if(i.iv===x.id){if(i.k==='ask')i.done='';if(i.k==='int')i.due=''}}
+    for(const x of sameOne(v))unbook(x);
     S.items.push(newItem(v.caseId,{title:'Tell the client about the hold',kind:'Email',k:'htell',iv:v.id,stage:2,due:today()}));
   }
   v.hold={why,on:v.hold?.on||today(),check};const h=its('hchk');if(h)h.due=check;else S.items.push(newItem(v.caseId,{title:'See if they are ready to go ahead',kind:'Phone call',k:'hchk',iv:v.id,stage:2,due:check}));
   syncStage(v.caseId,1);syncStage(v.caseId,2);
 }
 function resume(v){v=rootIv(v);if(!v.hold)return;change(()=>{v.hold=null;for(const k of ['hchk','htell'])dropJob(S.items,S.items.find(i=>i.iv===v.id&&i.k===k&&!i.done))});syncStage(v.caseId,1);syncStage(v.caseId,2)}
-function pNo(id){const v=theIv(id);show(`<h2>${esc(v.who)} said no?</h2><p>Case Desk adds jobs to get it in writing and tell the client. If they only want time or advice first, put them on hold instead.</p><form data-form="saidno" data-id="${esc(id)}"><div class="f">${field('why','Why, if they said','','autocomplete="off"','w')}</div><p class="s" style="margin-top:10px">The reason goes on the case's list for the report.</p><div class="end"><button class="main">They said no</button><button type="button" data-act="hold" data-id="${esc(id)}">Put on hold instead</button><button type="button" data-act="case" data-id="${esc(v.caseId)}">Go back</button></div></form>`)}
-function setNo(v,why){
+function pNo(id){const v=theIv(id);show(`<h2>${esc(v.who)} said no?</h2><p>Case Desk adds jobs to get it in writing and tell the client. If they only want time or advice first, put them on hold instead.</p><form data-form="saidno" data-id="${esc(id)}"><div class="f">${field('why','Why, if they said','','autocomplete="off"','w')}</div><p class="s" style="margin-top:10px">The reason goes on the case's list for the report.</p><div class="end"><button class="main">They said no</button><button type="button" data-act="lost" data-id="${esc(id)}">Couldn't reach them</button><button type="button" data-act="hold" data-id="${esc(id)}">Put on hold instead</button><button type="button" data-act="case" data-id="${esc(v.caseId)}">Go back</button></div></form>`)}
+function setNo(v,why,lost){
   const id=v.id,off=S.items.filter(i=>i.iv===id&&!i.done);
-  change(()=>{S.items=S.items.filter(i=>!off.includes(i));S.items.forEach(i=>{if(off.some(x=>x.id===i.after))i.after=''});v.no=true;v.why=why;v.hold=null;v.at=v.time='';v.off=off.filter(i=>!['hchk','htell','refuse','refused'].includes(i.k));
+  change(()=>{S.items=S.items.filter(i=>!off.includes(i));S.items.forEach(i=>{if(off.some(x=>x.id===i.after))i.after=''});v.no=true;v.lost=!!lost;v.why=why;v.hold=null;v.at=v.time='';v.off=off.filter(i=>!['hchk','htell','refuse','refused','nc'].includes(i.k));
+    if(lost){const t=newItem(v.caseId,{title:"Tell the client they couldn't be reached",kind:'Email',k:'refused',iv:id,stage:2,due:today()});S.items.push(t);return ivFollows(t)}
     const a=newItem(v.caseId,{title:'Get their refusal in writing',kind:'Email',k:'refuse',iv:id,stage:2,due:in2(today())});S.items.push(a,newItem(v.caseId,{title:'Tell the client about the refusal',kind:'Email',k:'refused',iv:id,stage:2,after:a.id}));ivFollows(a)});
   syncStage(v.caseId,1);syncStage(v.caseId,2);
 }
@@ -625,13 +695,13 @@ function setYes(v){ // changed their mind: what was left to do comes back, and w
   const c=theCase(v.caseId),has=k=>S.items.some(i=>i.iv===v.id&&i.k===k);let back=v.off;
   if(!back.length){back=buildIv(c,v.who,'','',v.role)[1].filter(i=>!has(i.k));for(const i of back){i.iv=v.id;const a=back.find(x=>x.id===i.after);if(i.after&&!a)i.after=''}}
   for(const k of ['refuse','refused']){const i=S.items.find(i=>i.iv===v.id&&i.k===k&&!i.done);if(i)S.items=S.items.filter(x=>x!==i)}
-  S.items.push(...back);v.off=[];v.no=false;v.why='';for(const i of back){if(i.k==='ask')i.stage=c.stages[1]?2:i.stage;if(i.k==='int')i.due='';startWait(i)}ivFollows({iv:v.id});syncStage(c.id,1);syncStage(c.id,2);
+  S.items.push(...back);v.off=[];v.no=v.lost=false;v.why='';for(const i of back){if(i.k==='ask')i.stage=c.stages[1]?2:i.stage;if(i.k==='int')i.due='';startWait(i)}ivFollows({iv:v.id});syncStage(c.id,1);syncStage(c.id,2);
 }
 function pSign(id){const v=theIv(id);show(`<h2>${esc(v.who)} won't sign?</h2><p>Don't push them. Put their exact reason here and in the statement.</p><form data-form="nosign" data-id="${esc(id)}"><div class="f">${field('why','Their reason','','autocomplete="off" required','w')}</div><div class="end"><button class="main">Finish it unsigned</button><button type="button" data-act="case" data-id="${esc(v.caseId)}">Go back</button></div></form>`)}
 function setUnsigned(v,why){v.unsigned=why;const f=k=>S.items.find(i=>i.iv===v.id&&i.k===k),t=f('sclient');change(()=>{for(const i of S.items)if(i.iv===v.id&&!i.done&&(isTrack(i.k)&&i.k!=='sclient'||i.k==='sign'))i.done=today();if(t)t.title='Send the unsigned statement to the client, with the reason'});ivFollows({iv:v.id});syncStage(v.caseId,2)}
 function moreChanges(v){change(()=>{for(const i of S.items)if(i.iv===v.id&&['dper','chg','amd','fsign'].includes(i.k)){i.done='';i.since=i.chaseOn=''}});ivFollows({iv:v.id});syncStage(v.caseId,2)}
 /* who the report has to explain: said no, on hold, or not signed */
-const missing=c=>ivs(c.id).filter(v=>!v.follow&&(v.no||v.hold||v.unsigned)).map(v=>[v,v.no?'Said no':v.hold?'On hold':'Didn\'t sign',v.no?v.why:v.hold?v.hold.why:v.unsigned]);
+const missing=c=>ivs(c.id).filter(v=>!v.follow&&(v.no||v.hold||v.unsigned)).map(v=>[v,v.no?v.lost?'Couldn\'t be reached':'Said no':v.hold?'On hold':'Didn\'t sign',v.no?v.why:v.hold?v.hold.why:v.unsigned]);
 const missBox=c=>{const l=missing(c);return l.length?`<h4>For the report</h4>${l.map(([v,t,w])=>`<div class="step"><div class="b"><b>${esc(v.who)}</b><div class="s">${t}${w?': '+esc(w):'. No reason put in yet'}</div></div></div>`).join('')}`:''};
 function pPrep(id){
   const v=theIv(id),c=theCase(v.caseId),o=thereTime(v,c),g=inCal(v),i=S.items.find(x=>x.iv===id&&x.k==='int'),link=linkOf(v),fu=S.ivs.some(x=>x.from===id&&x.state!==3);
@@ -642,14 +712,14 @@ function pPrep(id){
   ${warnBox(v)}<h3>Getting ready</h3>${prepList(v).map(p=>`<div class="step"><label class="chk b"><input type="checkbox" data-prep="${p.k}" data-id="${esc(id)}" id="p-${p.k}" ${p.done?'checked':''} ${p.k==='cal'&&g.is==='ok'||p.k==='link'&&link?'disabled':''}>${esc(p.t)}${p.k==='cal'&&g.is==='ok'?' (seen there)':''}</label>${p.k==='confirm'&&!p.done?`<button data-act="confirm" data-id="${esc(id)}">Write it</button>`:p.k==='cal'&&!p.done?`<button data-act="gcal" data-id="${esc(id)}">Open Google Calendar</button>`:p.k==='link'?`<button data-act="plink" data-id="${esc(id)}">${link?'Change':'Add link'}</button>`:p.k[0]==='x'?`<button class="quiet" data-act="delx" data-id="${esc(id)}" data-n="${p.k.slice(1)}" aria-label="Remove ${esc(p.t)}">Remove</button>`:''}</div>`).join('')}
   ${APP&&G.state==='off'?`<p class="s">Connect Google Calendar in Settings and the calendar one ticks itself.</p>`:G.state==='refused'?'<p class="s">Google Calendar has stopped accepting its link. Connect it again in Settings.</p>':g.is==='none'&&!v.prep.cal?`<p class="s">Not seen in Google Calendar yet. New events can take a while to show, so you can tick it yourself.</p>`:''}
   <form data-form="extra" data-id="${esc(id)}" class="addx"><input name="t" id="f-t" placeholder="Add something else to get ready" aria-label="Add something else to get ready" required autocomplete="off"><button>Add</button></form>
-  ${i?`<div class="fin ${i.done?'on':''}"><label class="chk"><input type="checkbox" id="p-done" data-ivdone="${esc(i.id)}" ${i.done?'checked':''}><b>Interview complete</b></label>${i.done?fu?`<span>Follow-up added.${v.nost?'':' The statement waits for it.'}</span>`:`<span class="acts" style="margin:0"><b style="align-self:center">Is a follow-up needed?</b><button data-act="follow" data-id="${esc(id)}">Yes</button><button data-act="nofollow" data-id="${esc(id)}">No</button></span>`:fu?'':`<button data-act="follow" data-id="${esc(id)}">Add a follow-up interview</button>`}</div>`:''}
-  <div class="end">${APP&&!c.sample&&i&&i.done?`<button data-act="trans" data-id="${esc(c.id)}">Transcribe the recording</button>`:''}${i&&!i.done?tBtn(i,'prep'):''}<button data-act="book" data-stay="prep" data-id="${esc(id)}">Change time</button><button data-act="case" data-id="${esc(c.id)}">Open case</button></div>`);
+  ${i?`<div class="fin ${i.done?'on':''}"><label class="chk"><input type="checkbox" id="p-done" data-ivdone="${esc(i.id)}" ${i.done?'checked':''}><b>Interview complete</b></label>${i.done?fu?`<span>Follow-up added.${v.nost?'':' The statement waits for it.'}</span>`:`<span class="acts" style="margin:0"><b style="align-self:center">Is a follow-up needed?</b><button data-act="follow" data-id="${esc(id)}">Yes</button><button data-act="nofollow" data-id="${esc(id)}">No</button><button data-act="byemail" data-id="${esc(id)}">Just a few questions by email</button></span>`:fu?'':`<button data-act="follow" data-id="${esc(id)}">Add a follow-up interview</button>`}</div>`:''}
+  <div class="end">${APP&&!c.sample&&i&&i.done?`<button data-act="trans" data-id="${esc(c.id)}">Transcribe the recording</button>`:''}${i&&!i.done?tBtn(i,'prep'):''}<button data-act="book" data-stay="prep" data-id="${esc(id)}">Change time</button>${v.at&&!(i&&i.done)?`<button class="quiet" data-act="calloff" data-id="${esc(id)}">Called off</button>`:''}<button data-act="case" data-id="${esc(c.id)}">Open case</button></div>`);
 }
 function pConfirm(id){
   const v=theIv(id),c=theCase(v.caseId),o=thereTime(v,c),first=(v.who||'').trim().replace(REP,'').trim().split(/\s+/)[0]||'there',to=S.items.find(i=>i.iv===id&&i.contact)?.contact||'',link=linkOf(v),num=/^[+()\d\s-]{8,}$/.test(to)?to:'';
   const long=s=>day(s).toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'long'});
   const at=o?`${long(o.date)} at ${clock(o.time)} ${o.name} time`:long(v.at)+(v.time?' at '+clock(v.time):'');
-  show(`<h2>Confirm with ${esc(v.who)}</h2>${v.role==='wrk'&&c.solicitor?`<p class="say">Contact only their solicitor, ${esc(c.solicitor)}.</p>`:''}${to?`<p class="s">${esc(to)}</p>`:''}<div class="f"><label class="w">Message<textarea id="f-msg" rows="10">${esc(`Hi ${first},\n\nJust confirming our ${v.how?v.how+' ':''}interview on ${at}.${v.how==='phone'?`\n\nI'll call you then${num?' on '+num:''}.${link?` If you'd rather join online, use this link: ${link}`:''}`:link?`\n\nHere's the link to join: ${link}`:''}\n\nIf that no longer suits, let me know and we'll find another time.\n\nThanks,\n${S.name}`)}</textarea></label></div>${link?'':`<p class="say">There's no meeting link in this message yet. <button data-act="plink" data-back="confirm" data-id="${esc(id)}">Add link</button></p>`}
+  show(`<h2>Confirm with ${esc(v.who)}</h2>${v.role==='wrk'&&c.solicitor?`<p class="say">Contact only their solicitor, ${esc(c.solicitor)}.</p>`:''}${to?`<p class="s">${esc(to)}</p>`:''}<div class="f"><label class="w">Message<textarea id="f-msg" rows="10">${esc(`Hi ${first},\n\nJust confirming our ${v.how==='person'?'':v.how&&v.how!=='written'?v.how+' ':''}interview on ${at}.${v.how==='person'?`\n\nWe'll meet in person${v.place?' at '+v.place:''}.`:v.how==='phone'?`\n\nI'll call you then${num?' on '+num:''}.${link?` If you'd rather join online, use this link: ${link}`:''}`:link?`\n\nHere's the link to join: ${link}`:''}\n\nIf that no longer suits, let me know and we'll find another time.\n\nThanks,\n${S.name}`)}</textarea></label></div>${link||['person','written'].includes(v.how)?'':`<p class="say">There's no meeting link in this message yet. <button data-act="plink" data-back="confirm" data-id="${esc(id)}">Add link</button></p>`}
   <div class="acts"><button data-act="copymsg">Copy message</button>${/^\S+@\S+$/.test(to)?`<button data-act="cmail" data-id="${esc(id)}" data-to="${esc(to)}">Open in email</button>`:''}</div>
   <div class="end"><button class="main" data-act="sent" data-id="${esc(id)}">I've sent it</button><button data-act="prep" data-id="${esc(id)}">Go back</button></div>`);
 }
@@ -669,7 +739,7 @@ function vCases(){
 function vTime(){
   const list=S.time.filter(t=>hit(theCase(t.caseId))),groups=S.cases.map(c=>[c,list.filter(t=>t.caseId===c.id).sort((a,b)=>a.date.localeCompare(b.date))]).filter(g=>g[1].length);
   return `<div class="hello">${banner()}</div><div class="sec"><h1>Time</h1><button class="main" data-act="time">Add time</button></div>${groups.map(([c,ts])=>`<div class="panel"><div class="sec" style="margin:0"><h2 style="font-size:20px">${esc(label(c))}</h2><span><b>${hrs(ts.reduce((a,t)=>a+t.mins,0))}</b> <button data-act="sheet" data-id="${esc(c.id)}">Run sheet</button> <button class="quiet" data-act="copytime" data-id="${esc(c.id)}">Copy for invoice</button></span></div>
-  <table><tbody>${ts.map(t=>`<tr><td>${esc(nice(t.date))}${t.from?`<div class="s">${clock(t.from)} to ${clock(t.to)}</div>`:''}</td><td>${esc(t.kind)}${t.note?`<div class="s">${esc(t.note)}</div>`:''}</td><td class="r">${hrs(t.mins)}</td><td class="r"><button class="quiet" data-act="deltime" data-id="${esc(t.id)}" aria-label="Remove ${esc(t.kind)}, ${esc(nice(t.date))}">Remove</button></td></tr>`).join('')}</tbody></table></div>`).join('')||'<div class="empty">No time recorded yet.</div>'}`;
+  <table><tbody>${ts.map(t=>`<tr><td>${esc(nice(t.date))}${t.from?`<div class="s">${clock(t.from)}${t.to?' to '+clock(t.to):''}</div>`:''}</td><td>${esc(t.kind)}${t.note?`<div class="s">${esc(t.note)}</div>`:''}</td><td class="r">${hrs(t.mins)}</td><td class="r"><button class="quiet" data-act="deltime" data-id="${esc(t.id)}" aria-label="Remove ${esc(t.kind)}, ${esc(nice(t.date))}">Remove</button></td></tr>`).join('')}</tbody></table></div>`).join('')||'<div class="empty">No time recorded yet.</div>'}`;
 }
 function draw(){
   $('#nav').innerHTML=[['cases','Cases'],['next','Next items'],...(APP?[['mail','Email']]:[]),['time','Time']].map(([k,t])=>`<button data-act="view" data-id="${k}" ${view===k?'aria-current="page"':''}>${t}${k==='mail'&&M.messages.some(fresh)?` <span class="n n1">${M.messages.filter(fresh).length}</span>`:''}</button>`).join('');
@@ -711,6 +781,9 @@ const caseFields=c=>`<div class="f">${field('worker','Worker or claimant (surnam
  ${field('due','Final deadline',c.due,'type="date"')}${field('got','Date you got the case',c.got,'type="date"')}
  ${field('solicitor',"Worker's solicitor, if they have one",c.solicitor,'autocomplete="off"','w')}${field('employer','Employer',c.employer,'autocomplete="off"')}${field('employerContact','Employer contact',c.employerContact,'autocomplete="off"')}
  ${field('type','Type of claim',c.type,'autocomplete="off"')}<label>State<select name="state" id="f-state">${opts([['','Choose'],'VIC','NSW','QLD','SA','WA','TAS','ACT','NT'],c.state)}</select></label>
+ <label>Kind of claim<select name="claim" id="f-claim">${opts([['','Not sure yet'],['phys','Physical injury'],['mind','Mental health']],c.claim||'')}</select></label><label>Cross-border?<select name="cross" id="f-cross">${opts([['','Not sure yet'],['no','No'],['yes','Yes']],c.cross||'')}</select></label>
+ <label>The worker is<select name="work" id="f-work">${opts([['','Not sure yet'],['emp','An employee'],['con','A contractor'],['sole','A sole trader']],c.work||'')}</select></label><label class="chk" style="align-self:end;padding-bottom:10px"><input type="checkbox" name="initial" id="f-initial" ${c.initial?'checked':''}>This client wants an initial report</label>
+ <p class="s w">These add the right jobs. You can change them later, and finished jobs stay ticked.</p>
  <label class="w">Notes<textarea name="notes" id="f-notes">${esc(c.notes)}</textarea></label></div>`;
 /* ---------- new case from pasted text: reads "Label: value" lines, tables and "label, then value on the next line". Nothing leaves the page. ---------- */
 const LABELS=[ // [box, name shown, labels with the best first]
@@ -835,19 +908,28 @@ function atStage(c,n){ // for a case already under way: everything before stage 
 }
 /* the Interviews stage: each person has their own list of jobs, with any follow-ups straight after */
 const sol=(c,i)=>c.solicitor&&(['wem','owrk'].includes(i.k)||i.iv&&theIv(i.iv)?.role==='wrk'||i.person&&i.person===c.worker)?`Contact only their solicitor, ${c.solicitor}.`:'';
-const tip=i=>i.done?'':[TIPS[i.k],['wem','owrk','ask','sign','conf','ipd','dper','fsign','hchk'].includes(i.k)?sol(theCase(i.caseId),i):''].filter(Boolean).join(' ');
+const ASKQ=[['state','the state'],['claim','physical or mental health'],['cross','cross-border or not'],['work','employee or contractor']];
+/* what the answers about the case add to a job */
+function more(i){
+  const c=theCase(i.caseId),v=i.iv&&theIv(i.iv),both=v&&['wrk','rep'].includes(v.role),con=['con','sole'].includes(c.work);
+  if(i.k==='read'){const l=ASKQ.filter(([k])=>!c[k]).map(q=>q[1]);return l.length?`Still to answer under "Edit case details": ${l.join(', ')}.`:''}
+  if(i.k==='q'&&v)return [c.claim==='phys'?'Cover the task, equipment, the place, weights, photos, safety and who saw it.':c.claim==='mind'?'Cover events over time, each allegation, support, complaints and policies.':'',both&&con?'Add the contractor questions.':'',both&&c.cross==='yes'?'Add the cross-border questions.':''].filter(Boolean).join(' ');
+  if(i.k==='int'&&v)return [c.state==='VIC'&&c.claim==='mind'&&v.role==='wrk'?'Say their rights at the start. 4 hours at most.':'',v.how==='written'?'Ask the client first. They still need the forms and a signed, dated declaration.':'',v.how==='person'&&v.place?'At '+v.place+'.':''].filter(Boolean).join(' ');
+  return i.k==='fin'&&c.state==='VIC'?'Add your licence number and its expiry date.':'';
+}
+const tip=i=>i.done?'':[TIPS[i.k],more(i),['wem','owrk','ask','sign','conf','ipd','dper','fsign','hchk','chg','ipdb','fuq','fua','copy','int'].includes(i.k)?sol(theCase(i.caseId),i):''].filter(Boolean).join(' ');
 const aim=c=>c.due&&!c.stages[2]?plus(c.due,-2):''; // interviews and documents should be finished by then
 function outreach(c,a,rows){
-  const role=i=>i.iv?theIv(i.iv)?.role||'':['wem','owrk'].includes(i.k)?'wrk':['tpl','eem','orep','wdet','wback','emp'].includes(i.k)?'rep':i.k==='owit'?'wit':'';
-  return ROLES.map(([k])=>{const l=a.filter(i=>role(i)===k);return l.length?`<h4>${k==='wit'?'Witnesses':k?say(roleName(k),c):'Other'}</h4>${rows(l)}`:''}).join('');
+  const role=i=>i.iv?theIv(i.iv)?.role||'':['wem','owrk','sol1','sol2','solt','paw'].includes(i.k)?'wrk':['pae','tpl','eem','orep','wdet','wback','emp'].includes(i.k)?'rep':i.k==='owit'?'wit':'';
+  return ROLES.map(([k])=>{const l=a.filter(i=>role(i)===k);return l.length?`<h4>${k==='wit'?'Witnesses':k?say(roleName(k),c):'Other'}</h4>${k?ivs(c.id).filter(v=>v.role===k&&!v.from).map(v=>{const x=logLine(v);return x&&k==='wit'?x.replace('<p class="s nost">','<p class="s nost">'+esc(v.who)+': '):x}).join(''):''}${rows(l)}`:''}).join('');
 }
 function people(c,a,rows,row1){
   const all=ivs(c.id),root=v=>{for(let n=0;v.from&&theIv(v.from)&&n<50;n++)v=theIv(v.from);return v};
   const laterOn=(v,l)=>l.length?`<details class="old"><summary>${rootIv(v).hold?plural(l.length,'job','jobs')+' on hold':plural(l.length,'later step','later steps')+' for the statement'}</summary>${l.map(row1).join('')}</details>`:'';
   const later=(v,l)=>l.filter(i=>!i.done&&locked(i)&&(paused(i)||isTrack(i.k)||i.k==='sign'));
   const holdSay=v=>v.hold?`<p class="s nost"><b>On hold</b> since ${nice(v.hold.on)}${v.hold.why?': '+esc(v.hold.why):''}. ${v.hold.check?'Check back '+esc(when(v.hold.check))+'.':''} <button class="quiet" data-act="hold" data-id="${esc(v.id)}">Change</button></p>`:v.no?`<p class="s nost">${v.why?'Reason: '+esc(v.why)+'. ':''}<button class="quiet" data-act="saidyes" data-id="${esc(v.id)}">They've agreed now</button></p>`:v.unsigned?`<p class="s nost">Not signed: ${esc(v.unsigned)}</p>`:'';
-  const one=v=>`<div class="iv"><span class="b">${esc(nm(v)||'Unnamed')}${v.no?' (said no)':''} <button class="quiet" data-act="editiv" data-id="${esc(v.id)}" aria-label="Edit ${esc(nm(v))}">Edit</button></span>${v.hold?`<button class="main" data-act="resume" data-id="${esc(v.id)}">Start again</button>`:''}<select ${rootIv(v).hold?'hidden':''} class="n${v.state}" id="iv-${esc(v.id)}" data-iv="${esc(v.id)}" aria-label="Interview with ${esc(v.who)}">${opts(IVSTATE.map((t,z)=>[String(z),t]),String(v.state))}</select>${v.state===0&&!v.no&&!rootIv(v).hold?`<button data-act="book" data-stay="1" data-id="${esc(v.id)}">${v.at?esc(nice(v.at))+(v.time?', '+clock(v.time):''):'Book a time'}</button><button class="quiet" data-act="saidno" data-id="${esc(v.id)}" aria-label="${esc(v.who)} said no">Said no</button>`:''}${!v.follow&&!v.no&&!v.hold&&v.state!==3?`<button class="quiet" data-act="hold" data-id="${esc(v.id)}" aria-label="Put ${esc(v.who)} on hold">On hold</button>`:''}<button class="quiet" data-act="deliv" data-id="${esc(v.id)}" aria-label="Remove interview with ${esc(v.who)}">Remove</button></div>${holdSay(v)}${rows(a.filter(i=>i.iv===v.id&&!later(v,[i]).length))}${laterOn(v,later(v,a.filter(i=>i.iv===v.id)))}${v.nost&&!v.follow?`<p class="s nost">No ${S.items.some(i=>i.iv===v.id&&i.k==='st')?'signature':'statement'} needed. <button class="quiet" data-act="yesst" data-id="${esc(v.id)}">Add it back</button></p>`:''}`;
-  const moreW=a.filter(i=>['wex','wexb'].includes(i.k));
+  const one=v=>`<div class="iv"><span class="b">${esc(nm(v)||'Unnamed')}${v.no?v.lost?' (couldn\'t be reached)':' (said no)':''} <button class="quiet" data-act="editiv" data-id="${esc(v.id)}" aria-label="Edit ${esc(nm(v))}">Edit</button></span>${v.hold?`<button class="main" data-act="resume" data-id="${esc(v.id)}">Start again</button>`:''}<select ${rootIv(v).hold?'hidden':''} class="n${v.state}" id="iv-${esc(v.id)}" data-iv="${esc(v.id)}" aria-label="Interview with ${esc(v.who)}">${opts(IVSTATE.map((t,z)=>[String(z),t]),String(v.state))}</select>${v.state===0&&!v.no&&!rootIv(v).hold?`<button data-act="book" data-stay="1" data-id="${esc(v.id)}">${v.at?esc(nice(v.at))+(v.time?', '+clock(v.time):''):'Book a time'}</button><button class="quiet" data-act="saidno" data-id="${esc(v.id)}" aria-label="${esc(v.who)} said no">Said no</button>`:''}${!v.follow&&!v.no&&!v.hold&&v.state!==3?`<button class="quiet" data-act="hold" data-id="${esc(v.id)}" aria-label="Put ${esc(v.who)} on hold">On hold</button>`:''}${v.follow||v.no?'':`<button class="quiet" data-act="log" data-id="${esc(v.id)}" aria-label="Log contact with ${esc(v.who)}">Log contact</button>`}<button class="quiet" data-act="deliv" data-id="${esc(v.id)}" aria-label="Remove interview with ${esc(v.who)}">Remove</button></div>${holdSay(v)}${logLine(v)}${rows(a.filter(i=>i.iv===v.id&&!later(v,[i]).length))}${laterOn(v,later(v,a.filter(i=>i.iv===v.id)))}${v.nost&&!v.follow?`<p class="s nost">No ${S.items.some(i=>i.iv===v.id&&i.k==='st')?'signature':'statement'} needed. <button class="quiet" data-act="yesst" data-id="${esc(v.id)}">Add it back</button></p>`:''}`;
+  const moreW=a.filter(i=>['wex','wexb','wext'].includes(i.k));
   return ROLES.map(([k])=>{const vs=all.filter(v=>root(v)===v&&v.role===k);if(!vs.length&&k!=='wit')return '';
     return `<h4>${k==='wit'?'Witnesses':k?say(roleName(k),c):'Other people'}</h4>${vs.map(v=>[v,...all.filter(x=>x!==v&&root(x)===v)].map(one).join('')).join('')}${k==='wit'?rows(moreW):''}${k==='wit'?`<div class="acts"><button data-act="newwit" data-id="${esc(c.id)}">Add a witness</button>${moreW.some(i=>!i.done)?'':`<button data-act="morewit" data-id="${esc(c.id)}">Ask the employer for more</button>`}${vs.length?'':'<span class="s" style="align-self:center">None yet. Leave it if there are none.</span>'}</div>`:''}`}).join('')+`<div class="acts"><button class="quiet" data-act="newiv" data-id="${esc(c.id)}">Add an interview</button></div>`+rows(a.filter(i=>!moreW.includes(i)&&!all.some(v=>v.id===i.iv)));
 }
@@ -863,18 +945,18 @@ document.addEventListener('toggle',e=>{const n=e.target.dataset?.n;if(n===undefi
 function pCase(id){
   const c=theCase(id);if(!c)return D.close();const top=stOpen.id===id&&D.open&&D.querySelector('details.stage')?D.scrollTop:0;if(stOpen.id!==id)stOpen={id,on:new Set()};
   const its=S.items.filter(i=>i.caseId===id),ts=S.time.filter(t=>t.caseId===id);
-  const row=i=>{const l=!i.done&&locked(i);return `<div class="step ${i.done?'done':''}"><button class="tick ${i.done?'on':''}" data-act="${i.done?'undone':'done'}" data-stay="1" data-id="${esc(i.id)}" aria-label="${i.done?'Mark not done':'Mark done'}: ${esc(ttl(i))}"></button><div class="b"><button class="t" data-act="item" data-id="${esc(i.id)}">${esc(ttl(i))}</button><div class="s">${optional(i)?'Optional. ':''}${i.done?'Done '+esc(nice(i.done)):l?'After: '+esc(after(i)):i.who==='me'?(i.due?(i.due<today()?'Was due ':'Do by ')+esc(when(i.due)):'Ready now'):(i.person?'From '+esc(i.person)+'. ':'')+(i.chaseOn?'Chase '+esc(when(i.chaseOn)):'No chase date')}</div>${tip(i)?`<div class="s">${esc(tip(i))}</div>`:''}</div>${nsBtn(i,1)}${i.done?'':!l&&i.who==='other'?`${sgBtn(i,1)}<button data-act="chase" data-id="${esc(i.id)}">Chase</button>`:`${l||i.k==='hchk'?'':wBtn(i)+tBtn(i,'case')+fuBtn(i,1)+sgBtn(i,1)}<span class="who ${l?'l':''}">${l?'Not yet':'You'}</span>`}</div>`};
+  const row=i=>{const l=!i.done&&locked(i);return `<div class="step ${i.done?'done':''}"><button class="tick ${i.done?'on':''}" data-act="${i.done?'undone':'done'}" data-stay="1" data-id="${esc(i.id)}" aria-label="${i.done?'Mark not done':'Mark done'}: ${esc(ttl(i))}"></button><div class="b"><button class="t" data-act="item" data-id="${esc(i.id)}">${esc(ttl(i))}</button><div class="s">${optional(i)?'Optional. ':''}${i.done?'Done '+esc(nice(i.done)):l?'After: '+esc(after(i)):i.who==='me'?(i.due?(i.due<today()?'Was due ':'Do by ')+esc(when(i.due)):'Ready now'):(i.person?'From '+esc(i.person)+'. ':'')+(i.chaseOn?'Chase '+esc(when(i.chaseOn)):'No chase date')}</div>${tip(i)?`<div class="s">${esc(tip(i))}</div>`:''}</div>${nsBtn(i,1)}${i.done?'':!l&&i.who==='other'?`${sgBtn(i,1)}${i.stage===1?lgBtn(i):''}<button data-act="chase" data-id="${esc(i.id)}">Chase</button>`:`${l||i.k==='hchk'?'':wBtn(i)+(i.stage===1?lgBtn(i):'')+tBtn(i,'case')+fuBtn(i,1)+sgBtn(i,1)}<span class="who ${l?'l':''}">${l?'Not yet':'You'}</span>`}</div>`};
   const rows=a=>`${a.filter(i=>!i.done).map(row).join('')}${a.some(i=>i.done)?`<details class="old"><summary>${a.filter(i=>i.done).length} finished</summary>${a.filter(i=>i.done).map(row).join('')}</details>`:''}`;
   show(`<h2>${esc(c.worker||c.ref||'Unnamed case')}</h2><p class="s">${esc([c.ref,c.client&&'for '+c.client,c.type,c.employer,c.state].filter(Boolean).join(', '))}</p>${c.due?`<p>Final deadline <b>${esc(when(c.due))}</b>${aim(c)?`. Aim to finish interviews and documents by <b>${esc(nice(aim(c)))}</b>`:''}</p>`:''}${c.solicitor?`<p class="say">${esc(c.worker||'The worker')} has a solicitor. Contact only the solicitor: <b>${esc(c.solicitor)}</b></p>`:''}
   ${c.notes?`<p style="margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(c.notes)}</p>`:''}
-  <h3>Stages</h3>${STAGES.map((sn,n)=>{const a=its.filter(i=>i.stage===n),d=c.stages[n],cur=n===nowStage(c);return `<details class="stage" data-n="${n}" ${cur||stOpen.id===id&&stOpen.on.has(n)?'open':''} style="--c:${TINT[n]}"><summary><span class="sn ${d?'on':cur?'cur':''}">${d?'✓':n+1}</span><span class="b">${sn}</span><span class="s">${d?'Complete':a.length?`${a.filter(i=>i.done).length} of ${a.length} done`:'No tasks'}</span></summary>${n===2?people(c,a,rows,row):n===1?outreach(c,a,rows):rows(a)}${n===6?docList(c):''}${n===3||n===5?missBox(c):''}
+  <h3>Stages</h3>${STAGES.map((sn,n)=>{const a=its.filter(i=>i.stage===n),d=c.stages[n],cur=n===nowStage(c);return `<details class="stage" data-n="${n}" ${cur||stOpen.id===id&&stOpen.on.has(n)?'open':''} style="--c:${TINT[n]}"><summary><span class="sn ${d?'on':cur?'cur':''}">${d?'✓':n+1}</span><span class="b">${stName(c,n)}</span><span class="s">${d?'Complete':a.length?`${a.filter(i=>i.done).length} of ${a.length} done`:'No tasks'}</span></summary>${n===2?people(c,a,rows,row):n===1?outreach(c,a,rows):rows(a)}${n===6?docList(c):''}${n===3||n===5?missBox(c):''}
   <div class="acts"><button class="quiet" data-act="stage" data-id="${esc(id)}" data-n="${n}">${d?'Reopen this stage':'Mark stage complete'}</button></div></details>`}).join('')}
   <div class="acts"><button data-act="newitem" data-id="${esc(id)}">Add a task</button><button data-act="tfor" data-id="${esc(id)}">Start timer</button><button data-act="time" data-id="${esc(id)}">Add time</button>${c.closed?'':`<button data-act="claude" data-id="${esc(id)}">Update with Claude</button>`}${ts.length?`<button data-act="sheet" data-id="${esc(id)}">Run sheet</button>`:''}${APP&&c.folder?`<button data-act="cshow" data-id="${esc(id)}">Open its folder</button>`:''}${APP&&!c.sample?`<button data-act="tpl" data-id="${esc(id)}">Make a document</button><button data-act="files" data-id="${esc(id)}">Put a file away</button><button data-act="trans" data-id="${esc(id)}">Transcribe a recording</button>`:''}${ts.length?`<span class="s" style="align-self:center">${hrs(ts.reduce((a,t)=>a+t.mins,0))} recorded</span>`:''}</div>
   <details style="margin-top:18px"><summary>Edit case details</summary>${APP&&!c.sample?`<p class="s" style="overflow-wrap:anywhere">Its folder: ${c.folder?esc(c.folder):'not set'} <button class="quiet" data-act="cdir" data-id="${esc(id)}">${c.folder?'Change':'Set its folder'}</button></p>`:''}<form data-form="case" data-id="${esc(id)}">${caseFields(c)}<div class="end"><button class="main">Save changes</button></div></form></details>
   <div class="end">${c.closed?`<button data-act="reopen" data-id="${esc(id)}">Reopen case</button>`:`<button class="main" data-act="closecase" data-id="${esc(id)}">Close case</button>`}<button class="danger" data-act="delcase" data-id="${esc(id)}">Delete case</button></div>`);
   D.scrollTop=top;
 }
-function askStage(c,n,open){show(`<h2>${plural(open,'task is','tasks are')} still open in ${esc(STAGES[n])}</h2><p>Tick ${open===1?'it':'them'} off and mark the stage complete?</p><div class="end"><button class="main" data-act="stage2" data-id="${esc(c.id)}" data-n="${n}">Yes, complete it</button><button data-act="case" data-id="${esc(c.id)}">Go back</button></div>`)}
+function askStage(c,n,open){show(`<h2>${plural(open,'task is','tasks are')} still open in ${esc(stName(c,n))}</h2><p>Tick ${open===1?'it':'them'} off and mark the stage complete?</p><div class="end"><button class="main" data-act="stage2" data-id="${esc(c.id)}" data-n="${n}">Yes, complete it</button><button data-act="case" data-id="${esc(c.id)}">Go back</button></div>`)}
 function afterOpts(caseId,self,v){
   const ups=new Set(self?[self]:[]);let grew=true; // leave out anything that already depends on this one
   while(grew){grew=false;for(const i of S.items)if(i.after&&ups.has(i.after)&&!ups.has(i.id)){ups.add(i.id);grew=true}}
@@ -943,7 +1025,8 @@ function pLink(id,back){const v=theIv(id);show(`<h2>Meeting link for ${esc(v.who
 async function goLink(link){if(APP)try{await calDo({do:'link',link})}catch(e){toast(e.message)}else open(link,'_blank','noopener')}
 const bookThere=(state,d,t)=>{const o=there(state,d,t);return o?`That's <b>${clock(o.time)}${o.date!==d?', '+nice(o.date):''} ${o.name} time</b> for them.`:ZONE[state]&&okDate(d)&&hm(t||'')?`It's the same time in ${state}.`:''};
 document.addEventListener('input',e=>{const p=$('#b-there');if(p&&['f-at','f-time'].includes(e.target.id))p.innerHTML=bookThere(p.dataset.state,$('#f-at').value,$('#f-time').value)});
-function pBook(id,stay){const v=theIv(id);show(`<h2>When is the ${v.follow?'follow-up ':''}interview with ${esc(v.who)}?</h2><form data-form="book" data-id="${esc(id)}" ${stay?`data-stay="${esc(stay)}"`:''}><div class="f">${field('at','Date',v.at,'type="date" required')}${field('time','Brisbane time',v.time,'type="time"')}<label>How?<select name="how" id="f-how">${opts([['','Not decided'],['phone','Phone'],['video','Video chat']],v.how)}</select></label></div><p class="s" id="b-there" data-state="${esc(theCase(v.caseId).state)}" style="margin-top:10px">${bookThere(theCase(v.caseId).state,v.at,v.time)}</p><div class="end"><button class="main">Save booking</button><button type="button" data-act="close">Not now</button></div></form>`)}
+function pBook(id,stay){const v=theIv(id);show(`<h2>When is the ${v.follow?'follow-up ':''}interview with ${esc(v.who)}?</h2><form data-form="book" data-id="${esc(id)}" ${stay?`data-stay="${esc(stay)}"`:''}><div class="f">${field('at','Date',v.at,'type="date" required')}${field('time','Brisbane time',v.time,'type="time"')}<label>How?<select name="how" id="f-how">${opts(HOWS,v.how)}</select></label>${field('len','How long (minutes)',v.len||(v.role==='wrk'?120:60),'type="number" min="5" max="600" step="5" inputmode="numeric"')}${field('place','Address, if in person',v.place,'autocomplete="off"','w')}</div>
+  <details style="margin-top:12px" ${v.support||v.interp||v.minor?'open':''}><summary>Support person, interpreter or under 18</summary><div class="f">${field('support',"Support person (who they are)",v.support,'autocomplete="off"')}${field('interp','Interpreter (which language)',v.interp,'autocomplete="off"')}</div><label class="chk" style="margin-top:10px"><input type="checkbox" name="minor" id="f-minor" ${v.minor?'checked':''}>They're under 18</label></details><p class="s" id="b-there" data-state="${esc(theCase(v.caseId).state)}" style="margin-top:10px">${bookThere(theCase(v.caseId).state,v.at,v.time)}</p><div class="end"><button class="main">Save booking</button><button type="button" data-act="close">Not now</button></div></form>`)}
 function pCal(){show(`<h2>Connect Google Calendar</h2><p>Case Desk needs your calendar's private link. On a computer, open <b>calendar.google.com</b>, then:</p><ol><li>On the left, point at your calendar, click the three dots, then <b>Settings and sharing</b>.</li><li>Scroll to <b>Integrate calendar</b>.</li><li>Copy the <b>Secret address in iCal format</b>.</li></ol>
   <form data-form="cal"><div class="f">${field('link','Secret address','','type="password" required autocomplete="off"','w')}</div><p class="s" style="margin-top:12px">Anyone with this link can read the calendar, so don't share it. It is stored encrypted on this computer. Case Desk can only read the calendar, not change it.</p><div class="end"><button class="main" id="cgo">Connect</button></div></form>`)}
 function pIv(id,role,ivId){
@@ -1043,7 +1126,7 @@ function known(f,c,v,email){
   if(inv)return /phone|mobile|number/.test(l)?S.fill.phone||'':/email/.test(l)?S.fill.email||M.user||'':/licen[cs]e/.test(l)?S.fill.licence||'':S.name;
   if(f.list||/position|answer|response|allegation|e\.g\./.test(l))return '';
   if(/^client( name)?$/.test(l))return c.client;
-  if(/^(solicitor|lawyer)('s)?( name)?$/.test(l))return c.solicitor;
+  if(/^(solicitor|lawyer)('s)?( name)?$/.test(l))return c.solicitor===NOSOL?'':c.solicitor;
   if(/^(injured )?(worker|claimant|worker\/claimant)('s)?( (full |first |given )?name)?$/.test(l))return full(c.worker);
   if(/^employer( name)?$/.test(l))return c.employer;
   if(/^employer (contact|rep)/.test(l))return full(c.employerContact)||(l.includes('/employer')?c.employer:'');
@@ -1055,7 +1138,7 @@ function known(f,c,v,email){
 }
 const meKey=l=>!/investigator|^your |^licen[cs]e/.test(l)?'':/phone|mobile|number/.test(l)?'phone':/email/.test(l)?'email':/licen[cs]e/.test(l)?'licence':'';
 let T=null; // the template being filled in
-const TJOB={wem:/worker.*initial contact|initial contact.*worker/i,eem:/employer.*initial contact|initial contact.*employer/i,wdet:/approach witnesses/i,conf:/confirm/i,ipd:/\bipd\b|participation declaration/i,draft:/draft statement/i};
+const TJOB={wem:/worker.*initial contact|initial contact.*worker/i,eem:/employer.*initial contact|initial contact.*employer/i,wdet:/approach witnesses/i,conf:/confirm/i,ipd:/\bipd\b|participation declaration/i,draft:/draft statement/i,dper:/draft statement/i,wex:/additional witness/i};
 const wBtn=i=>APP&&!i.done&&i.who==='me'&&TJOB[i.k]?`<button class="quiet" data-act="tpl" data-item="${esc(i.id)}" data-id="${esc(i.caseId)}" aria-label="Write it: ${esc(ttl(i))}">Write it</button>`:'';
 async function tplList(c){
   const k=(c.client||'').trim().toLowerCase();let dir=S.tpl.dirs[k];
@@ -1166,8 +1249,8 @@ function pAny(id){const c=theCase(id),a=(SC[id]||[]).filter(f=>/\.(docx|txt|vtt|
 /* the people and businesses Case Desk knows in this case, so the hider looks for them by name */
 function redRows(c){
   const o=[],add=(type,value)=>{value=fullName(value);if(value&&value!==REP&&!o.some(r=>r.value.toLowerCase()===value.toLowerCase()))o.push({type,value})};
-  add('WORKER',c.worker);ivs(c.id).forEach(v=>add(v.role==='wit'?'WITNESS':v.role==='wrk'?'WORKER':'PERSON',v.who));add('PERSON',c.employerContact);add('EMPLOYER',c.employer);add('EMPLOYER',c.client);add('PERSON',c.solicitor);add('INVESTIGATOR',S.name);if(/\d/.test(c.ref))add('NUMBER',c.ref);
-  S.items.filter(i=>i.caseId===c.id&&!['Employer','Client'].includes(i.person)).forEach(i=>add('PERSON',i.person));return o;
+  add('WORKER',c.worker);ivs(c.id).forEach(v=>add(v.role==='wit'?'WITNESS':v.role==='wrk'?'WORKER':'PERSON',v.who));add('PERSON',c.employerContact);add('EMPLOYER',c.employer);add('EMPLOYER',c.client);if(c.solicitor!==NOSOL)add('PERSON',c.solicitor);add('INVESTIGATOR',S.name);if(/\d/.test(c.ref))add('NUMBER',c.ref);
+  S.items.filter(i=>i.caseId===c.id&&!['Employer','Client',NOSOL].includes(i.person)).forEach(i=>add('PERSON',i.person));return o;
 }
 let R=null; // the hider that is open: {f: its frame, ...}
 const frame=()=>`<iframe id="r-f" title="Hide and check details" src="/redactor?k=${esc(PASS)}" style="width:100%;height:calc(100dvh - 170px);border:0;display:block"></iframe>`;
@@ -1273,7 +1356,7 @@ CASE DESK UPDATE
 case: 40112
 done: CODE
 follow-up: CODE
-booked: CODE | 15/01/2027 10:30 am | phone
+booked: CODE | 15/01/2027 10:30 am | phone | 90 minutes
 chased: CODE | chase 15/01/2027
 not done: CODE
 due: CODE | 15/01/2027
@@ -1287,20 +1370,30 @@ said no: Person 2 | their reason
 more changes: Person 2
 won't sign: Person 2 | their exact reason
 notice sent: 08/01/2027
+contact: Person 2 | left a message | 15/01/2027 10:05 am | 3 minutes
+can't reach: Person 2
+called off: Person 2
+interpreter: Person 2 | which language
+support: Person 2 | who is coming with them
+under 18: Person 2
+case details: VIC, mental health, cross-border, contractor, solicitor
 time: Phone call | 15/01/2027 | 10:05 am to 10:20 am | Call to the employer rep about witnesses
 note: One short line for the case notes
 END
 
 - "case" is the case number at the top of my list. Start a new "case" line for each case.
 - CODE is the code at the start of a job. Only use codes from my list, and never guess one.
-- "done" ticks a job off. "follow-up" goes on a statement or a finished interview when another interview is needed: it adds the scheduling job and holds the statement, so don't add those yourself.
+- "done" ticks a job off. "follow-up" goes on a statement or a finished interview when another interview is needed: it adds the scheduling job and holds the statement, so don't add those yourself. If it's only a few questions by email, add "| by email".
 - "chased" is for something I'm waiting on, when I've asked again. "not done" puts a finished job back on the list.
 - "on hold" is for someone who isn't sure, wants advice or is away. It isn't a no. Ask me for a check date if I don't give one. "resume" starts them again, and also works if someone who said no now agrees. "said no" is only for a clear no.
 - "more changes" sends a statement back for another round before it's signed. "won't sign" finishes it unsigned. Ask me for the exact reason.
+- "contact" is a try to reach someone: no answer, left a message, spoke, text, email or replied. Add minutes only if I said how long to put on the run sheet. "can't reach" is for when I've given up on someone.
+- "called off" takes a booked time off and keeps what's ready. "interpreter", "support" and "under 18" add what that person's interview needs.
+- "case details" is what kind of case it is: the state, physical or mental health, cross-border or not cross-border, employee, contractor or sole trader, solicitor or no solicitor, initial report or no initial report. Only send what I told you. Case Desk changes the jobs to match.
 - "notice sent" is only for NSW: the date the insurer gave the claimant notice of the interview.
 - "time" goes on the run sheet, which I sign. Only use a start and finish I gave you, and never work one out or round it. Ask if I haven't said. The types are ${KINDS.join(', ')}. Say who by role, not name.
 - For a person, use their Person number, or "worker" or "employer rep".
-- "booked" is for an interview time or scheduling job. Add "phone" or "video" if I said which. All times are Brisbane time. If I give you a time in another state's time, don't convert it: put the state after it, such as "10:30 am NSW time", and Case Desk works it out. "due" changes a date. "interview" adds someone new to interview, with all their usual jobs. Give their job, not their name, then "worker", "employer rep" or "witness" if they are one. "no statement" is only for an employer rep: use the code of their statement job when it isn't needed.
+- "booked" is for an interview time or scheduling job. Add "phone", "video", "in person" or "written", and how long, if I said. All times are Brisbane time. If I give you a time in another state's time, don't convert it: put the state after it, such as "10:30 am NSW time", and Case Desk works it out. "due" changes a date. "interview" adds someone new to interview, with all their usual jobs. Give their job, not their name, then "worker", "employer rep" or "witness" if they are one. "no statement" is only for an employer rep: use the code of their statement job when it isn't needed.
 - "due", "from" and "chase" are optional on "to-do" and "waiting". Dates are day/month/year.
 - Use Person 1, Contact 1 and so on for people, never real names. Case Desk puts the names back.
 - Don't add a job that's already on the list. Only include what I told you. If something isn't clear, ask me first.
@@ -1329,7 +1422,7 @@ function cast(c){
   const out=[],has=n=>out.some(o=>o[0].toLowerCase()===n.toLowerCase()),add=(n,t)=>{n=(n||'').trim();if(n&&n!==REP&&!has(n)){out.push([n,t+' '+(out.filter(o=>o[1].startsWith(t+' ')).length+1)])}};
   add(c.worker,'Person');ivs(c.id).forEach(v=>add(v.who,'Person'));
   const org=[[c.employer,'the employer'],[c.client,'the client']].filter(o=>o[0]);out.push(...org);
-  add(c.employerContact,'Contact');add(c.solicitor,'Contact');S.items.filter(i=>i.caseId===c.id&&!['Employer','Client'].includes(i.person)).forEach(i=>add(i.person,'Contact'));return out;
+  add(c.employerContact,'Contact');if(c.solicitor!==NOSOL)add(c.solicitor,'Contact');S.items.filter(i=>i.caseId===c.id&&!['Employer','Client',NOSOL].includes(i.person)).forEach(i=>add(i.person,'Contact'));return out;
 }
 const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 function hideNames(c,t){
@@ -1344,7 +1437,7 @@ const caseRef=c=>c.ref||'C'+c.id.slice(0,6).toUpperCase();
 function jobsFor(c){
   const line=i=>{const l=locked(i),h=t=>hideNames(c,t),v=i.iv&&theIv(i.iv);return [jobCode(i),i.done?'Done':l?'Not yet':i.who==='me'?'To do':'Waiting on '+h(i.person||'someone'),h(v?i.title+': '+nm(v):say(i.title,c))+(v&&v.role&&v.who!==REP?` (${lower(say(roleName(v.role),c))})`:'')+(optional(i)?', optional':''),i.done?auDate(i.done):l?'after: '+h(after(i)):i.who==='me'?(i.due?'due '+auDate(i.due):''):(i.chaseOn?'chase '+auDate(i.chaseOn):'')].filter(Boolean).join(' | ')};
   const its=S.items.filter(i=>i.caseId===c.id);
-  return [`CASE ${caseRef(c)}`,`Up to: ${STAGES[nowStage(c)]||'all stages complete'}`+(c.due?`. Final deadline: ${auDate(c.due)}`:''),...its.filter(i=>!i.done).map(line),...(missing(c).length?['People:',...missing(c).map(([v,t,w])=>hideNames(c,`${v.who}${v.role&&v.who!==REP?` (${lower(say(roleName(v.role),c))})`:''}: ${t}${w?', '+w:''}${v.hold?.check?', check back '+auDate(v.hold.check):''}`))]:[]),...(its.some(i=>i.done)?['Finished:',...its.filter(i=>i.done).map(line)]:[])].join('\n');
+  return [`CASE ${caseRef(c)}`,`Up to: ${stName(c,nowStage(c))||'all stages complete'}`+(c.due?`. Final deadline: ${auDate(c.due)}`:''),...its.filter(i=>!i.done).map(line),...(missing(c).length?['People:',...missing(c).map(([v,t,w])=>hideNames(c,`${v.who}${v.role&&v.who!==REP?` (${lower(say(roleName(v.role),c))})`:''}: ${t}${w?', '+w:''}${v.hold?.check?', check back '+auDate(v.hold.check):''}`))]:[]),...(()=>{const l=ivs(c.id).filter(v=>!v.from&&!v.no&&logOf(v).length&&!heard(logOf(v)));return l.length?['Not reached yet:',...l.map(v=>hideNames(c,v.who)+': '+triesOf(logOf(v)))]:[]})(),`Case details: ${[c.state||'state not set',{phys:'physical injury',mind:'mental health'}[c.claim]||'physical or mental health not set',{yes:'cross-border',no:'not cross-border'}[c.cross]||'cross-border not set',{emp:'employee',con:'contractor',sole:'sole trader'}[c.work]||'employee or contractor not set',c.solicitor?'solicitor':'no solicitor known'].join(', ')}`,...(its.some(i=>i.done)?['Finished:',...its.filter(i=>i.done).map(line)]:[])].join('\n');
 }
 const SHARED=`If you are reading this as jobs.txt in the folder Case Desk shares with you:
 - Read this file again each time, because Case Desk keeps it up to date.
@@ -1380,7 +1473,7 @@ function readClaude(text){
   let c=null;const out=[],seen=new Set();text=text.slice(0,60000);const at=text.search(/CASE DESK UPDATE/i);if(at>=0)text=text.slice(at).replace(/^.*(\n|$)/,'');
   for(let raw of text.split(/\r?\n/)){
     const l=raw.replace(/^[\s>*•`-]+|[\s*`]+$/g,'').replace(/\*\*/g,'');if(/^end\b[.:]?$/i.test(l)){if(at>=0)break;continue}if(!l)continue;
-    const bad=why=>out.push({c,line:l,say:why,bad:true}),m=l.match(/^(case|done|not done|chased|follow-?\s?up|booked|due|on hold|hold|resume|said no|said yes|more changes|won['’]?t sign|notice(?: sent)?|time|to-?\s?do|waiting|interview|no\s?statement|note|write|file|transcribe|hide)\s*:\s*(.*)$/i);
+    const bad=why=>out.push({c,line:l,say:why,bad:true}),m=l.match(/^(case|done|not done|chased|follow-?\s?up|booked|due|on hold|hold|resume|contact|can['’]?t reach|called off|interpreter|support|under 18|case details|said no|said yes|more changes|won['’]?t sign|notice(?: sent)?|time|to-?\s?do|waiting|interview|no\s?statement|note|write|file|transcribe|hide)\s*:\s*(.*)$/i);
     if(!m){if(at>=0)bad("Case Desk couldn't read this line");continue}
     const verb=m[1].toLowerCase().replace(/[-\s'’]/g,''),parts=m[2].split('|').map(s=>s.trim()),v=parts[0];
     if(verb==='case'){const k=refKey(v),hit=k?openCases().filter(x=>refKey(caseRef(x))===k):[];c=hit.length===1?hit[0]:null;if(!c)bad(hit.length?'More than one open case has this number':'No open case has this number');continue}
@@ -1395,6 +1488,24 @@ function readClaude(text){
       else if(verb==='morechanges')st('dper')?.done&&!st('sign')?.done?add('Another round of changes to the statement from '+p.who,()=>moreChanges(theIv(id))):bad('There is no draft out for '+p.who+' to change');
       else !st('sign')||st('sign').done||!st('st')?.done?bad('There is no statement waiting for a signature from '+p.who):!why?bad('Their reason for not signing is missing'):add(`${p.who} won't sign (${why})`,()=>setUnsigned(theIv(id),why));
       continue;
+    }
+    if(['contact','cantreach','calledoff','interpreter','support','under18'].includes(verb)){
+      const p=whoIs(kase,v);if(!p){bad(`It isn't clear who "${v}" is on this case`);continue}const id=p.id,rest=showNames(kase,parts.slice(1).join(' ')).trim();
+      if(verb==='contact'){
+        const w=(parts[1]||'').toLowerCase(),got=/no answer|didn.?t answer|rang out/.test(w)?'none':/message|voicemail/.test(w)?'left':/spoke|talked/.test(w)?'spoke':/repl/.test(w)?'reply':/text|sms/.test(w)?'text':/email/.test(w)?'email':'',ds=parts.slice(2).join(' '),d=askDate(ds)||(/\d[\/.-]\d/.test(ds)?'':today()),t=readTime(ds.replace(/\d+[\/.-]\d+[\/.-]\d+/,'')),m=ds.match(/\b(\d+) ?min/i);
+        if(!got)bad('It isn\'t clear what happened. Use no answer, left a message, spoke, text, email or replied');else if(!d||d>today())bad('The date is not clear');
+        else{const dup=S.log.some(l=>l.iv===rootIv(p).id&&l.got===got&&l.date===d&&l.time===t);add(`${p.who}: ${lower(GOT[got][1])}, ${nice(d)}${t?' at '+clock(t):''}${m?`, with ${m[1]} min on the run sheet`:''}${dup?' (already there)':''}`,()=>addLog(theIv(id),got,d,t,'',m?+m[1]:0),dup)}
+      }else if(p.no||p.state===3||wasHeld(p)&&verb!=='contact')bad(p.who+(p.no?' is already marked as a no':' has already been interviewed'));
+      else if(verb==='cantreach')add(`Couldn't reach ${p.who}`,()=>{const x=theIv(id),l=logOf(x);setNo(x,rest||(l.length?'Tried '+triesOf(l):''),true)});
+      else if(verb==='calledoff')p.at?add(`Take off the booked time for ${p.who}`,()=>change(()=>unbook(theIv(id)))):bad(p.who+' has no time booked');
+      else{const off=/^(no|none|not needed)$/i.test(rest),k={interpreter:'interp',support:'support',under18:'minor'}[verb],val=k==='minor'?!off:off?'':rest||'yes';add(`${p.who}: ${k==='minor'?off?'not under 18':'under 18':off?'no '+(k==='interp'?'interpreter':'support person'):(k==='interp'?'interpreter':'support person')+(rest?', '+rest:'')}`,()=>{const x=theIv(id);x[k]=val;change(()=>contactJobs(x,theCase(x.caseId),S.items));syncStage(x.caseId,2)})}
+      continue;
+    }
+    if(verb==='casedetails'){
+      const all=[v,...parts.slice(1)].join(','),o={},say2=[];for(let w of all.split(/[,;]| and /i)){w=w.trim();if(!w)continue;const l=w.toLowerCase(),no=/^(no|not)\b/.test(l),st=readState(w);
+        const hit=/initial report/.test(l)?['initial',!no,no?'no initial report':'wants an initial report']:/solicitor|lawyer/.test(l)?['solicitor',no?'':kase.solicitor||NOSOL,no?'no solicitor':'the worker has a solicitor']:/cross/.test(l)?['cross',no?'no':'yes',no?'not cross-border':'cross-border']:/mental|psych/.test(l)?['claim','mind','mental health']:/physical/.test(l)?['claim','phys','physical injury']:/sole trader/.test(l)?['work','sole','sole trader']:/contractor/.test(l)&&!no?['work','con','contractor']:/employee|contractor/.test(l)?['work','emp','employee']:st?['state',st,st]:null;
+        if(hit){o[hit[0]]=hit[1];say2.push(hit[2])}else bad(`"${w}" isn't one of the case details`)}
+      if(say2.length)add('Case details: '+say2.join(', '),()=>setAnswers(theCase(kase.id),o));continue;
     }
     if(/^notice/.test(verb)){const d=askDate(v),p=ivs(kase.id).find(x=>x.role==='wrk'&&!x.follow);kase.state!=='NSW'||!p?bad('The interview notice is only for a claimant in NSW'):!d||d>today()?bad('The date the notice was sent is not clear'):add(`The interview notice was sent ${nice(d)}, so the earliest interview is ${nice(addNsw(d,5))}`,()=>setNotice(theIv(p.id),d));continue}
     if(verb==='time'){
@@ -1415,7 +1526,8 @@ function readClaude(text){
       else if(verb==='nostatement')!optional(i)?bad(name+' is not an optional statement'):add('No statement needed from '+theIv(i.iv).who,()=>noSt(i.iv));
       else if(verb==='due'){const d=askDate(parts[1]);!d?bad('The date for '+name+' is not clear'):i.done?bad(name+' is already done'):add(`${i.who==='other'?'Chase':'Do'} ${name} by ${nice(d)}`,()=>{const x=item(id);if(x.who==='other')x.chaseOn=d;else{x.due=d;if(x.k==='int'&&theIv(x.iv))theIv(x.iv).at=d}})}
       else if(verb==='booked'){
-        const d=askDate(parts[1]),iv=i.iv&&theIv(i.iv),t=readTime(parts.slice(1).join(' ').replace(/\d+[\/.-]\d+[\/.-]\d+/,'')),how=(parts.slice(1).find(x=>/^(phone|video)$/i.test(x.trim()))||'').trim().toLowerCase(),zn=t?readState(parts.slice(1).join(' ')):'',bk=t&&d?toBris(zn,d,t):{date:d,time:t};!iv||!['ask','int'].includes(i.k)?bad(name+' is not an interview'):S.items.some(x=>x.iv===iv.id&&x.k==='int'&&x.done)?bad('That interview is already done'):!d?bad('The date for '+name+' is not clear'):add(`Book the interview with ${nm(iv)} for ${nice(bk.date)}${t?' at '+clock(bk.time)+(zn?` Brisbane time (${clock(t)} in ${zn})`:''):', no time given'}${how?' by '+how:''}${rootIv(iv).hold?', and take them off hold':''}`,()=>setBooking(iv.id,bk.date,bk.time,how))}
+        const d=askDate(parts[1]),iv=i.iv&&theIv(i.iv),t=readTime(parts.slice(1).join(' ').replace(/\d+[\/.-]\d+[\/.-]\d+/,'')),how={phone:'phone',video:'video',person:'person',written:'written'}[(parts.slice(1).join(' | ').match(/\| ?(?:by |in )?(phone|video|person|written)\b/i)||[])[1]?.toLowerCase()]||'',ln=parts.slice(1).join(' ').match(/\b(\d+(?:\.5)?) ?(min|h(?:ou)?rs?\b)/i),len=ln?Math.round(+ln[1]*(/^m/i.test(ln[2])?1:60)):0,zn=t?readState(parts.slice(1).join(' ')):'',bk=t&&d?toBris(zn,d,t):{date:d,time:t};!iv||!['ask','int'].includes(i.k)?bad(name+' is not an interview'):S.items.some(x=>x.iv===iv.id&&x.k==='int'&&x.done)?bad('That interview is already done'):!d?bad('The date for '+name+' is not clear'):add(`Book the interview with ${nm(iv)} for ${nice(bk.date)}${t?' at '+clock(bk.time)+(zn?` Brisbane time (${clock(t)} in ${zn})`:''):', no time given'}${how?{phone:' by phone',video:' by video',person:' in person',written:', written questions'}[how]:''}${len?', '+hrs(len):''}${rootIv(iv).hold?', and take them off hold':''}`,()=>{if(len)theIv(iv.id).len=len;setBooking(iv.id,bk.date,bk.time,how)})}
+      else if(verb==='followup'&&/by email/i.test(parts.slice(1).join(' '))){const iv=i.iv&&theIv(i.iv);!iv||!['st','int'].includes(i.k)||!wasHeld(iv)?bad(name+' is not a finished interview or its statement'):S.items.some(x=>x.iv===iv.id&&x.k==='fua'&&!x.done)?bad('Extra questions are already on the list for '+iv.who):add('Extra questions by email for '+iv.who+'. The statement waits for the answers',()=>byEmail(iv.id))}
       else{const iv=i.iv&&theIv(i.iv),open=iv&&S.ivs.some(x=>x.from===iv.id&&x.state!==3);!iv||!['st','int','sign'].includes(i.k)?bad(name+' is not an interview or a statement'):open||(i.k==='st'&&!i.done&&locked(i)&&S.ivs.some(x=>x.caseId===kase.id&&x.follow&&x.state!==3&&stOf(x)===i))?bad('A follow-up is already booked in for '+iv.who):add('Follow-up interview needed with '+iv.who+(iv.nost?'':'. The statement waits for it'),()=>addFollow(iv.id,1))}
       continue;
     }
@@ -1439,6 +1551,11 @@ function pChanges(){
   let last;const good=CH.filter(x=>!x.bad),bad=CH.filter(x=>x.bad);
   show(`<h2>${good.length?'Check these changes':'Nothing to change'}</h2><p>${good.length?"Nothing has changed yet. Untick anything that isn't right.":CH.length?'Case Desk couldn\'t use any of it. Ask Claude to try again, using the job list you copied.':'Paste the whole answer, from CASE DESK UPDATE to END.'}</p><form data-form="cdo">${CH.map((x,n)=>x.bad?'':`${last!==(last=x.c.id)?`<h3>${esc(label(x.c))}</h3>`:''}<label class="chk" style="padding:7px 0"><input type="checkbox" name="n${n}" ${x.on?'checked':''}><span>${esc(x.say)}</span></label>`).join('')}
   ${bad.length?`<h3>Not used</h3>${bad.map(x=>`<p style="margin:6px 0"><b>${esc(x.say)}</b><br><span class="s" style="overflow-wrap:anywhere">${esc(x.line)}</span></p>`).join('')}`:''}<div class="end">${good.length?'<button class="main">Update Case Desk</button>':''}${CF.length?'<button type="button" data-act="cbin">Don\'t use this update</button>':'<button type="button" data-act="cback">Go back</button>'}</div></form>`);
+}
+/* a few extra questions by email: the statement waits for the answers, and nobody has to book another interview */
+function byEmail(id){
+  const v=theIv(id),st=stOf(v),a=newItem(v.caseId,{title:'Send the extra questions by email',kind:'Email',k:'fuq',iv:id,stage:2,due:in2(today())}),b=newItem(v.caseId,{title:'Answers to the extra questions',kind:'Email',who:'other',k:'fua',iv:id,stage:2,after:a.id,person:v.who,contact:numberOf(v)});
+  change(()=>{S.items.push(a,b);if(st&&!st.done){dropSoon(st);st.after=b.id}});syncStage(v.caseId,2);
 }
 function addFollow(id,now){ // returns the task to schedule it
     const old=theIv(id),c=theCase(old.caseId),st=stOf(old),sign=st&&S.items.find(i=>i.iv===st.iv&&i.k==='sign');
@@ -1486,7 +1603,7 @@ function setIv(id,n){
   change(()=>{
     if(!n)dropSoon(a.find(i=>i.k==='st'));
     const upto={0:-1,1:2,2:2,3:4}[n];
-    for(const i of a){const z=ivIx(i.k);if(z<0){if(n!==2&&!i.done&&i.k!=='copy')i.done=today()}else if(z<=upto){if(!i.done)i.done=today()}else if(n<2&&i.done&&z>=2)i.done=''}
+    for(const i of a){const z=ivIx(i.k);if(z<0){if(n!==2&&!i.done&&!['copy','fuq','fua'].includes(i.k))i.done=today()}else if(z<=upto){if(!i.done)i.done=today()}else if(n<2&&i.done&&z>=2)i.done=''}
     if(n===2&&!a.some(i=>i.k==='again'&&!i.done))S.items.push(newItem(c.id,{title:'Reclarify a few points',kind:'Phone call',k:'again',iv:id,stage:2}));
     v.state=n;
   });
@@ -1532,7 +1649,7 @@ const act={
   undone(id){const i=item(id);snap();reopen(i);syncAll(i.caseId,i.stage);save();draw();pCase(i.caseId);toast('Back on the list.',undoBtn)},
   stage(id,el){const c=theCase(id),n=+el.dataset.n,open=inStage(c,n).filter(i=>!i.done).length;
     if(c.stages[n]){snap();c.stages[n]=false;save();draw();pCase(id);toast('Stage reopened.',undoBtn)}else if(open)askStage(c,n,open);else act.stage2(id,el)},
-  stage2(id,el){const c=theCase(id),n=+el.dataset.n;snap();change(()=>{const a=inStage(c,n).filter(i=>!i.done);a.forEach(i=>i.done=today());a.forEach(ivFollows);if(n===2)ivs(id).forEach(v=>v.state=3)});if(n!==2)syncStage(id,2);c.stages[n]=true;save();draw();pCase(id);toast(`${STAGES[n]} complete.`,undoBtn)},
+  stage2(id,el){const c=theCase(id),n=+el.dataset.n;snap();change(()=>{const a=inStage(c,n).filter(i=>!i.done);a.forEach(i=>i.done=today());a.forEach(ivFollows);if(n===2)ivs(id).forEach(v=>v.state=3)});if(n!==2)syncStage(id,2);c.stages[n]=true;save();draw();pCase(id);toast(`${stName(c,n)} complete.`,undoBtn)},
   undo(){if(!undoTo)return;const wasCase=D.open;S=clean(JSON.parse(undoTo));undoTo=null;save();draw();if(wasCase)shut();hideToast();toast('Undone.')},
   tpause(){const t=S.timer,n=Date.now();if(t.paused){t.start=n;t.paused=false}else{t.held=ran(t);t.start=n;t.paused=true}save();draw()},
   tstop(){const m=Math.max(1,Math.round(ran(S.timer)/60000));if(m<240)return endTimer(m);show(`<h2>Was that really ${hrs(m)}?</h2><p>The timer ran for a long time. Fix the minutes if you forgot to stop it.</p><form data-form="tend"><div class="f">${field('mins','Minutes',m,'type="number" min="1" max="1440" required inputmode="numeric"')}</div><div class="end"><button class="main">Save time</button><button type="button" data-act="close">Keep it running</button></div></form>`)},
@@ -1553,6 +1670,11 @@ const act={
   delitem(id){const i=item(id);snap();change(()=>{S.items=S.items.filter(x=>x.id!==id);S.items.forEach(x=>{if(x.after===id)x.after=i.after})});syncStage(i.caseId,i.stage);save();draw();shut();toast('Task deleted.',undoBtn)},
   adddoc(id,el){addDoc(id,el.dataset.t)}, deldoc(id,el){snap();theCase(id).docs.splice(+el.dataset.n,1);save();draw();pCase(id);toast('Removed.',undoBtn)},
   newiv(id){pIv(id)}, newwit(id){pIv(id,'wit')}, editiv(id){pIv(theIv(id).caseId,'',id)},
+  log(id){pLog(id)}, logs(id){pLogs(id)}, logas(id){$('#f-got').value=id;const f=D.querySelector('form');if(f.reportValidity())f.requestSubmit()},
+  dellog(id,el){snap();S.log=S.log.filter(l=>l.id!==id);save();draw();pLogs(el.dataset.v);toast('Removed. Its time is still on the run sheet.',undoBtn)},
+  byemail(id){snap();byEmail(id);save();draw();pCase(theIv(id).caseId);toast('Added to the list. The statement waits for the answers.',undoBtn)},
+  calloff(id){const v=theIv(id);snap();change(()=>unbook(v));save();draw();pCase(v.caseId);toast('The time is off. What was ready is still ticked.',undoBtn)},
+  lost(id){const v=theIv(id),l=logOf(v);snap();setNo(v,l.length?'Tried '+triesOf(l):'',true);save();draw();pCase(v.caseId);toast('Marked. Tell the client.',undoBtn)},
   saidno(id){pNo(id)}, hold(id){pHold(id)}, nosign(id){pSign(id)}, notice(id){pNotice(id)},
   resume(id){const v=rootIv(theIv(id));snap();resume(v);save();draw();pCase(v.caseId);toast(`${v.who} is going again. Pick a time next if one isn't booked.`,undoBtn)},
   saidyes(id){const v=theIv(id);snap();setYes(v);save();draw();pCase(v.caseId);toast(`${v.who} is back on, with what was finished still ticked.`,undoBtn)},
@@ -1560,7 +1682,7 @@ const act={
   ipdback(id,el){ipdOn(id,el.dataset.next)}, ipdgo(id,el){ipdOn(id,el.dataset.next,1)},
   short(id){snap();theIv(id).short=today();save();draw();pPrep(id);toast('Noted that everyone agreed.',undoBtn)},
   morewit(id){ // extra witnesses often come up in the worker's interview
-    const c=theCase(id);snap();const a=newItem(id,{title:'Request additional witnesses from the employer',kind:'Email',k:'wex',stage:2});
+    const c=theCase(id);snap();S.items.push(newItem(id,{title:'Tell the client there may be more witnesses',kind:'Email',k:'wext',stage:2,due:today()}));const a=newItem(id,{title:'Request additional witnesses from the employer',kind:'Email',k:'wex',stage:2});
     S.items.push(a,newItem(id,{title:'Additional witness details from the employer',kind:'Documents',who:'other',k:'wexb',stage:2,after:a.id,person:c.employerContact||c.employer||'Employer'}));syncStage(id,2);save();draw();pCase(id);toast('Added to the list.',undoBtn)},
   nolink(id,el){const v=theIv(id);snap();change(()=>{v.nolink=true;contactJobs(v,theCase(v.caseId),S.items)});syncStage(v.caseId,1);save();draw();if(el.dataset.stay)pCase(v.caseId);else shut();toast('No Teams meeting needed.',undoBtn)},
   nost(id,el){
@@ -1576,7 +1698,7 @@ const act={
   sent(id){snap();setPrep(theIv(id),'confirm',true);save();draw();pPrep(id);toast('Confirmation ticked off.',undoBtn)},
   delx(id,el){snap();theIv(id).extra.splice(+el.dataset.n,1);save();draw();pPrep(id);toast('Removed.',undoBtn)},
   cmail(id,el){const c=theCase(theIv(id).caseId),a=document.createElement('a');a.href=`mailto:${encodeURIComponent(el.dataset.to).replace('%40','@')}?subject=${encodeURIComponent('Interview time'+(c.ref?': '+c.ref:''))}&body=${encodeURIComponent($('#f-msg').value.replace(/\n/g,'\r\n'))}`;a.click()},
-  async gcal(id){const v=theIv(id),c=theCase(v.caseId),o={do:'new',date:v.at,time:v.time,ref:c.ref,worker:c.worker};
+  async gcal(id){const v=theIv(id),c=theCase(v.caseId),o={do:'new',date:v.at,time:v.time,ref:c.ref,worker:c.worker,mins:String(v.len||60)};
     if(APP)try{await calDo(o);watchCal=Date.now()}catch(e){return toast(e.message)}else open('https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('Interview '+surname(c.worker)+(c.ref?' ('+c.ref+')':'')),'_blank','noopener');
     toast('Save it in Google Calendar. It shows the case number, not the name.'+(G.state==='off'?' Then tick it off here.':''))}, pmail(){pMail()},
   async mcheck(){try{await mailDo({do:'check'});draw();toast(M.state==='ok'?'Checked.':'Gmail could not be reached.')}catch(e){toast(e.message)}},
@@ -1604,9 +1726,9 @@ const act={
   closecase(id){snap();theCase(id).closed=today();save();draw();shut();toast('Case closed.',undoBtn)},
   reopen(id){snap();theCase(id).closed='';save();draw();pCase(id);toast('Case reopened.',undoBtn)},
   delcase(id){sure('Delete this case, its tasks and its time?','Delete case','delcase2',id)},
-  delcase2(id){snap();S.cases=S.cases.filter(c=>c.id!==id);S.items=S.items.filter(i=>i.caseId!==id);S.ivs=S.ivs.filter(v=>v.caseId!==id);S.time=S.time.filter(t=>t.caseId!==id);if(S.timer?.caseId===id)S.timer=null;save();draw();shut();toast('Case deleted.',undoBtn)},
+  delcase2(id){snap();S.cases=S.cases.filter(c=>c.id!==id);S.items=S.items.filter(i=>i.caseId!==id);S.ivs=S.ivs.filter(v=>v.caseId!==id);S.time=S.time.filter(t=>t.caseId!==id);S.log=S.log.filter(t=>t.caseId!==id);if(S.timer?.caseId===id)S.timer=null;save();draw();shut();toast('Case deleted.',undoBtn)},
   fresh(){sure(S.sample?'Clear the made-up cases? Any you added yourself will stay.':'Clear every case on this computer?','Clear','fresh2')},
-  fresh2(){snap();const keep=S.sample?S.cases.filter(c=>!c.sample):[],mineIds=new Set(keep.map(c=>c.id)),own=x=>mineIds.has(x.caseId);S={...blank(),name:S.name,chaseDays:S.chaseDays,skip:S.skip,share:S.share,moves:S.moves,tpl:S.tpl,fill:S.fill,cases:keep,items:S.items.filter(own),ivs:S.ivs.filter(own),time:S.time.filter(own)};if(bad)force=true;bad=false;save();draw();shut();toast('Cleared.',undoBtn)},
+  fresh2(){snap();const keep=S.sample?S.cases.filter(c=>!c.sample):[],mineIds=new Set(keep.map(c=>c.id)),own=x=>mineIds.has(x.caseId);S={...blank(),name:S.name,chaseDays:S.chaseDays,skip:S.skip,share:S.share,moves:S.moves,tpl:S.tpl,fill:S.fill,mins:S.mins,log:S.log.filter(own),cases:keep,items:S.items.filter(own),ivs:S.ivs.filter(own),time:S.time.filter(own)};if(bad)force=true;bad=false;save();draw();shut();toast('Cleared.',undoBtn)},
   demo(){if(!S.cases.some(c=>!c.sample))act.demo2();else sure('Replace your cases with the made-up ones? Save a backup first.','Replace','demo2')},
   demo2(){snap();S={...samples(),skip:S.skip,share:S.share,moves:S.moves,tpl:S.tpl,fill:S.fill};if(bad)force=true;bad=false;save();draw();shut();toast('Made-up cases loaded.',undoBtn)},
   backup(){if(bad)return toast('Restore a backup first.');pBackup()},
@@ -1614,6 +1736,7 @@ const act={
   async notify(){await Notification.requestPermission();pSettings();remind()},
 };
 const forms={
+  log(o,id){const v=theIv(id);snap();const m=addLog(v,o.got,o.date,o.time,o.note.trim(),o.mins===''?undefined:Math.max(0,Math.round(+o.mins)||0));save();draw();pCase(v.caseId);toast(`${GOT[o.got][1]}. Saved${m?`, with ${m} min on the run sheet`:''}.`,undoBtn)},
   hold(o,id){const v=theIv(id),was=!!v.hold;snap();setHold(v,o.why.trim(),o.check);save();draw();pCase(v.caseId);toast(was?`Still on hold. Check back ${when(o.check)}.`:`${v.who} is on hold. Tell the client, and check back ${when(o.check)}.`,undoBtn)},
   saidno(o,id){const v=theIv(id);snap();setNo(v,o.why.trim());save();draw();pCase(v.caseId);toast(`${v.who} said no. Get it in writing, then tell the client.`,undoBtn)},
   nosign(o,id){const v=theIv(id);snap();setUnsigned(v,o.why.trim());save();draw();pCase(v.caseId);toast('Finished without a signature. Tell the client why.',undoBtn)},
@@ -1628,7 +1751,7 @@ const forms={
   async cal(o){const b=$('#cgo');b.disabled=true;b.textContent='Connecting...';try{await calDo({do:'connect',link:o.link});shut();draw();toast('Google Calendar connected.')}catch(e){toast(e.message);b.disabled=false;b.textContent='Connect'}},
   extra(o,id){snap();theIv(id).extra.push({t:o.t.trim(),done:false});save();draw();pPrep(id);$('#f-t').focus()},
   link(o,id,f){let l=o.link.trim();if(l&&!/^[a-z]+:/i.test(l))l='https://'+l;if(l&&!okLink(l))return toast('That doesn\'t look like a link. It should start with https://');snap();theIv(id).link=l;if(l)setPrep(theIv(id),'link',true);save();draw();f.dataset.back==='confirm'?pConfirm(id):pPrep(id);toast(l?'Link saved.':'Link removed.',undoBtn)},
-  book(o,id,f){const v=theIv(id),c=theCase(v.caseId);snap();const moved=v.at&&(v.at!==o.at||v.time!==o.time);if(moved){setPrep(v,'confirm',false);v.prep.cal=false}v.at=o.at;v.time=o.time;if(v.how&&v.how!==o.how)setPrep(v,'confirm',false);v.how=o.how;if(o.how==='video')v.nolink=false;
+  book(o,id,f){const v=theIv(id),c=theCase(v.caseId);snap();const moved=v.at&&(v.at!==o.at||v.time!==o.time);if(moved){setPrep(v,'confirm',false);v.prep.cal=false}v.at=o.at;v.time=o.time;if(v.how&&v.how!==o.how)setPrep(v,'confirm',false);v.how=o.how;if(o.how==='video')v.nolink=false;v.len=+o.len||0;v.place=o.place.trim();v.support=o.support.trim();v.interp=o.interp.trim();v.minor=!!o.minor;
     const a=S.items.filter(i=>i.iv===id&&!i.done);
     change(()=>{for(const i of a){if(i.k==='ask')i.done=today();if(i.k==='int')i.due=o.at}contactJobs(v,c,S.items)});syncStage(c.id,1);syncStage(c.id,2);save();draw();if(f.dataset.stay==='prep')pPrep(id);else if(f.dataset.stay)pCase(c.id);else shut();if(early(v)&&f.dataset.stay!=='prep')pPrep(id);toast(`${moved?'New time, so confirm it and update the calendar again. ':''}Interview booked for ${when(o.at)}${o.time?' at '+clock(o.time):''}.`,undoBtn)},
   async mail(o){const b=$('#mgo');b.disabled=true;b.textContent='Connecting...';try{await mailDo({do:'connect',user:o.user,pass:o.pass});view='mail';shut();draw();toast('Gmail connected.')}catch(e){toast(e.message);b.disabled=false;b.textContent='Connect'}},
@@ -1640,10 +1763,10 @@ const forms={
     const [v,a]=buildIv(c,name,contact,'',o.role);S.ivs.push(v);S.items.push(...a);a.forEach(startWait);syncStage(id,1);syncStage(id,2);save();draw();pCase(id);toast(o.role==='wit'?'Witness added.':'Interview added.',undoBtn)},
   async flook(o,_,f){const b=f.querySelector('button.main');b.disabled=true;b.textContent='Looking...';try{const d=await fLook(o.path);pFound(d.cut)}catch(e){toast(e.message);b.disabled=false;b.textContent='Find my cases'}},
   fadd(){fKeep();const pick=F.filter(r=>r.on&&!gone(r)),bare=pick.find(r=>!r.worker.trim());if(bare){const el=D.querySelector(`[data-f="${F.indexOf(bare)}"][name=worker]`),d=el.closest('details');if(d)d.open=true;el.focus();return toast(`Type the worker's surname for ${bare.name}, or untick it. The name is how you'll find the case.`)}
-    snap();for(const r of pick){const c={id:uid(),closed:'',red:[],names:null,senders:[],stages:STAGES.map(()=>false),...caseVals(r),folder:from+'\\'+r.path},[v,a]=buildCase(c);a.forEach(i=>{if(i.due<today())i.due=''});S.cases.push(c);S.items.push(...a);S.ivs.push(...v);atStage(c,+r.upto)}
+    snap();for(const r of pick){const c={id:uid(),closed:'',red:[],names:null,senders:[],stages:STAGES.map(()=>false),...caseVals(r),initial:wantsInitial(r),folder:from+'\\'+r.path},[v,a]=buildCase(c);a.forEach(i=>{if(i.due<today())i.due=''});S.cases.push(c);S.items.push(...a);S.ivs.push(...v);atStage(c,+r.upto)}
     save();view='cases';draw();shut();toast(`${plural(pick.length,'case','cases')} added.`,undoBtn)},
-  newcase(o){snap();const c={id:uid(),closed:'',red:[],names:null,senders:[],stages:STAGES.map(()=>false),...caseVals(o)};S.cases.push(c);if(o.steps){const [v,a]=buildCase(c);S.items.push(...a);S.ivs.push(...v)}save();draw();pCase(c.id);toast('Case added.',undoBtn)},
-  case(o,id){snap();const c=theCase(id),v=caseVals(o),was={...c};Object.assign(c,v);if(c.got&&was.got&&c.got!==was.got)for(const i of S.items)if(i.caseId===id&&!i.done&&HRS48.includes(i.k)&&i.due===plus(was.got,2))i.due=plus(c.got,2);if(c.state!==was.state)change(()=>ivs(id).forEach(x=>contactJobs(x,c,S.items)));for(const x of ivs(id))if(x.who===was.worker)renameIv(x,c.worker);else if(x.role==='rep'&&x.who===(was.employerContact||REP))renameIv(x,c.employerContact||REP);for(const i of S.items)if(i.caseId===id&&!i.done&&i.person){if(i.person===was.worker)i.person=c.worker;else if(i.person===(was.employerContact||was.employer||'Employer'))i.person=c.employerContact||c.employer||'Employer';else if(i.person===(was.client||'Client'))i.person=c.client||'Client'}save();draw();pCase(id);toast('Saved.',undoBtn)},
+  newcase(o){snap();const c={id:uid(),closed:'',red:[],names:null,senders:[],stages:STAGES.map(()=>false),...caseVals(o),initial:wantsInitial(o)};S.cases.push(c);if(o.steps){const [v,a]=buildCase(c);S.items.push(...a);S.ivs.push(...v)}save();draw();pCase(c.id);toast('Case added.',undoBtn)},
+  case(o,id){snap();const c=theCase(id),v=caseVals(o),was={...c};Object.assign(c,v);if(c.got&&was.got&&c.got!==was.got)for(const i of S.items)if(i.caseId===id&&!i.done&&HRS48.includes(i.k)&&i.due===plus(was.got,2))i.due=plus(c.got,2);for(const x of ivs(id))if(x.who===was.worker)renameIv(x,c.worker);else if(x.role==='rep'&&x.who===(was.employerContact||REP))renameIv(x,c.employerContact||REP);for(const i of S.items)if(i.caseId===id&&!i.done&&i.person){if(i.person===was.worker)i.person=c.worker;else if(i.person===(was.employerContact||was.employer||'Employer'))i.person=c.employerContact||c.employer||'Employer';else if(i.person===(was.client||'Client'))i.person=c.client||'Client'}const an={initial:!!o.initial};if(['state','claim','cross','work','solicitor'].some(k=>c[k]!==was[k])||an.initial!==was.initial)setAnswers(c,an);save();draw();pCase(id);toast('Saved.',undoBtn)},
   item(o,id){snap();const v={title:o.title.trim(),kind:o.kind,who:o.who,person:o.person.trim(),contact:o.contact.trim(),since:o.since,chaseOn:o.chaseOn,due:o.due,after:o.after,allIv:!!o.allIv,stage:+o.stage},was=id?item(id).stage:v.stage,cid=id?item(id).caseId:o.caseId;
     if(id){Object.assign(item(id),v);const x=item(id);if(x.k==='int'&&theIv(x.iv))theIv(x.iv).at=x.due}else S.items.push(newItem(o.caseId,v));syncStage(cid,v.stage);if(was!==v.stage)syncStage(cid,was);save();draw();shut();toast('Saved.',undoBtn)},
   chase(o,id){snap();const i=item(id);i.chased.push(today());i.chaseOn=o.next;save();draw();shut();toast(`Noted. Chase again ${when(o.next)}.`,undoBtn)},
@@ -1661,7 +1784,10 @@ const forms={
   async unlock(o){let d;try{d=clean(JSON.parse(await unlock(locked_,o.p1)))}catch(e){return toast('That password did not work, or the file is damaged. Nothing was changed.')}locked_=null;useBackup(d)},
   settings(o){S.name=o.name.trim();S.chaseDays=+o.chaseDays;save();draw();shut();toast('Saved.')},
 };
-const caseVals=o=>Object.fromEntries(['worker','ref','client','due','got','solicitor','employer','employerContact','type','state','notes'].map(k=>[k,(o[k]||'').trim()]));
+const caseVals=o=>Object.fromEntries(['worker','ref','client','due','got','solicitor','employer','employerContact','type','state','notes','claim','cross','work'].map(k=>[k,(o[k]||'').trim()]));
+const wantsInitial=o=>!!o.initial||!!o.client&&S.cases.some(c=>c.initial&&c.client.toLowerCase()===o.client.trim().toLowerCase()); // the same as this client's other cases
+/* puts an answer about the case in, with the jobs that go with it */
+function setAnswers(c,o){Object.assign(c,o);change(()=>{caseJobs(c,S.items,S.ivs,{chase:S.chaseDays});ivs(c.id).forEach(v=>contactJobs(v,c,S.items))});c.stages.forEach((d,n)=>{if(inStage(c,n).length)syncStage(c.id,n)})}
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b)act[b.dataset.act](b.dataset.id,b);else if(e.target===D)shut()});
 document.addEventListener('change',e=>{const id=e.target.dataset.ivdone;if(!id)return;const iv=item(id).iv;if(e.target.checked){if(ipdStop(theIv(iv)))return pIpd(iv,'done');finish(id)}else act.undone(id);pPrep(iv)});

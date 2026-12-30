@@ -158,7 +158,7 @@ namespace CaseDesk
                     case "disconnect": diary.Disconnect(); break;
                     case "check": diary.Check(); break;
                     case "link": Uri go; if (OpenLink != null && Uri.TryCreate(Str(d, "link"), UriKind.Absolute, out go) && go.Scheme == "https") OpenLink(go.AbsoluteUri); else error = "That link could not be opened."; break;
-                    case "new": string cal = Calendar(Str(d, "date"), Str(d, "time"), Str(d, "ref"), Due.Surname(Str(d, "worker"))); if (cal != null && OpenLink != null) OpenLink(cal); else error = "Set the interview date first."; break;
+                    case "new": string cal = Calendar(Str(d, "date"), Str(d, "time"), Str(d, "ref"), Due.Surname(Str(d, "worker")), Str(d, "mins")); if (cal != null && OpenLink != null) OpenLink(cal); else error = "Set the interview date first."; break;
                     default: Send(c, 400, "text/plain", new byte[0]); return;
                 }
             }
@@ -168,11 +168,11 @@ namespace CaseDesk
         }
 
         /// A filled-in new event to check and save. It carries the worker's surname and the case number only. An event with no time is all day.
-        public static string Calendar(string date, string time, string reference, string surname)
+        public static string Calendar(string date, string time, string reference, string surname, string mins = "")
         {
-            var inv = System.Globalization.CultureInfo.InvariantCulture; DateTime at; bool timed = time != "";
+            var inv = System.Globalization.CultureInfo.InvariantCulture; DateTime at; bool timed = time != ""; int len;
             if (!DateTime.TryParseExact(date + (timed ? " " + time : ""), timed ? "yyyy-MM-dd HH:mm" : "yyyy-MM-dd", inv, System.Globalization.DateTimeStyles.None, out at)) return null;
-            string f = timed ? "yyyyMMdd'T'HHmmss" : "yyyyMMdd"; DateTime end = timed ? at.AddHours(1) : at.AddDays(1);
+            string f = timed ? "yyyyMMdd'T'HHmmss" : "yyyyMMdd"; DateTime end = timed ? at.AddMinutes(int.TryParse(mins, out len) && len > 0 && len <= 600 ? len : 60) : at.AddDays(1);
             return "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + Uri.EscapeDataString("Interview" + (surname == "" ? "" : " " + surname) + (reference == "" ? "" : " (" + reference + ")")) +
                 "&dates=" + at.ToString(f, inv) + "/" + end.ToString(f, inv) + (timed ? "&ctz=Australia%2FBrisbane" : "");
         }
@@ -415,7 +415,7 @@ namespace CaseDesk
         }
         static bool Paused(Dictionary<string, object> i, HashSet<string> held)
         {
-            string k = S(i, "k"), role = k == "wem" || k == "owrk" ? "wrk" : k == "eem" || k == "orep" ? "rep" : "";
+            string k = S(i, "k"), role = k == "wem" || k == "owrk" || k == "sol1" || k == "sol2" ? "wrk" : k == "eem" || k == "orep" ? "rep" : "";
             if (k == "htell" || k == "hchk" || k == "copy" || k == "sclient") return false;
             return S(i, "iv") != "" ? held.Contains(S(i, "iv")) : role != "" && held.Contains(S(i, "caseId") + "|" + role);
         }
@@ -438,7 +438,7 @@ namespace CaseDesk
                 string key = S(v, "id") + "@" + S(v, "time"); if (seen.Contains(key)) continue;
                 object prep, back, follow; var ready = v.TryGetValue("prep", out prep) ? prep as Dictionary<string, object> : null;
                 if (vic.Contains(S(v, "caseId")) && S(v, "ipdgo") == "" && !(v.TryGetValue("follow", out follow) && follow is bool && (bool)follow) && !(ready != null && ready.TryGetValue("ipd", out back) && back is bool && (bool)back)) ipd = true;
-                seen.Add(key); said.Add((S(v, "how") == "phone" ? "Phone interview at " : S(v, "how") == "video" ? "Video interview at " : "Interview at ") + at.ToString("h:mm tt", inv).ToLowerInvariant() + Names(new[] { name }));
+                seen.Add(key); said.Add((S(v, "how") == "phone" ? "Phone interview at " : S(v, "how") == "video" ? "Video interview at " : S(v, "how") == "person" ? "In-person interview at " : "Interview at ") + at.ToString("h:mm tt", inv).ToLowerInvariant() + Names(new[] { name }));
             }
             return said.Count == 0 ? "" : string.Join(", ", said.ToArray()) + ". " + (ipd ? "The signed IPD isn't back yet. " : "") + "Click here for the number or meeting link.";
         }
