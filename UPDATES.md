@@ -6,6 +6,14 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **Start with the [guide](GUIDE.md).** It covers what the person can ask you for, how to send it to Case Desk, and what to keep out of the chat.
 
+## 3.8 (30 December 2026)
+
+**The Email page says when an address isn't being checked.** An address added only to send from is never read, so its emails don't show. The Email page and Settings now say so, with **Check it with Outlook** beside it.
+
+- Open classic Outlook first and leave it open, then click **Check it with Outlook** and **Use this one**.
+- If the address isn't in Outlook on that computer, Case Desk says so.
+- **Just add an address** in Settings is now called **Add an address to send from only**.
+
 ## 3.7 (30 December 2026)
 
 **Fixes the update that said "could not be built on this computer".** Versions 3.3 to 3.6 had a line that Windows wouldn't accept, so they couldn't be installed. Nothing was changed on computers that tried. This version has everything from those versions in it, so read those entries too.
