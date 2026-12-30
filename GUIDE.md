@@ -1,6 +1,6 @@
 # Case Desk guide for an AI assistant
 
-For Claude, or another assistant, helping someone who uses Case Desk for investigation work. It is correct for **version 3.0**. Anything newer in the [update log](UPDATES.md) replaces what this says. This page is public, so every name and number in it is made up.
+For Claude, or another assistant, helping someone who uses Case Desk for investigation work. It is correct for **version 3.1**. Anything newer in the [update log](UPDATES.md) replaces what this says. This page is public, so every name and number in it is made up.
 
 ## How to work with the person
 
@@ -26,6 +26,7 @@ You reply by saving `update.txt` in the shared folder. It always starts with `CA
 | "They're in VIC and said 11:30 their time" | `booked: CODE` with the date and `11:30 am VIC time`. Don't convert it yourself |
 | "The worker in 40112 wants to talk to a solicitor first" | `on hold: worker`, with the reason and `check` and a date |
 | "They're happy to go ahead now" | `resume: worker` |
+| "The employer gave me two witnesses for 40112" | `interview:` once for each, with their name or job and `witness` |
 | "The second witness said no" | `said no: Person 3`, with the reason if there is one |
 | "They want more changes to the statement" | `more changes: Person 2` |
 | "They won't sign it" | `won't sign: Person 2`, with their exact reason. Ask if you weren't told |
@@ -104,6 +105,7 @@ If something private is pasted by mistake, say so straight away, don't repeat it
 
 - **New case:** New case > paste the instruction email > check every box > Add case.
 - **Cases already under way (once only):** New case > Add cases from my folders instead > Find my cases > type each surname, set how far it's up to > Add cases.
+- **Adding a witness:** open the case > **Outreach** > **Add witness**. Each one gets their own list, and the button sits below for the next.
 - **After an interview:** click it in Meetings & Deadlines > tick **Interview complete** > say if a follow-up is needed. The next job is due 2 weekdays later.
 - **Someone isn't ready:** **On hold** beside their name, then **Start again** later. **Said no** asks why, and **They've agreed now** undoes it.
 - **Tried to reach someone:** **Log contact** beside their name, then click what happened.

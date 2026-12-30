@@ -6,6 +6,20 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **Start with the [guide](GUIDE.md).** It covers what the person can ask you for, how to send it to Case Desk, and what to keep out of the chat.
 
+## 3.1 (30 December 2026)
+
+**Adding witnesses is simpler.** The Outreach stage used to have one Witness Outreach job for all of them. Now it has an **Add witness** button.
+
+- **To add one:** open the case > **Outreach** > **Add witness**, and type their name and contact details. Their own list appears under their name. It starts with Witness Outreach and the interview time, and the rest is in the Interviews stage.
+- **Add witness** then sits below them for the next one. If a case has no witnesses, leave it.
+- **Don't know their name yet?** Put their job, such as "Site supervisor", and change it later with **Edit**.
+- **Waiting on the employer:** if the witness details haven't come back, that witness's outreach waits for them. When you mark the details as received, Case Desk offers **Add witness**.
+- The same button is still in the Interviews stage.
+
+**Cases already open:** witnesses already added stay as they are. The old shared Witness Outreach job goes if it wasn't done, and stays if it was.
+
+**For the AI assistant:** the line hasn't changed: `interview: Site supervisor | witness`, one line for each witness. It now adds their outreach job too.
+
 ## 3.0 (30 December 2026)
 
 **Final check before sending.** This is a new job just before the upload. Cases already open get it too.
