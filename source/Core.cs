@@ -212,7 +212,7 @@ namespace CaseDesk
                 else Send(c, 403, "text/plain", Encoding.UTF8.GetBytes("Open Case Desk from its icon."));
                 return;
             }
-            if (path != "/state" && path != "/mail" && path != "/calendar" && path != "/update" && path != "/folders") { Send(c, 404, "text/plain", new byte[0]); return; }
+            if (path != "/state" && path != "/mail" && path != "/calendar" && path != "/update" && path != "/folders" && path != "/claude") { Send(c, 404, "text/plain", new byte[0]); return; }
             if (!Same(c.Request.Headers["X-Key"], key)) { Send(c, 403, "text/plain", new byte[0]); return; }
             Interlocked.Exchange(ref heard, DateTime.UtcNow.Ticks);
             if (path == "/update")
@@ -228,6 +228,23 @@ namespace CaseDesk
                     catch (UpdateException e) { Send(c, 409, "text/plain; charset=utf-8", Encoding.UTF8.GetBytes(e.Message)); return; }
                 }
                 Send(c, 200, "application/json; charset=utf-8", Encoding.UTF8.GetBytes(updater.Json())); return;
+            }
+            if (path == "/claude")
+            {
+                try
+                {
+                    if (m == "POST")
+                    {
+                        var o = Due.Parse(Body(c, MaxBody)) as Dictionary<string, object>; string what = o == null ? "" : Due.S(o, "do");
+                        if (what == "on") Share.On(); else if (what == "off") Share.Off(); else if (what == "jobs") Share.Jobs(Due.S(o, "text"));
+                        else if (what == "open") { Share.On(); if (OpenFolder != null) OpenFolder(Share.Dir); }
+                        else if (what == "used") { object n; var names = new List<string>(); if (o.TryGetValue("names", out n) && n is IEnumerable) foreach (object x in (IEnumerable)n) names.Add(x as string); Share.Used(names); }
+                    }
+                    Send(c, 200, "application/json; charset=utf-8", Encoding.UTF8.GetBytes(Share.Json()));
+                }
+                catch (IOException e) { Send(c, 409, "text/plain; charset=utf-8", Encoding.UTF8.GetBytes("Case Desk could not use the shared folder. " + e.Message)); }
+                catch (UnauthorizedAccessException) { Send(c, 409, "text/plain; charset=utf-8", Encoding.UTF8.GetBytes("Windows would not let Case Desk use the folder " + Share.Dir + ".")); }
+                return;
             }
             if (path == "/folders")
             {
@@ -377,6 +394,58 @@ namespace CaseDesk
             if (Tasks.Count > 0) p.Add(N(Tasks.Count, "task", "tasks") + " due" + Of(Tasks));
             if (Deadlines.Count > 0) p.Add(N(Deadlines.Count, "final deadline", "final deadlines") + " close or overdue" + Of(Deadlines));
             return string.Join(", ", p.ToArray()) + ".";
+        }
+    }
+
+    /// The folder shared with Claude, when that is turned on: jobs.txt goes out with no names, and update*.txt comes back.
+    /// Nothing in an update is acted on here. The page shows it, and it is used only when the button is clicked.
+    public static class Share
+    {
+        const int MaxFile = 100000;
+        public static string Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Case Desk and Claude");
+
+        public static void On() { Directory.CreateDirectory(Dir); }
+        public static void Off() { File.Delete(Path.Combine(Dir, "jobs.txt")); }
+        public static void Jobs(string text)
+        {
+            On(); string to = Path.Combine(Dir, "jobs.txt"), part = to + ".new";
+            File.WriteAllText(part, text.Replace("\r\n", "\n").Replace("\n", "\r\n"), new UTF8Encoding(true));
+            if (File.Exists(to)) File.Delete(to);
+            File.Move(part, to);
+        }
+
+        /// Updates that have finished being written, oldest first.
+        public static List<FileInfo> Waiting()
+        {
+            var list = new List<FileInfo>(); if (!Directory.Exists(Dir)) return list;
+            foreach (var f in new DirectoryInfo(Dir).GetFiles("update*"))
+            {
+                string ext = f.Extension.ToLowerInvariant();
+                if ((ext == ".txt" || ext == ".md") && f.Length > 0 && f.Length <= MaxFile && (f.Attributes & FileAttributes.ReparsePoint) == 0 && DateTime.UtcNow - f.LastWriteTimeUtc > TimeSpan.FromSeconds(2)) list.Add(f);
+            }
+            list.Sort((a, b) => a.LastWriteTimeUtc.CompareTo(b.LastWriteTimeUtc)); return list;
+        }
+
+        public static string Json()
+        {
+            var files = new List<object>();
+            foreach (var f in Waiting()) try { files.Add(new Dictionary<string, object> { { "name", f.Name }, { "text", File.ReadAllText(f.FullName) } }); } catch (IOException) { } // still being written: next time
+            return new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.Serialize(new Dictionary<string, object> { { "dir", Dir }, { "files", files } });
+        }
+
+        /// Moves updates that have been dealt with into "used", so they are not offered again but can still be looked at.
+        public static void Used(List<string> names)
+        {
+            string used = Path.Combine(Dir, "used"); Directory.CreateDirectory(used);
+            foreach (var f in Waiting()) if (names.Contains(f.Name)) File.Move(f.FullName, Path.Combine(used, DateTime.Now.ToString("yyyyMMdd-HHmmss-fff") + " " + f.Name));
+        }
+
+        /// One line for a pop-up, or "" when there is nothing new.
+        public static string News(ICollection<string> seen)
+        {
+            bool any = false;
+            foreach (var f in Waiting()) { string k = "claude@" + f.Name + "@" + f.LastWriteTimeUtc.Ticks; if (!seen.Contains(k)) { seen.Add(k); any = true; } }
+            return any ? "Claude has sent an update. Open Case Desk to check it." : "";
         }
     }
 
