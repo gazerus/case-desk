@@ -6,6 +6,12 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **Start with the [guide](GUIDE.md).** It covers what the person can ask you for, how to send it to Case Desk, and what to keep out of the chat.
 
+## 3.10 (30 December 2026)
+
+**Marking an email done closes it.** Click **Mark done** while reading an email, and it closes and goes back to the Email page. **Undo** brings it back to the list.
+
+**Clearer wording when saving attachments.** Taking the worker's name out changes the file name only. The saved file keeps all its details, so use **Redact** before Claude helps with it.
+
 ## 3.9 (30 December 2026)
 
 **Read an email in Case Desk and save its attachments in one click.** It works for any account checked through classic Outlook, while Outlook is open.
