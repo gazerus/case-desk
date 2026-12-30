@@ -30,7 +30,7 @@ if not exist "%APP%" (
   goto fail
 )
 
-"%CSC%" /nologo /target:winexe /optimize+ /out:"%APP%\CaseDesk.new" /win32icon:source\casedesk.ico /resource:source\page.html,page.html /resource:source\redactor.html,redactor.html /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Security.dll /r:System.Web.Extensions.dll source\App.cs source\Core.cs source\Mail.cs source\Diary.cs source\Updater.cs source\Files.cs
+"%CSC%" /nologo /target:winexe /optimize+ /out:"%APP%\CaseDesk.new" /win32icon:source\casedesk.ico /resource:source\page.html,page.html /resource:source\redactor.html,redactor.html /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Security.dll /r:System.Web.Extensions.dll source\App.cs source\Core.cs source\Mail.cs source\Diary.cs source\Updater.cs source\Files.cs source\Vibe.cs
 if errorlevel 1 (
   echo The app could not be built. Any earlier version is still in place.
   goto fail

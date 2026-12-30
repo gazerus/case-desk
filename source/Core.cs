@@ -85,7 +85,7 @@ namespace CaseDesk
         readonly HttpListener http = new HttpListener();
         readonly Store store; readonly byte[] page; readonly string key;
         readonly Mailbox mail; readonly Diary diary; readonly Updater updater; public Action<string> OpenLink;
-        public Action<string> OpenFolder, OpenFile;
+        public Action<string> OpenFolder, OpenFile; public Scribe Vibe;
         readonly Finder finder; readonly byte[] hider;
         string wanted = ""; long heard;
         /// Asks the open window to show a screen when it next comes to the front.
@@ -220,7 +220,7 @@ namespace CaseDesk
                 if (Same(c.Request.QueryString["k"], key)) Send(c, 200, "text/html; charset=utf-8", hider, true); else Send(c, 403, "text/plain", new byte[0]);
                 return;
             }
-            if (path != "/files" && path != "/finder" && path != "/state" && path != "/mail" && path != "/calendar" && path != "/update" && path != "/folders" && path != "/claude") { Send(c, 404, "text/plain", new byte[0]); return; }
+            if (path != "/files" && path != "/finder" && path != "/vibe" && path != "/state" && path != "/mail" && path != "/calendar" && path != "/update" && path != "/folders" && path != "/claude") { Send(c, 404, "text/plain", new byte[0]); return; }
             if (!Same(c.Request.Headers["X-Key"], key)) { Send(c, 403, "text/plain", new byte[0]); return; }
             Interlocked.Exchange(ref heard, DateTime.UtcNow.Ticks);
             if (path == "/update")
@@ -230,6 +230,7 @@ namespace CaseDesk
                     string sent = Body(c, MaxBody);
                     try
                     {
+                        if (sent != "check" && Vibe != null && Vibe.Busy) throw new UpdateException("Case Desk is transcribing a recording. Update once that has finished.");
                         if (sent == "check") { string why = updater.Look(true); if (why != "") throw new UpdateException("Could not reach the updates page. Check the internet connection and try again. (" + why + ")"); }
                         else { string v = sent == "latest" ? updater.InstallLatest() : updater.Install(sent); Send(c, 200, "application/json; charset=utf-8", Encoding.UTF8.GetBytes("{\"installed\":\"" + v + "\"}")); return; }
                     }
@@ -242,6 +243,17 @@ namespace CaseDesk
                 if (c.Request.QueryString["data"] == "1") { if (!finder.Ready) { Send(c, 409, "text/plain", new byte[0]); return; } c.Response.ContentType = "application/octet-stream"; c.Response.Headers["Cache-Control"] = "no-store"; finder.Pour(c.Response); return; }
                 if (m == "POST") finder.Get();
                 Send(c, 200, "application/json; charset=utf-8", Encoding.UTF8.GetBytes(finder.Json())); return;
+            }
+            if (path == "/vibe" && Vibe != null)
+            {
+                if (m != "POST") { Send(c, 405, "text/plain", new byte[0]); return; }
+                try
+                {
+                    var o = Due.Parse(Body(c, 20000)) as Dictionary<string, object>; if (o == null) { Send(c, 400, "text/plain", new byte[0]); return; }
+                    Send(c, 200, "application/json; charset=utf-8", Encoding.UTF8.GetBytes(new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.Serialize(Vibe.Do(o))));
+                }
+                catch (IOException e) { Send(c, 409, "text/plain; charset=utf-8", Encoding.UTF8.GetBytes(e.Message)); }
+                return;
             }
             if (path == "/files")
             {

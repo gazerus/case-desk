@@ -6,6 +6,27 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **Start with the [guide](GUIDE.md).** It covers what the person can ask you for, how to send it to Case Desk, and what to keep out of the chat.
 
+## 2.4 (30 December 2026)
+
+**Transcribe a recording with Vibe.** Click **Transcribe a recording** on the case, pick the recording, and Case Desk gets Vibe to type it up. Or just ask Claude.
+
+- Vibe runs on your computer only, and the recording never goes to the internet. You can keep working while it runs.
+- When it's done, Case Desk plays back who said what and asks who each speaker is, such as Investigator or Worker (Claimant in NSW). Those names are used all the way through.
+- The transcript saves as a Word file in the case folder with "transcript" in its name, then **Hide the names** opens straight away. The recording and the transcript never change.
+- It needs Vibe 3.1.11 or newer. **Once only, in Vibe:** turn on **Recognize speakers** and transcribe something short, so it downloads what it needs to tell people apart.
+- Try a short recording first. It's typed up by computer, so check it against the recording. Speakers can get mixed up when people talk over each other.
+
+**Job titles are hidden too, when they belong to one person.** Claude sees whose title it is but not what it is, such as `[JOB TITLE - WITNESS 1]`. Titles for a group, such as "the forklift drivers", stay as they are.
+
+- If Case Desk can't tell whose title it is, it asks beside the transcript under **Whose job title is it?** Pick the person, **Someone not named**, or **General, leave it in**.
+- The real titles go back in when the finished statement is filed, the same as names.
+
+**For the AI assistant:**
+
+- New line for `update.txt`: `transcribe: recording`, after the `case:` line. Case Desk opens the list of recordings for them to pick from. You never see or hear the recording.
+- `[JOB TITLE - WITNESS 1]` is the job title of `[WITNESS-1]`. A second title, or another way it was said, is `[JOB TITLE 2 - WITNESS 1]`. If there's a `[JOB TITLE - PERSON 3]` but no `[PERSON-3]`, nobody named that person. Copy every code exactly and never swap one for another.
+- **Ask if you're unsure.** If it matters to the statement and you can't tell who a job title belongs to, or how they relate to the worker, ask before you write it. Ask for the relationship, such as "the worker's supervisor", never the real title or name.
+
 ## 2.3 (30 December 2026)
 
 **Just ask Claude.** Say what you need in plain words, such as "get the first email ready for the worker in 40112". Claude passes it to Case Desk without needing any names, Case Desk puts the real details in on your computer, and you check it. The new buttons do the same jobs without Claude.
