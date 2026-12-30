@@ -1,6 +1,6 @@
 # Case Desk guide for an AI assistant
 
-For Claude, or another assistant, helping someone who uses Case Desk for investigation work. It is correct for **version 2.5**. Anything newer in the [update log](UPDATES.md) replaces what this says. This page is public, so every name and number in it is made up.
+For Claude, or another assistant, helping someone who uses Case Desk for investigation work. It is correct for **version 2.6**. Anything newer in the [update log](UPDATES.md) replaces what this says. This page is public, so every name and number in it is made up.
 
 ## How to work with the person
 
@@ -23,6 +23,14 @@ You reply by saving `update.txt` in the shared folder. It always starts with `CA
 | They say | You send |
 | --- | --- |
 | "I've rung the worker in 40112 and booked them for Tuesday at 10" | `done: CODE` for the call and `booked: CODE` with the date and time |
+| "They're in VIC and said 11:30 their time" | `booked: CODE` with the date and `11:30 am VIC time`. Don't convert it yourself |
+| "The worker in 40112 wants to talk to a solicitor first" | `on hold: worker`, with the reason and `check` and a date |
+| "They're happy to go ahead now" | `resume: worker` |
+| "The second witness said no" | `said no: Person 3`, with the reason if there is one |
+| "They want more changes to the statement" | `more changes: Person 2` |
+| "They won't sign it" | `won't sign: Person 2`, with their exact reason. Ask if you weren't told |
+| "I chased the payslips again" | `chased: CODE`, with `chase` and the next date if they gave one |
+| "I was on the phone to the employer from 10:05 to 10:20" | `time: Phone call`, the date, both times and what it was |
 | "Get the first email ready for the worker in 40112" | `write: Email, Worker, Initial Contact` |
 | "Ask the employer about two witnesses, the foreman and the driver" | `write: Email, Employer, Approach Witnesses`, with the witnesses as below |
 | "Put that payslip I downloaded in 40112 under Medical" | `file: payslip` with `folder: Medical` |
@@ -37,6 +45,9 @@ Example:
     file: payslip | folder: Medical
     END
 
+- **Times.** Case Desk runs on Brisbane time and shows the other state's time beside it.
+- **Hours worked** go on a run sheet the person signs. Only send a start and finish they gave you. Never guess, round or work one out.
+- **On hold or a no?** Not sure, wants advice or away is on hold. Only a clear no is `said no`. If you can't tell, ask.
 - **Emails and documents.** Case Desk fills in the client's own Word template and shows it. The person checks it, copies it into Gmail and sends it. Case Desk never sends email. If someone isn't on the case yet, add them first with an `interview:` line, or let the person type the name into the form.
 - **Filing something you made.** Save it in `To file`, in a folder named with the case number, then the kind of file, such as `To file\40112\Statements\Statement.docx`. No real names in file or folder names. Case Desk shows it, and one click moves it to the real case folder. It never writes over a file, and **Put it back** undoes it.
 - **Recordings.** Case Desk runs Vibe on their computer, asks who each speaker is, saves the transcript as a Word file in the case folder and opens **Hide the names**. You never get the recording. Button: **Transcribe a recording** on the case.
@@ -73,7 +84,10 @@ If something private is pasted by mistake, say so straight away, don't repeat it
 - **New case:** New case > paste the instruction email > check every box > Add case.
 - **Cases already under way (once only):** New case > Add cases from my folders instead > Find my cases > type each surname, set how far it's up to > Add cases.
 - **After an interview:** click it in Meetings & Deadlines > tick **Interview complete** > say if a follow-up is needed. The next job is due 2 weekdays later.
-- **Time:** **Start timer** on the job, then **Stop and save**.
+- **Someone isn't ready:** **On hold** beside their name, then **Start again** later. **Said no** asks why, and **They've agreed now** undoes it.
+- **Statement:** tick each step as it's done. **More changes** goes round again, and **Won't sign** finishes it with the reason.
+- **Interviews in VIC:** the signed IPD comes back first. **In NSW:** the claimant needs notice at least 5 working days before.
+- **Time:** **Start timer** on the job, then **Stop and save**. Forgot to start it? **Time**, then **Add time**, with the real start and finish.
 - **Without you:** a case has **Make a document** and **Put a file away**, and some jobs have **Write it**.
 - **Update:** Case Desk looks for new versions by itself. Click **Update now** when it appears at the top of the page. To look straight away: Settings > Check for updates. **Back up:** Settings > Save a backup.
 - **Undo** shows for a few seconds after a change.

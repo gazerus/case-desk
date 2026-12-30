@@ -15,6 +15,13 @@ namespace CaseDesk
 {
     public class UnreadableException : Exception { public UnreadableException(Exception e) : base("The case file could not be read.", e) { } }
 
+    /// Every date and time is Brisbane's, whatever the computer is set to. Queensland is ten hours ahead of UTC all year.
+    static class Brisbane
+    {
+        public static DateTime Now { get { return DateTime.SpecifyKind(DateTime.UtcNow.AddHours(10), DateTimeKind.Unspecified); } }
+        public static bool From(ref DateTime utc) { utc = DateTime.SpecifyKind(utc.AddHours(10), DateTimeKind.Unspecified); return true; }
+    }
+
     /// Holds the cases in one file that only this Windows sign-in can open, plus a copy per day.
     public class Store
     {
@@ -52,7 +59,7 @@ namespace CaseDesk
                 if (unreadable)
                 {
                     if (!force) throw new UnreadableException(null);
-                    File.Copy(file, Path.Combine(dir, "unreadable-" + DateTime.Now.ToString("yyyyMMdd-HHmmss-fff") + ".dat"));
+                    File.Copy(file, Path.Combine(dir, "unreadable-" + Brisbane.Now.ToString("yyyyMMdd-HHmmss-fff") + ".dat"));
                 }
                 else if (File.Exists(file)) KeepDaily();
                 string tmp = file + ".new";
@@ -69,7 +76,7 @@ namespace CaseDesk
 
         void KeepDaily() // the file as it stood before the first change each day
         {
-            string copy = Path.Combine(dir, "day-" + DateTime.Now.ToString("yyyyMMdd") + ".dat");
+            string copy = Path.Combine(dir, "day-" + Brisbane.Now.ToString("yyyyMMdd") + ".dat");
             if (File.Exists(copy)) return;
             File.Copy(file, copy);
             string[] old = Directory.GetFiles(dir, "day-*.dat");
@@ -167,7 +174,7 @@ namespace CaseDesk
             if (!DateTime.TryParseExact(date + (timed ? " " + time : ""), timed ? "yyyy-MM-dd HH:mm" : "yyyy-MM-dd", inv, System.Globalization.DateTimeStyles.None, out at)) return null;
             string f = timed ? "yyyyMMdd'T'HHmmss" : "yyyyMMdd"; DateTime end = timed ? at.AddHours(1) : at.AddDays(1);
             return "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + Uri.EscapeDataString("Interview" + (surname == "" ? "" : " " + surname) + (reference == "" ? "" : " (" + reference + ")")) +
-                "&dates=" + at.ToString(f, inv) + "/" + end.ToString(f, inv);
+                "&dates=" + at.ToString(f, inv) + "/" + end.ToString(f, inv) + (timed ? "&ctz=Australia%2FBrisbane" : "");
         }
 
         string Cases() { try { return store.Read(); } catch (UnreadableException) { return ""; } }
@@ -378,17 +385,39 @@ namespace CaseDesk
             var interviewing = new HashSet<string>();
             foreach (var v in L(root, "ivs")) { object st; v.TryGetValue("state", out st); if (!(st is int && (int)st == 3)) interviewing.Add(S(v, "caseId")); }
             foreach (var i in items) if (S(i, "done") == "") open.Add(S(i, "id"));
+            var held = Held(root);
             foreach (var i in items)
             {
                 object all; i.TryGetValue("allIv", out all);
                 if (all is bool && (bool)all && interviewing.Contains(S(i, "caseId"))) continue;
                 if (S(i, "done") != "" || !live.Contains(S(i, "caseId")) || (S(i, "after") != "" && open.Contains(S(i, "after")))) continue;
+                if (Paused(i, held)) continue;
                 string name; if (due.who.TryGetValue(S(i, "caseId"), out name)) due.who[S(i, "id")] = name;
                 if (S(i, "who") == "other") { if (Reached(S(i, "chaseOn"), today)) due.Chase.Add(S(i, "id")); }
                 else if (S(i, "k") == "int" && S(i, "due") == today) due.Interviews.Add(S(i, "id"));
                 else if (Reached(S(i, "due"), today)) due.Tasks.Add(S(i, "id"));
             }
             return due;
+        }
+
+        /// People on hold, as the page keeps them: each interview of theirs, and "case|role" for the jobs that go with a role.
+        static HashSet<string> Held(Dictionary<string, object> root)
+        {
+            var all = new Dictionary<string, Dictionary<string, object>>(); var held = new HashSet<string>(); object h;
+            foreach (var v in L(root, "ivs")) all[S(v, "id")] = v;
+            foreach (var v in all.Values)
+            {
+                var top = v; for (int n = 0; n < 50 && all.ContainsKey(S(top, "from")); n++) top = all[S(top, "from")];
+                if (!top.TryGetValue("hold", out h) || !(h is Dictionary<string, object>)) continue;
+                held.Add(S(v, "id")); if (top == v) held.Add(S(v, "caseId") + "|" + S(v, "role"));
+            }
+            return held;
+        }
+        static bool Paused(Dictionary<string, object> i, HashSet<string> held)
+        {
+            string k = S(i, "k"), role = k == "wem" || k == "owrk" ? "wrk" : k == "eem" || k == "orep" ? "rep" : "";
+            if (k == "htell" || k == "hchk" || k == "copy" || k == "sclient") return false;
+            return S(i, "iv") != "" ? held.Contains(S(i, "iv")) : role != "" && held.Contains(S(i, "caseId") + "|" + role);
         }
 
         public void Skip(ICollection<string> seen)
@@ -399,17 +428,19 @@ namespace CaseDesk
         public static string Soon(string json, DateTime now, ICollection<string> seen)
         {
             var root = Parse(json) as Dictionary<string, object>; if (root == null) return "";
-            var inv = System.Globalization.CultureInfo.InvariantCulture; var names = new Dictionary<string, string>(); var said = new List<string>();
-            foreach (var c in L(root, "cases")) { object x; if (S(c, "closed") == "" && !(c.TryGetValue("sample", out x) && x is bool && (bool)x)) names[S(c, "id")] = Surname(S(c, "worker")); }
+            var inv = System.Globalization.CultureInfo.InvariantCulture; var names = new Dictionary<string, string>(); var vic = new HashSet<string>(); bool ipd = false; var held = Held(root); var said = new List<string>();
+            foreach (var c in L(root, "cases")) { object x; if (S(c, "closed") == "" && !(c.TryGetValue("sample", out x) && x is bool && (bool)x)) { names[S(c, "id")] = Surname(S(c, "worker")); if (S(c, "state") == "VIC") vic.Add(S(c, "id")); } }
             foreach (var v in L(root, "ivs"))
             {
                 DateTime at; string name; object st;
-                if (!names.TryGetValue(S(v, "caseId"), out name) || (v.TryGetValue("state", out st) && st is int && (int)st == 3)) continue;
+                if (!names.TryGetValue(S(v, "caseId"), out name) || (v.TryGetValue("state", out st) && st is int && (int)st == 3) || held.Contains(S(v, "id"))) continue;
                 if (!DateTime.TryParseExact(S(v, "at") + " " + S(v, "time"), "yyyy-MM-dd HH:mm", inv, System.Globalization.DateTimeStyles.None, out at) || at < now || at > now.AddMinutes(20)) continue;
                 string key = S(v, "id") + "@" + S(v, "time"); if (seen.Contains(key)) continue;
+                object prep, back, follow; var ready = v.TryGetValue("prep", out prep) ? prep as Dictionary<string, object> : null;
+                if (vic.Contains(S(v, "caseId")) && S(v, "ipdgo") == "" && !(v.TryGetValue("follow", out follow) && follow is bool && (bool)follow) && !(ready != null && ready.TryGetValue("ipd", out back) && back is bool && (bool)back)) ipd = true;
                 seen.Add(key); said.Add((S(v, "how") == "phone" ? "Phone interview at " : S(v, "how") == "video" ? "Video interview at " : "Interview at ") + at.ToString("h:mm tt", inv).ToLowerInvariant() + Names(new[] { name }));
             }
-            return said.Count == 0 ? "" : string.Join(", ", said.ToArray()) + ". Click here for the number or meeting link.";
+            return said.Count == 0 ? "" : string.Join(", ", said.ToArray()) + ". " + (ipd ? "The signed IPD isn't back yet. " : "") + "Click here for the number or meeting link.";
         }
 
         /// A work timer that has been running for 2 hours or more, mentioned every 2 hours, or "".
@@ -559,7 +590,7 @@ namespace CaseDesk
         public static void Used(List<string> names)
         {
             string used = Path.Combine(Dir, "used"); Directory.CreateDirectory(used);
-            foreach (var f in Waiting()) if (names.Contains(f.Name)) File.Move(f.FullName, Path.Combine(used, DateTime.Now.ToString("yyyyMMdd-HHmmss-fff") + " " + f.Name));
+            foreach (var f in Waiting()) if (names.Contains(f.Name)) File.Move(f.FullName, Path.Combine(used, Brisbane.Now.ToString("yyyyMMdd-HHmmss-fff") + " " + f.Name));
         }
 
         /// One line for a pop-up, or "" when there is nothing new.

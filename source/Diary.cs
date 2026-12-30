@@ -70,7 +70,7 @@ namespace CaseDesk
             finally { Monitor.Exit(busy); }
         }
 
-        void Keep(List<Event> got) { lock (gate) { list = got; state = "ok"; at = DateTime.Now.ToString("HH:mm", CultureInfo.InvariantCulture); } }
+        void Keep(List<Event> got) { lock (gate) { list = got; state = "ok"; at = Brisbane.Now.ToString("HH:mm", CultureInfo.InvariantCulture); } }
 
         List<Event> Look(string url)
         {
@@ -89,7 +89,7 @@ namespace CaseDesk
                         while ((n = s.Read(b, 0, b.Length)) > 0) { m.Write(b, 0, n); if (m.Length > MaxSize) throw new IOException("The calendar is too big to read."); }
                         string text = Encoding.UTF8.GetString(m.ToArray());
                         if (!text.StartsWith("BEGIN:VCALENDAR")) throw new UnauthorizedAccessException();
-                        return Read(text, DateTime.Today);
+                        return Read(text, Brisbane.Now.Date);
                     }
                 }
             }
@@ -149,12 +149,12 @@ namespace CaseDesk
             string v = line.Substring(line.LastIndexOf(':') + 1); allDay = v.Length == 8;
             var inv = CultureInfo.InvariantCulture;
             if (allDay) return DateTime.TryParseExact(v, "yyyyMMdd", inv, DateTimeStyles.None, out at);
-            if (v.EndsWith("Z")) return DateTime.TryParseExact(v, "yyyyMMdd'T'HHmmss'Z'", inv, DateTimeStyles.AssumeUniversal, out at); // comes back as local time
+            if (v.EndsWith("Z")) return DateTime.TryParseExact(v, "yyyyMMdd'T'HHmmss'Z'", inv, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out at) && Brisbane.From(ref at);
             if (!DateTime.TryParseExact(v, "yyyyMMdd'T'HHmmss", inv, DateTimeStyles.None, out at)) return false;
             var z = Regex.Match(line, "TZID=\"?([^:;\"]+)"); string id;
             if (z.Success && Zones.TryGetValue(z.Groups[1].Value, out id))
                 foreach (string name in new[] { id, z.Groups[1].Value })
-                    try { at = TimeZoneInfo.ConvertTime(at, TimeZoneInfo.FindSystemTimeZoneById(name), TimeZoneInfo.Local); break; }
+                    try { at = TimeZoneInfo.ConvertTimeToUtc(at, TimeZoneInfo.FindSystemTimeZoneById(name)); Brisbane.From(ref at); break; }
                     catch (TimeZoneNotFoundException) { } catch (InvalidTimeZoneException) { } catch (ArgumentException) { }
             return true;
         }

@@ -6,6 +6,35 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **Start with the [guide](GUIDE.md).** It covers what the person can ask you for, how to send it to Case Desk, and what to keep out of the chat.
 
+## 2.6 (30 December 2026)
+
+**Everything runs on Brisbane time**, whatever the computer is set to.
+
+- **Clocks** at the top of every page show the time in Brisbane, NSW and VIC, and how far ahead they are.
+- **Interviews** for someone in another state show their time as well, when you book it, in Meetings & Deadlines and when you click the interview.
+- **Daylight saving** starting or ending shows in Meetings & Deadlines from 2 weeks before.
+
+**On hold.** For someone who isn't sure, wants advice first or is away, click **On hold** beside their name, and say why and when to check back. Their jobs and reminders stop, a booked time comes off, and finished jobs stay ticked. **Start again** picks up where things were.
+
+**Said no** now asks for the reason. If they change their mind, **They've agreed now** brings their jobs back. The report stages list everyone who said no, is on hold or didn't sign, and why.
+
+**Every step to a signed statement.** The draft goes to them to check, their changes come back and go in, then the final goes out to sign and the signed copy goes to the client. The worker's draft still goes to the client first. **More changes** does another round. **Won't sign** finishes it unsigned with their reason. Later steps stay folded away until they're needed.
+
+**Dates and warnings.**
+
+- **VIC:** Case Desk warns you if the signed IPD isn't back before the interview, and asks before you join or tick it complete.
+- **NSW:** there's a job to check that the claimant has been sent notice of the interview. Case Desk works out the earliest date, 5 working days later, and warns you if the booking is sooner. After the interview, there's a job to give them their copy within 10 working days.
+- **Add time** takes a start and finish and works out the minutes. It tells you if the times overlap with other work.
+
+**For the AI assistant:** `jobs.txt` has the new lines. Read it again before you reply. In short:
+
+- `on hold: Person 2 | reason | check 15/01/2027`, `resume: Person 2`, `said no: Person 2 | reason`. Not sure is on hold, not a no. If you're not told which, ask.
+- `more changes: Person 2` and `won't sign: Person 2 | their exact reason`.
+- `notice sent: 08/01/2027` is for NSW only.
+- `chased: CODE | chase 15/01/2027` when they've asked again for something. `not done: CODE` puts a finished job back.
+- `time: Phone call | 15/01/2027 | 10:05 am to 10:20 am | what it was` goes on the run sheet. Only send a start and finish they gave you. Never guess or round.
+- `booked` can end with `phone` or `video`. All times are Brisbane time. If they give you a time in another state's time, don't convert it. Write it as `10:30 am VIC time` and Case Desk works it out.
+
 ## 2.5 (30 December 2026)
 
 **Version checks happen by themselves.**

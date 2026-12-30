@@ -173,7 +173,7 @@ namespace CaseDesk
                 lock (gate)
                 {
                     if (Off(mine)) return;
-                    mine["lines"] = lines; mine["on"] = DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture); mine["state"] = "done";
+                    mine["lines"] = lines; mine["on"] = Brisbane.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture); mine["state"] = "done";
                     Directory.CreateDirectory(Path.GetDirectoryName(kept)); // kept, sealed, so a restart doesn't lose an hour's work
                     File.WriteAllBytes(kept, ProtectedData.Protect(Encoding.UTF8.GetBytes(Json().Serialize(mine)), Salt, DataProtectionScope.CurrentUser));
                 }

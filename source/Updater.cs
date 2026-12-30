@@ -144,7 +144,7 @@ namespace CaseDesk
         void BackUp(string data)
         {
             if (!Directory.Exists(data)) return;
-            string to = Path.Combine(home, "before updates", DateTime.Now.ToString("yyyyMMdd-HHmmss") + " from " + Current);
+            string to = Path.Combine(home, "before updates", Brisbane.Now.ToString("yyyyMMdd-HHmmss") + " from " + Current);
             Directory.CreateDirectory(to);
             foreach (string f in Directory.GetFiles(data, "*.dat")) if (!Path.GetFileName(f).StartsWith("day-")) File.Copy(f, Path.Combine(to, Path.GetFileName(f)));
         }

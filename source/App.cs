@@ -12,7 +12,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Case Desk")]
 [assembly: AssemblyProduct("Case Desk")]
-[assembly: AssemblyVersion("2.5.0.0")]
+[assembly: AssemblyVersion("2.6.0.0")]
 
 namespace CaseDesk
 {
@@ -192,7 +192,7 @@ namespace CaseDesk
         /// Each item is mentioned once a day, in working hours. The list of what was mentioned holds random ids only.
         void Remind()
         {
-            DateTime now = DateTime.Now; string file = Path.Combine(home, "data", "reminded.txt"), day = now.ToString("yyyyMMdd");
+            DateTime now = Brisbane.Now; string file = Path.Combine(home, "data", "reminded.txt"), day = now.ToString("yyyyMMdd");
             try // an interview about to start is mentioned at any hour
             {
                 var told = Told(file, day); string soon = Due.Soon(store.Read(), now, told);

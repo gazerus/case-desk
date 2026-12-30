@@ -89,7 +89,7 @@ namespace CaseDesk
             string valid = "0";
             foreach (var r in Ask("EXAMINE INBOX")) { var m = Regex.Match(r.Text, @"\[UIDVALIDITY (\d+)\]"); if (m.Success) valid = m.Groups[1].Value; } // EXAMINE opens it read-only
             var ids = new List<long>();
-            foreach (var r in Ask("UID SEARCH SINCE " + DateTime.Now.AddDays(-days).ToString("d-MMM-yyyy", CultureInfo.InvariantCulture)))
+            foreach (var r in Ask("UID SEARCH SINCE " + Brisbane.Now.AddDays(-days).ToString("d-MMM-yyyy", CultureInfo.InvariantCulture)))
                 if (r.Text.StartsWith("* SEARCH")) foreach (Match m in Regex.Matches(r.Text.Substring(8), @"\d+")) ids.Add(long.Parse(m.Value));
             ids.Sort(); if (ids.Count > max) ids.RemoveRange(0, ids.Count - max);
             var list = new List<Message>();
@@ -100,7 +100,7 @@ namespace CaseDesk
                     if (!uid.Success || !at.Success || r.Blocks.Count == 0) continue;
                     DateTimeOffset when;
                     if (!DateTimeOffset.TryParseExact(Regex.Replace(at.Groups[1].Value.Trim(), @"([+-]\d\d)(\d\d)$", "$1:$2"), "d-MMM-yyyy HH:mm:ss zzz", CultureInfo.InvariantCulture, DateTimeStyles.None, out when)) continue;
-                    var flags = Regex.Match(r.Text, @"FLAGS \(([^)]*)\)"); var h = Headers(r.Blocks[0]); DateTime local = when.LocalDateTime;
+                    var flags = Regex.Match(r.Text, @"FLAGS \(([^)]*)\)"); var h = Headers(r.Blocks[0]); DateTime local = when.UtcDateTime.AddHours(10);
                     var msg = new Message { id = valid + "-" + uid.Groups[1].Value, subject = Decode(h["subject"]), messageId = h["message-id"].Trim().Trim('<', '>'),
                         date = local.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), time = local.ToString("HH:mm", CultureInfo.InvariantCulture),
                         unread = flags.Value.IndexOf("\\Seen", StringComparison.OrdinalIgnoreCase) < 0 };
@@ -312,7 +312,7 @@ namespace CaseDesk
             {
                 if (known != null) fresh = got.FindAll(m => m.unread && !known.Contains(m.id));
                 known = new HashSet<string>(got.ConvertAll(m => m.id));
-                list = got; state = "ok"; at = DateTime.Now.ToString("HH:mm", CultureInfo.InvariantCulture);
+                list = got; state = "ok"; at = Brisbane.Now.ToString("HH:mm", CultureInfo.InvariantCulture);
             }
             File.WriteAllLines(seenFile, got.ConvertAll(m => m.id).ToArray());
             if (fresh.Count > 0 && Arrived != null) Arrived(fresh);
