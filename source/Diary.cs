@@ -13,7 +13,7 @@ using System.Web.Script.Serialization;
 
 namespace CaseDesk
 {
-    public class Event { public string date, time, text; } // local yyyy-MM-dd and HH:mm ("" for all day)
+    public class Event { public string date, time, text, meet; } // local yyyy-MM-dd and HH:mm ("" for all day)
 
     public class Diary
     {
@@ -102,6 +102,16 @@ namespace CaseDesk
         }
 
         /// One-off events from yesterday on. Repeating events are left out, as an interview is a single booking.
+        /// The Google Meet link of an event, or "".
+        static string Meet(Dictionary<string, string> e)
+        {
+            foreach (string k in new[] { "X-GOOGLE-CONFERENCE", "LOCATION", "DESCRIPTION" })
+            {
+                string s; var m = Regex.Match(e.TryGetValue(k, out s) ? s : "", @"https://meet\.google\.com/[a-z0-9-]{6,40}"); if (m.Success) return m.Value;
+            }
+            return "";
+        }
+
         public static List<Event> Read(string text, DateTime today)
         {
             var o = new List<Event>(); Dictionary<string, string> e = null; int inner = 0;
@@ -116,7 +126,7 @@ namespace CaseDesk
                 {
                     DateTime at; bool allDay; string start;
                     if (!e.ContainsKey("RRULE") && !(e.ContainsKey("STATUS") && e["STATUS"].EndsWith(":CANCELLED")) && e.TryGetValue("DTSTART", out start) && When(start, out at, out allDay) && at >= today.AddDays(-1) && at < today.AddDays(Ahead))
-                        o.Add(new Event { date = at.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), time = allDay ? "" : at.ToString("HH:mm", CultureInfo.InvariantCulture), text = (Plain(e, "SUMMARY") + " " + Plain(e, "DESCRIPTION") + " " + Plain(e, "LOCATION")).Trim() });
+                        o.Add(new Event { date = at.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), time = allDay ? "" : at.ToString("HH:mm", CultureInfo.InvariantCulture), text = (Plain(e, "SUMMARY") + " " + Plain(e, "DESCRIPTION") + " " + Plain(e, "LOCATION")).Trim(), meet = Meet(e) });
                     e = null; continue;
                 }
                 var m = Regex.Match(s, "^([A-Z-]+)[;:]"); if (inner == 0 && m.Success) e[m.Groups[1].Value] = s;

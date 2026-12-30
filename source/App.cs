@@ -12,7 +12,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Case Desk")]
 [assembly: AssemblyProduct("Case Desk")]
-[assembly: AssemblyVersion("1.3.0.0")]
+[assembly: AssemblyVersion("1.4.0.0")]
 
 namespace CaseDesk
 {
@@ -64,7 +64,7 @@ namespace CaseDesk
         readonly NotifyIcon icon = new NotifyIcon();
         readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
         readonly Control ui = new Control();
-        readonly Store store; readonly Server server; readonly Mailbox mail; readonly Diary diary; readonly Updater updater; readonly System.Threading.Timer mailTimer; int newReplies, newOther;
+        readonly Store store; readonly Server server; readonly Mailbox mail; readonly Diary diary; readonly Updater updater; readonly System.Threading.Timer mailTimer; readonly List<string> newReplies = new List<string>(), newOther = new List<string>(); // surnames, one for each email
         readonly RegisteredWaitHandle w1, w2;
 
         public Tray(EventWaitHandle open, EventWaitHandle quit, bool show)
@@ -78,6 +78,7 @@ namespace CaseDesk
             updater.Swapped = delegate { ui.BeginInvoke((Action)HandOver); };
             server = new Server(store, mail, diary, updater, page);
             server.OpenLink = delegate(string link) { ui.BeginInvoke((Action)delegate { Browse(link); }); };
+            server.OpenFolder = delegate(string dir) { ui.BeginInvoke((Action)delegate { Process.Start(new ProcessStartInfo("explorer.exe", "\"" + dir.TrimEnd('\\') + "\"") { UseShellExecute = false }); }); };
             mail.Arrived = delegate(List<CaseDesk.Message> got) { ui.BeginInvoke((Action)delegate { Sift(got); Remind(); }); };
 
             var menu = new ContextMenuStrip();
@@ -176,26 +177,35 @@ namespace CaseDesk
         void Sift(List<CaseDesk.Message> got)
         {
             string cases; try { cases = store.Read(); } catch (UnreadableException) { return; } catch (IOException) { return; }
-            var sort = new Sorter(cases);
-            foreach (var m in got) { sort.Sort(m); if (m.replies.Count > 0) newReplies++; else if (m.Matters) newOther++; }
+            var sort = new Sorter(cases); var names = new Dictionary<string, string>(); var root = Due.Parse(cases) as Dictionary<string, object>;
+            if (root != null) foreach (var x in Due.L(root, "cases")) names[Due.S(x, "id")] = Due.Surname(Due.S(x, "worker"));
+            foreach (var m in got)
+            {
+                sort.Sort(m); string name; if (!names.TryGetValue(m.about, out name)) name = "";
+                if (m.replies.Count > 0) newReplies.Add(name); else if (m.Matters) newOther.Add(name);
+            }
         }
 
         /// Each item is mentioned once a day, in working hours. The list of what was mentioned holds random ids only.
         void Remind()
         {
-            DateTime now = DateTime.Now;
+            DateTime now = DateTime.Now; string file = Path.Combine(home, "data", "reminded.txt"), day = now.ToString("yyyyMMdd");
+            try // an interview about to start is mentioned at any hour
+            {
+                var told = Told(file, day); string soon = Due.Soon(store.Read(), now, told);
+                if (soon != "") { File.WriteAllLines(file, told.ToArray()); icon.ShowBalloonTip(20000, "Case Desk", soon, ToolTipIcon.None); return; }
+            }
+            catch (UnreadableException) { } catch (IOException) { }
             if (now.Hour < FirstHour || now.Hour >= LastHour) return;
-            if (newReplies + newOther > 0)
+            if (newReplies.Count + newOther.Count > 0)
             {
                 icon.ShowBalloonTip(15000, "Case Desk", MailText(newReplies, newOther), ToolTipIcon.None);
-                newReplies = newOther = 0; return; // anything due is mentioned a minute later
+                newReplies.Clear(); newOther.Clear(); return; // anything due is mentioned a minute later
             }
             try
             {
                 Due due = Due.Find(store.Read(), now);
-                string file = Path.Combine(home, "data", "reminded.txt"), day = now.ToString("yyyyMMdd");
-                var seen = new List<string>(File.Exists(file) ? File.ReadAllLines(file) : new string[0]);
-                if (seen.Count == 0 || seen[0] != day) seen = new List<string> { day };
+                var seen = Told(file, day);
                 due.Skip(seen);
                 if (due.Count == 0) return;
                 seen.AddRange(due.Chase); seen.AddRange(due.Tasks); seen.AddRange(due.Interviews); seen.AddRange(due.Deadlines);
@@ -206,10 +216,17 @@ namespace CaseDesk
             catch (IOException) { }         // busy file: try again in a minute
         }
 
-        static string MailText(int replies, int other)
+        /// What was already mentioned today. The first line is the date.
+        static List<string> Told(string file, string day)
         {
-            string a = replies == 0 ? "" : replies == 1 ? "1 reply you were waiting on" : replies + " replies you were waiting on";
-            string b = other == 0 ? "" : other == 1 ? "1 new email about a case" : other + " new emails about your cases";
+            var seen = new List<string>(File.Exists(file) ? File.ReadAllLines(file) : new string[0]);
+            return seen.Count == 0 || seen[0] != day ? new List<string> { day } : seen;
+        }
+
+        internal static string MailText(List<string> replies, List<string> other)
+        {
+            string a = replies.Count == 0 ? "" : (replies.Count == 1 ? "1 reply you were waiting on" : replies.Count + " replies you were waiting on") + Due.Names(replies);
+            string b = other.Count == 0 ? "" : (other.Count == 1 ? "1 new email about a case" : other.Count + " new emails about your cases") + Due.Names(other);
             return a + (a != "" && b != "" ? ", " : "") + b + ".";
         }
 

@@ -85,6 +85,7 @@ namespace CaseDesk
         readonly HttpListener http = new HttpListener();
         readonly Store store; readonly byte[] page; readonly string key;
         readonly Mailbox mail; readonly Diary diary; readonly Updater updater; public Action<string> OpenLink;
+        public Action<string> OpenFolder;
         string wanted = ""; long heard;
         /// Asks the open window to show a screen when it next comes to the front.
         public void Want(string view) { Interlocked.Exchange(ref wanted, view); }
@@ -146,7 +147,8 @@ namespace CaseDesk
                     case "connect": error = diary.Connect(Str(d, "link")); break;
                     case "disconnect": diary.Disconnect(); break;
                     case "check": diary.Check(); break;
-                    case "new": string cal = Calendar(Str(d, "date"), Str(d, "time"), Str(d, "ref")); if (cal != null && OpenLink != null) OpenLink(cal); else error = "Set the interview date first."; break;
+                    case "link": Uri go; if (OpenLink != null && Uri.TryCreate(Str(d, "link"), UriKind.Absolute, out go) && go.Scheme == "https") OpenLink(go.AbsoluteUri); else error = "That link could not be opened."; break;
+                    case "new": string cal = Calendar(Str(d, "date"), Str(d, "time"), Str(d, "ref"), Due.Surname(Str(d, "worker"))); if (cal != null && OpenLink != null) OpenLink(cal); else error = "Set the interview date first."; break;
                     default: Send(c, 400, "text/plain", new byte[0]); return;
                 }
             }
@@ -155,13 +157,13 @@ namespace CaseDesk
             else Send(c, 200, "application/json; charset=utf-8", Encoding.UTF8.GetBytes(diary.Json()));
         }
 
-        /// A filled-in new event to check and save. It carries the case number only. An event with no time is all day.
-        public static string Calendar(string date, string time, string reference)
+        /// A filled-in new event to check and save. It carries the worker's surname and the case number only. An event with no time is all day.
+        public static string Calendar(string date, string time, string reference, string surname)
         {
             var inv = System.Globalization.CultureInfo.InvariantCulture; DateTime at; bool timed = time != "";
             if (!DateTime.TryParseExact(date + (timed ? " " + time : ""), timed ? "yyyy-MM-dd HH:mm" : "yyyy-MM-dd", inv, System.Globalization.DateTimeStyles.None, out at)) return null;
             string f = timed ? "yyyyMMdd'T'HHmmss" : "yyyyMMdd"; DateTime end = timed ? at.AddHours(1) : at.AddDays(1);
-            return "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + Uri.EscapeDataString("Interview" + (reference == "" ? "" : " (" + reference + ")")) +
+            return "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + Uri.EscapeDataString("Interview" + (surname == "" ? "" : " " + surname) + (reference == "" ? "" : " (" + reference + ")")) +
                 "&dates=" + at.ToString(f, inv) + "/" + end.ToString(f, inv);
         }
 
@@ -210,7 +212,7 @@ namespace CaseDesk
                 else Send(c, 403, "text/plain", Encoding.UTF8.GetBytes("Open Case Desk from its icon."));
                 return;
             }
-            if (path != "/state" && path != "/mail" && path != "/calendar" && path != "/update") { Send(c, 404, "text/plain", new byte[0]); return; }
+            if (path != "/state" && path != "/mail" && path != "/calendar" && path != "/update" && path != "/folders") { Send(c, 404, "text/plain", new byte[0]); return; }
             if (!Same(c.Request.Headers["X-Key"], key)) { Send(c, 403, "text/plain", new byte[0]); return; }
             Interlocked.Exchange(ref heard, DateTime.UtcNow.Ticks);
             if (path == "/update")
@@ -220,12 +222,24 @@ namespace CaseDesk
                     string sent = Body(c, MaxBody);
                     try
                     {
-                        if (sent == "check") { if (!updater.Look(true)) throw new UpdateException("Could not check for updates. Check the internet connection and try again later."); }
+                        if (sent == "check") { string why = updater.Look(true); if (why != "") throw new UpdateException("Could not reach the updates page. Check the internet connection and try again. (" + why + ")"); }
                         else { string v = sent == "latest" ? updater.InstallLatest() : updater.Install(sent); Send(c, 200, "application/json; charset=utf-8", Encoding.UTF8.GetBytes("{\"installed\":\"" + v + "\"}")); return; }
                     }
                     catch (UpdateException e) { Send(c, 409, "text/plain; charset=utf-8", Encoding.UTF8.GetBytes(e.Message)); return; }
                 }
                 Send(c, 200, "application/json; charset=utf-8", Encoding.UTF8.GetBytes(updater.Json())); return;
+            }
+            if (path == "/folders")
+            {
+                if (m != "POST") { Send(c, 405, "text/plain", new byte[0]); return; }
+                string ask = Body(c, 2000).Trim();
+                try
+                {
+                    if (ask.StartsWith("open:")) { string dir = Folders.Check(ask.Substring(5)); if (OpenFolder != null) OpenFolder(dir); Send(c, 200, "application/json", Encoding.UTF8.GetBytes("{}")); }
+                    else Send(c, 200, "application/json; charset=utf-8", Encoding.UTF8.GetBytes(Folders.Json(ask)));
+                }
+                catch (IOException e) { Send(c, 409, "text/plain; charset=utf-8", Encoding.UTF8.GetBytes(e.Message)); }
+                return;
             }
             if (path == "/calendar") { Dates(c, m, m == "POST" ? Body(c, 10000) : ""); return; }
             if (path == "/mail") { Mail(c, m, m == "POST" ? Body(c, 10000) : ""); return; }
@@ -254,6 +268,22 @@ namespace CaseDesk
     public class Due
     {
         public List<string> Chase = new List<string>(), Tasks = new List<string>(), Interviews = new List<string>(), Deadlines = new List<string>();
+        readonly Dictionary<string, string> who = new Dictionary<string, string>(); // task or case id -> the worker's surname
+        /// "Voss, Priya" and "Priya Voss" both give Voss; "Ana van der Berg" gives van der Berg.
+        public static string Surname(string name)
+        {
+            name = System.Text.RegularExpressions.Regex.Replace(name.Trim(), @"\s+", " "); int comma = name.IndexOf(',');
+            if (comma > 0) return name.Substring(0, comma).Trim();
+            return System.Text.RegularExpressions.Regex.Match(name, @"(?:(?<= )(?:van|von|der|den|de|di|da|del|la|le|al|el|bin|st\.?) )*[^ ]*$", System.Text.RegularExpressions.RegexOptions.IgnoreCase).Value;
+        }
+        /// Surnames for a pop-up: " (Voss, Aling)", each once and no more than three.
+        public static string Names(IEnumerable<string> all)
+        {
+            var one = new List<string>(); foreach (string s in all) if (s != "" && !one.Contains(s)) one.Add(s.Length > 24 ? s.Substring(0, 24) : s);
+            if (one.Count == 0) return "";
+            return " (" + string.Join(", ", one.GetRange(0, Math.Min(3, one.Count)).ToArray()) + (one.Count > 3 ? " and " + (one.Count - 3) + " more" : "") + ")";
+        }
+        string Of(List<string> ids) { return Names(ids.ConvertAll(id => { string s; return who.TryGetValue(id, out s) ? s : ""; })); }
         public int Count { get { return Chase.Count + Tasks.Count + Interviews.Count + Deadlines.Count; } }
 
         public static object Parse(string json)
@@ -284,7 +314,7 @@ namespace CaseDesk
             {
                 object sample; c.TryGetValue("sample", out sample);
                 if (S(c, "closed") != "" || (sample is bool && (bool)sample)) continue;
-                live.Add(S(c, "id"));
+                live.Add(S(c, "id")); due.who[S(c, "id")] = Surname(S(c, "worker"));
                 if (Reached(S(c, "due"), soon)) due.Deadlines.Add(S(c, "id"));
             }
             var items = L(root, "items"); var open = new HashSet<string>();
@@ -296,6 +326,7 @@ namespace CaseDesk
                 object all; i.TryGetValue("allIv", out all);
                 if (all is bool && (bool)all && interviewing.Contains(S(i, "caseId"))) continue;
                 if (S(i, "done") != "" || !live.Contains(S(i, "caseId")) || (S(i, "after") != "" && open.Contains(S(i, "after")))) continue;
+                string name; if (due.who.TryGetValue(S(i, "caseId"), out name)) due.who[S(i, "id")] = name;
                 if (S(i, "who") == "other") { if (Reached(S(i, "chaseOn"), today)) due.Chase.Add(S(i, "id")); }
                 else if (S(i, "k") == "int" && S(i, "due") == today) due.Interviews.Add(S(i, "id"));
                 else if (Reached(S(i, "due"), today)) due.Tasks.Add(S(i, "id"));
@@ -307,16 +338,69 @@ namespace CaseDesk
         {
             Chase.RemoveAll(seen.Contains); Tasks.RemoveAll(seen.Contains); Interviews.RemoveAll(seen.Contains); Deadlines.RemoveAll(seen.Contains);
         }
+        /// Interviews that start within the next 20 minutes: what was not mentioned yet, as one line, or "".
+        public static string Soon(string json, DateTime now, ICollection<string> seen)
+        {
+            var root = Parse(json) as Dictionary<string, object>; if (root == null) return "";
+            var inv = System.Globalization.CultureInfo.InvariantCulture; var names = new Dictionary<string, string>(); var said = new List<string>();
+            foreach (var c in L(root, "cases")) { object x; if (S(c, "closed") == "" && !(c.TryGetValue("sample", out x) && x is bool && (bool)x)) names[S(c, "id")] = Surname(S(c, "worker")); }
+            foreach (var v in L(root, "ivs"))
+            {
+                DateTime at; string name; object st;
+                if (!names.TryGetValue(S(v, "caseId"), out name) || (v.TryGetValue("state", out st) && st is int && (int)st == 3)) continue;
+                if (!DateTime.TryParseExact(S(v, "at") + " " + S(v, "time"), "yyyy-MM-dd HH:mm", inv, System.Globalization.DateTimeStyles.None, out at) || at < now || at > now.AddMinutes(20)) continue;
+                string key = S(v, "id") + "@" + S(v, "time"); if (seen.Contains(key)) continue;
+                seen.Add(key); said.Add((S(v, "how") == "phone" ? "Phone interview at " : S(v, "how") == "video" ? "Video interview at " : "Interview at ") + at.ToString("h:mm tt", inv).ToLowerInvariant() + Names(new[] { name }));
+            }
+            return said.Count == 0 ? "" : string.Join(", ", said.ToArray()) + ". Click here for the number or meeting link.";
+        }
+
         static string N(int n, string one, string many) { return n + " " + (n == 1 ? one : many); }
-        /// Counts only, so nothing private shows on the screen.
+        /// Counts and the workers' surnames only: anyone near the screen can read it.
         public string Text()
         {
             var p = new List<string>();
-            if (Interviews.Count > 0) p.Add(N(Interviews.Count, "interview", "interviews") + " today");
-            if (Chase.Count > 0) p.Add(N(Chase.Count, "person", "people") + " to chase");
-            if (Tasks.Count > 0) p.Add(N(Tasks.Count, "task", "tasks") + " due");
-            if (Deadlines.Count > 0) p.Add(N(Deadlines.Count, "final deadline", "final deadlines") + " close or overdue");
+            if (Interviews.Count > 0) p.Add(N(Interviews.Count, "interview", "interviews") + " today" + Of(Interviews));
+            if (Chase.Count > 0) p.Add(N(Chase.Count, "person", "people") + " to chase" + Of(Chase));
+            if (Tasks.Count > 0) p.Add(N(Tasks.Count, "task", "tasks") + " due" + Of(Tasks));
+            if (Deadlines.Count > 0) p.Add(N(Deadlines.Count, "final deadline", "final deadlines") + " close or overdue" + Of(Deadlines));
             return string.Join(", ", p.ToArray()) + ".";
+        }
+    }
+
+    /// Lists folder names, three levels down, so cases can be added from them. It never opens, changes or copies a file.
+    public static class Folders
+    {
+        const int Most = 5000;
+
+        public static string Check(string root)
+        {
+            root = root.Trim('"');
+            if (root.StartsWith("\\\\") || root.StartsWith("//") || root.IndexOfAny(Path.GetInvalidPathChars()) >= 0 || !Path.IsPathRooted(root)) throw new IOException("Type the whole folder address, such as C:\\PIWORK.");
+            if (!Directory.Exists(root)) throw new IOException("There is no folder called " + root + " on this computer.");
+            return Path.GetFullPath(root);
+        }
+
+        public static string Json(string root)
+        {
+            root = Check(root);
+            int left = Most;
+            var list = Inside(new DirectoryInfo(root), 3, ref left);
+            return new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.Serialize(new Dictionary<string, object> { { "folders", list }, { "cut", left <= 0 } });
+        }
+
+        static List<object> Inside(DirectoryInfo at, int deep, ref int left)
+        {
+            var list = new List<object>(); DirectoryInfo[] all;
+            try { all = at.GetDirectories(); } catch (UnauthorizedAccessException) { return list; } catch (IOException) { return list; }
+            Array.Sort(all, (a, b) => string.Compare(a.Name, b.Name, StringComparison.CurrentCultureIgnoreCase));
+            foreach (var d in all)
+            {
+                if ((d.Attributes & (FileAttributes.Hidden | FileAttributes.System)) != 0) continue;
+                if (--left < 0) break;
+                list.Add(new Dictionary<string, object> { { "name", d.Name }, { "in", deep > 1 ? Inside(d, deep - 1, ref left) : new List<object>() } });
+            }
+            return list;
         }
     }
 }

@@ -88,6 +88,9 @@ label.chk{display:flex;gap:10px;align-items:center;font-weight:400;min-height:44
 .end{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}.end .danger{margin-left:auto}
 table{width:100%;border-collapse:collapse;background:#fff}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}.r{text-align:right;white-space:nowrap}
 .panel{background:#fff;border-radius:20px;padding:14px 18px;margin-bottom:16px;overflow-x:auto}
+.fr{border-top:1px solid var(--line);padding:10px 0 14px}.fr.off .ff{opacity:.45}.fr .chk{display:inline-flex;margin-right:12px}.ff{display:grid;grid-template-columns:1.4fr 1fr 1.2fr 160px 1.2fr;gap:10px}.ff label{font-size:14px;min-width:0}dialog.wide{width:min(1120px,calc(100vw - 24px))}.fend{position:sticky;bottom:0;background:#fff;padding:12px 0}@media(max-width:860px){.ff{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cw{font-size:15px;color:var(--soft)}.cw b{font-size:16px;color:var(--ink)}
+.say{margin-bottom:8px;background:#e8eef6;border-radius:12px;padding:10px 14px}.say.good{background:#bfebc8}.say.new{background:#ffe99a}.say.bad{background:#ffd9df}
 #toast{position:fixed;inset:auto 16px 20px;margin:auto;width:fit-content;max-width:calc(100% - 32px);background:#28324a;color:#fff;border:0;border-radius:16px;padding:8px 8px 8px 18px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 #toast[hidden]{display:none}#toast button{background:#ffffff24;color:#fff}
 @media(max-width:680px){.cols,.f{grid-template-columns:minmax(0,1fr)}.find{order:9;max-width:none;flex-basis:100%}nav button{padding-inline:12px}.step .who{display:none}}
@@ -119,6 +122,7 @@ const day=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const today=()=>iso(new Date());
 const plus=(s,n)=>{const d=day(s);d.setDate(d.getDate()+n);return iso(d)};
 const diff=(a,b)=>Math.round((day(a)-day(b))/864e5);
+const okLink=s=>typeof s==='string'&&/^https:\/\/[^\s"'<>]+$/.test(s);
 const okDate=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&!isNaN(day(s))&&iso(day(s))===s;
 const nice=s=>okDate(s)?day(s).toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short',...(s.slice(0,4)!==today().slice(0,4)&&Math.abs(diff(s,today()))>120?{year:'numeric'}:{})}):'';
 const holCache={};
@@ -162,10 +166,10 @@ const newItem=(caseId,o)=>({id:uid(),caseId,title:'',kind:'Other',who:'me',stage
 /* tasks for a whole case, then for one interview */
 function build(c){
   const ids={};STEPS.forEach(s=>ids[s[0]]=uid());
-  return STEPS.map(([k,title,kind,who,after,stage,person])=>newItem(c.id,{id:ids[k],title,kind,who,stage,k,after:after?ids[after]:'',allIv:k==='rep',person:person==='Employer'?(c.employerContact||c.employer||'Employer'):person||''}));
+  return STEPS.map(([k,title,kind,who,after,stage,person])=>newItem(c.id,{id:ids[k],title,kind,who,stage,k,after:after?ids[after]:'',allIv:k==='rep',person:person==='Employer'?(c.employerContact||c.employer||'Employer'):person==='Client'?(c.client||'Client'):person||''}));
 }
 function buildIv(c,who,contact='',readId=''){
-  const v={id:uid(),caseId:c.id,who,state:0,at:'',time:'',prep:{confirm:false,cal:false,files:false},extra:[]},ids={};IVSTEPS.forEach(s=>ids[s[0]]=uid());
+  const v={id:uid(),caseId:c.id,who,state:0,at:'',time:'',prep:{confirm:false,cal:false,files:false,link:false},link:'',how:'',extra:[]},ids={};IVSTEPS.forEach(s=>ids[s[0]]=uid());
   return [v,IVSTEPS.map(([k,title,kind,w,after])=>newItem(c.id,{id:ids[k],title,kind,who:w,k,iv:v.id,stage:k==='ask'&&!c.stages[1]?1:2,after:after?ids[after]:readId,person:w==='other'?who:'',contact:w==='other'?contact:''}))];
 }
 function samples(){
@@ -175,7 +179,7 @@ function samples(){
     const c={id:uid(),ref:'SAMPLE-'+n,worker,employer,employerContact,state,type,got:plus(t,-got),due:plus(t,due),notes,closed:'',sample:true,senders:[],stages:STAGES.map(()=>false)};s.cases.push(c);
     const its=build(c);its.forEach(i=>{if(done.includes(i.k))i.done=plus(t,-1);Object.assign(i,tw[i.k]||{})});
     for(const [who,k,again,x={},at=null,time='',ready=[]] of people){const [v,a]=buildIv(c,who,'',its[0].id);s.ivs.push(v);a.forEach((i,z)=>{i.stage=i.k==='ask'?1:2;if(z<k)i.done=plus(t,-1);Object.assign(i,x[i.k]||{})});
-      v.state=again?2:k===5?3:k>2?1:0;if(at!==null){v.at=plus(t,at);v.time=time;ready.forEach(z=>v.prep[z]=true);a.find(i=>i.k==='int').due=v.at}if(again)a.push(newItem(c.id,{title:'Reclarify a few points',kind:'Phone call',k:'again',iv:v.id,stage:2,due:t}));its.push(...a)}
+      v.state=again?2:k===5?3:k>2?1:0;if(at!==null){v.at=plus(t,at);v.time=time;ready.forEach(z=>v.prep[z]=true);v.how=ready.length?'video':'phone';if(ready.length>2)v.link='https://meet.google.com/abc-defg-hij';a.find(i=>i.k==='int').due=v.at}if(again)a.push(newItem(c.id,{title:'Reclarify a few points',kind:'Phone call',k:'again',iv:v.id,stage:2,due:t}));its.push(...a)}
     s.items.push(...its);
     c.stages=STAGES.map((_,n)=>{const a=its.filter(i=>i.stage===n);return a.length>0&&a.every(i=>i.done)});
   };
@@ -191,11 +195,11 @@ function samples(){
 function clean(d){ // accepts a backup or stored copy, throws if it isn't one
   if(!d||d.v!==1||!Array.isArray(d.cases)||!Array.isArray(d.items)||!Array.isArray(d.time))throw Error('Not a Case Desk file');
   const str=v=>v==null?'':String(v),dt=v=>okDate(v)?v:'',o={...blank(),sample:!!d.sample,name:str(d.name),chaseDays:Math.min(30,Math.max(1,Math.round(+d.chaseDays)||3)),backup:dt(d.backup),notified:d.notified&&typeof d.notified==='object'?d.notified:{}};
-  o.cases=d.cases.map(c=>({id:str(c.id)||uid(),ref:str(c.ref),worker:str(c.worker),employer:str(c.employer),employerContact:str(c.employerContact),state:str(c.state),type:str(c.type),got:dt(c.got),due:dt(c.due),notes:str(c.notes),closed:dt(c.closed),sample:!!c.sample,senders:Array.isArray(c.senders)?c.senders.filter(a=>typeof a==='string'):[],stages:STAGES.map((_,n)=>!!(Array.isArray(c.stages)&&c.stages[n]))}));
+  o.cases=d.cases.map(c=>({id:str(c.id)||uid(),ref:str(c.ref),worker:str(c.worker),client:str(c.client),folder:str(c.folder),employer:str(c.employer),employerContact:str(c.employerContact),state:str(c.state),type:str(c.type),got:dt(c.got),due:dt(c.due),notes:str(c.notes),closed:dt(c.closed),sample:!!c.sample,senders:Array.isArray(c.senders)?c.senders.filter(a=>typeof a==='string'):[],stages:STAGES.map((_,n)=>!!(Array.isArray(c.stages)&&c.stages[n]))}));
   const ok=new Set(o.cases.map(c=>c.id));
   if(d.mail&&typeof d.mail==='object')for(const [k,v] of Object.entries(d.mail))if(v&&typeof v==='object')o.mail[str(k)]={...(v.c===''||ok.has(v.c)?{c:v.c}:{}),done:dt(v.done),on:dt(v.on)||today()};
   o.items=d.items.filter(i=>ok.has(str(i.caseId))).map(i=>({id:str(i.id)||uid(),caseId:str(i.caseId),title:str(i.title),kind:str(i.kind),stage:Number.isInteger(i.stage)&&STAGES[i.stage]?i.stage:/^Send the report/.test(i.title)?6:KINDSTAGE[i.kind]??4,who:i.who==='other'?'other':'me',person:str(i.person),contact:str(i.contact),after:str(i.after),since:dt(i.since),chaseOn:dt(i.chaseOn),due:dt(i.due),chased:Array.isArray(i.chased)?i.chased.filter(okDate):[],done:dt(i.done),iv:str(i.iv),k:str(i.k),allIv:!!i.allIv}));
-  o.ivs=(Array.isArray(d.ivs)?d.ivs:[]).filter(v=>ok.has(str(v.caseId))).map(v=>({id:str(v.id)||uid(),caseId:str(v.caseId),who:str(v.who),state:[0,1,2,3].includes(v.state)?v.state:0,at:dt(v.at),time:/^([01]\d|2[0-3]):[0-5]\d$/.test(v.time)?v.time:'',prep:Object.fromEntries(['confirm','cal','files'].map(k=>[k,!!(v.prep&&v.prep[k])])),extra:Array.isArray(v.extra)?v.extra.filter(e=>e&&e.t).map(e=>({t:str(e.t),done:!!e.done})):[]}));
+  o.ivs=(Array.isArray(d.ivs)?d.ivs:[]).filter(v=>ok.has(str(v.caseId))).map(v=>({id:str(v.id)||uid(),caseId:str(v.caseId),who:str(v.who),state:[0,1,2,3].includes(v.state)?v.state:0,at:dt(v.at),time:/^([01]\d|2[0-3]):[0-5]\d$/.test(v.time)?v.time:'',prep:Object.fromEntries(['confirm','cal','files','link'].map(k=>[k,!!(v.prep&&v.prep[k])])),link:okLink(v.link)?v.link:'',how:['phone','video'].includes(v.how)?v.how:'',extra:Array.isArray(v.extra)?v.extra.filter(e=>e&&e.t).map(e=>({t:str(e.t),done:!!e.done})):[]}));
   if(!Array.isArray(d.ivs))for(const c of o.cases){ // files from before interviews were counted
     const a=o.items.filter(i=>i.caseId===c.id),f=t=>a.find(i=>i.title===t),held=f('Hold the interview');if(!held)continue;
     const v={id:uid(),caseId:c.id,who:c.worker,state:f('Signed statement')?.done?3:held.done?1:0,at:'',time:'',prep:{confirm:false,cal:false,files:false},extra:[]};o.ivs.push(v);
@@ -241,12 +245,13 @@ const after=i=>{const a=item(i.after);return a&&!a.done?ttl(a):'All interviews c
 const ttl=i=>{const v=i.iv&&theIv(i.iv);return v&&v.who!==i.person?`${i.title}: ${v.who}`:i.title};
 /* makes a change, then starts the clock on anything it has just freed up. Returns what became ready. */
 function change(fn){const held=S.items.filter(i=>!i.done&&locked(i));fn();const free=held.filter(i=>S.items.includes(i)&&!i.done&&!locked(i));free.forEach(startWait);return free}
-const hit=c=>!q||[c.ref,c.worker,c.employer,c.employerContact,c.type,...S.items.filter(i=>i.caseId===c.id).map(i=>i.person)].join(' ').toLowerCase().includes(q);
+const hit=c=>!q||[c.ref,c.worker,c.client,c.employer,c.employerContact,c.type,...S.items.filter(i=>i.caseId===c.id).map(i=>i.person)].join(' ').toLowerCase().includes(q);
 const byDate=k=>(a,b)=>(a[k]||'9').localeCompare(b[k]||'9')||(theCase(a.caseId).due||'9').localeCompare(theCase(b.caseId).due||'9');
 const mine=()=>S.items.filter(i=>isOpen(i)&&i.who==='me'&&!locked(i)).sort(byDate('due'));
 const waits=()=>S.items.filter(i=>isOpen(i)&&i.who==='other'&&!locked(i)).sort(byDate('chaseOn'));
 const openCases=()=>S.cases.filter(c=>!c.closed).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9'));
 const label=c=>[c.worker,c.ref].filter(Boolean).join(', ');
+const who=c=>`<span class="cw"><b>${esc(c.worker||'No name yet')}</b> ${esc(c.ref)}</span>`; // the worker's name leads, the number follows
 const hrs=m=>{const h=m/60|0,r=m%60;return [h?h+' hr':'',r||!h?r+' min':''].filter(Boolean).join(' ')};
 const lower=t=>/^[A-Z]{2}/.test(t)?t:t.charAt(0).toLowerCase()+t.slice(1);
 const plural=(n,a,b)=>`${n} ${n===1?a:b}`;
@@ -269,6 +274,7 @@ const fresh=m=>m.unread&&!mark(m).done&&matters(m);
 const caseMail=c=>M.messages.filter(m=>fresh(m)&&mailCase(m)===c);
 const replied=i=>M.messages.find(m=>m.replies.includes(i.id)&&!mark(m).done&&matters(m));
 async function ask(path,o){const r=await fetch(path,{method:o?'POST':'GET',headers:{'X-Key':PASS},...(o?{body:JSON.stringify(o)}:{})});if(!r.ok)throw Error(r.status===409?await r.text():'Case Desk could not do that. Try again in a minute.');return JSON.parse(await r.text())}
+const upSay=()=>U.latest?`<b>Version ${esc(U.latest)} is ready.</b> You have ${esc(U.version)}. ${esc(U.news)}`:U.checked?`<b>✓ You have the newest version (${esc(U.version)}).</b> Checked ${esc(when(U.checked.slice(0,10)))} at ${clock(U.checked.slice(11))}.`:`You have version ${esc(U.version)}. Not checked for a newer one yet.`;
 async function upAsk(body){let r;try{r=await fetch('/update',{method:'POST',headers:{'X-Key':PASS},body})}catch(e){throw Error('Case Desk is not running. Open it again from its icon.')}if(!r.ok)throw Error(r.status===409?await r.text():'The update did not work. Your current version is still in place.');return r.json()}
 async function doUpdate(body){
   if(pending!==null||sending)return toast('Still saving. Try again in a moment.');
@@ -277,7 +283,7 @@ async function doUpdate(body){
   catch(e){shut();toast(e.message)}
 }
 const mailDo=async o=>{M=await ask('/mail',o)},calDo=async o=>{G=await ask('/calendar',o)};
-let U={version:'',latest:'',news:''};
+let U={version:'',latest:'',news:'',checked:''};
 const newer=()=>APP&&U.latest?`<div class="card upd"><div class="b"><b>Case Desk ${esc(U.latest)} is ready.</b> ${esc(U.news)}<div class="acts"><button class="main" data-act="upnow">Update now</button></div></div></div>`:'';
 let watchCal=0; // after opening a new event, look again each time the window is used again, for 10 minutes
 addEventListener('focus',async()=>{if(!APP||G.state==='off'||Date.now()-watchCal>6e5)return;try{await calDo({do:'check'});draw();const p=$('#p-cal');if(p&&D.open)pPrep(p.dataset.id)}catch(e){}});
@@ -360,7 +366,7 @@ const TAG={interview:'Interview',prep:'Get ready',reply:'Reply in',task:'Task',c
 const clock=s=>{if(!s)return '';const [h,m]=s.split(':').map(Number);return `${h%12||12}:${String(m).padStart(2,'0')} ${h<12?'am':'pm'}`};
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 function nextRow(x){
-  const {type,c,i,v,mail}=x,t=today(),late=x.date&&x.date<t,id=i&&esc(i.id),name=c?esc(label(c)):'More than one case';
+  const {type,c,i,v,mail}=x,t=today(),late=x.date&&x.date<t,id=i&&esc(i.id),name=c?who(c):'More than one case';
   const d={
     interview:()=>[`Interview ${esc(v.who)}`,`Was booked for ${when(v.at)}. Did it go ahead?`,`<button data-act="done" data-id="${id}">It's done</button><button data-act="book" data-id="${esc(v.id)}">Change time</button>`],
     prep:()=>[`Get ready to interview ${esc(v.who)}`,`${cap(when(v.at))}${v.time?' at '+clock(v.time):''}. Still to do: ${esc(todoPrep(v).filter(p=>p.k!=='q').map(p=>p.short).join(', '))}`,`<button data-act="prep" data-id="${esc(v.id)}">Open checklist</button>`],
@@ -374,18 +380,22 @@ function nextRow(x){
 /* ---------- getting ready for an interview. Questions tick themselves from the task; the rest are ticked by hand ---------- */
 /* is this interview in Google Calendar? An event counts if it has the case number or the person's name and the same start.
    ok: it's there. moved: it's there at another time (at: that time). none: not seen. off: calendar not connected */
+const surname=n=>n.includes(',')?n.split(',')[0].trim():(n.trim().match(/(?:(?<= )(?:van|von|der|den|de|di|da|del|la|le|al|el|bin|st\.?) )*[^ ]*$/i)||[''])[0];
 function inCal(v){
   if(G.state==='off'||G.state==='refused'||!v.at)return {is:'off'};
   const c=theCase(v.caseId),has=(e,t)=>{t=(t||'').trim().toLowerCase();if(t.length<4)return false;const x=e.text.toLowerCase();for(let i=x.indexOf(t);i>=0;i=x.indexOf(t,i+1))if(!/[\p{L}\p{N}]/u.test(x[i-1]||' ')&&!/[\p{L}\p{N}]/u.test(x[i+t.length]||' '))return true;return false};
-  const at=(e,x)=>e.date===x.at&&(!x.time||e.time===x.time),mineE=G.events.filter(e=>has(e,v.who)||has(e,c.ref)),others=ivs(c.id).filter(x=>x!==v&&x.at);
-  if(mineE.some(e=>at(e,v)&&(has(e,v.who)||!others.some(x=>has(e,x.who)))))return {is:'ok'};
+  const at=(e,x)=>e.date===x.at&&(!x.time||e.time===x.time),mineE=G.events.filter(e=>has(e,v.who)||has(e,c.ref)||has(e,surname(c.worker))),others=ivs(c.id).filter(x=>x!==v&&x.at);
+  const seen=mineE.filter(e=>at(e,v)&&(has(e,v.who)||!others.some(x=>has(e,x.who))));if(seen.length)return {is:'ok',meet:seen.map(e=>e.meet).find(okLink)||''};
   // with only the case number to go by, an event on another day could be anything about the case
   const m=mineE.find(e=>has(e,v.who)&&e.date>=today())||mineE.find(e=>e.date===v.at&&!others.some(x=>at(e,x)||has(e,x.who)));
   return m?{is:'moved',at:nice(m.date)+(m.time?' at '+clock(m.time):', all day')}:{is:'none'};
 }
+const howIs=v=>v.how==='phone'?'Phone interview':v.how==='video'?'Video interview':'Interview';
+const numberOf=v=>S.items.find(i=>i.iv===v.id&&i.contact)?.contact||'';
+const linkOf=v=>v.link||inCal(v).meet||'';
 function prepList(v){
   const q=S.items.find(i=>i.iv===v.id&&i.k==='q');
-  return [{k:'confirm',t:'Confirmation sent to them',short:'confirmation',done:v.prep.confirm},{k:'cal',t:'Added to Google Calendar',short:'calendar',done:v.prep.cal||inCal(v).is==='ok'},
+  return [{k:'cal',t:'Added to Google Calendar',short:'calendar',done:v.prep.cal||inCal(v).is==='ok'},{k:'link',t:'Meeting link ready',short:'meeting link',done:v.prep.link||!!linkOf(v)},{k:'confirm',t:'Confirmation sent to them',short:'confirmation',done:v.prep.confirm},
     ...(q?[{k:'q',t:'Questions prepared',short:'questions',done:!!q.done}]:[]),{k:'files',t:'Case files ready',short:'files',done:v.prep.files},
     ...v.extra.map((e,n)=>({k:'x'+n,t:e.t,short:lower(e.t),done:e.done}))];
 }
@@ -404,24 +414,26 @@ function dates(){
   const t=today(),l=[...booked().map(v=>({v,c:theCase(v.caseId),d:v.at,h:v.time||'00'})),...openCases().filter(c=>c.due&&hit(c)).map(c=>({c,d:c.due,h:'99'}))].sort((a,b)=>(a.d+a.h).localeCompare(b.d+b.h));
   return `<aside class="dates" aria-label="Meetings and deadlines"><h2>Meetings &amp; Deadlines</h2>${l.map(({v,c,d})=>{
     const n=diff(d,t),big=n<0?(v?'Was '+when(d):n===-1?'1 day late':-n+' days late'):n<2?cap(when(d)):nice(d);
-    if(!v)return `<button class="dt x-deadline" data-act="case" data-id="${esc(c.id)}"><b>${esc(big)}</b><span>Case deadline</span><span class="s">${esc(label(c))}</span></button>`;
+    if(!v)return `<button class="dt x-deadline" data-act="case" data-id="${esc(c.id)}"><b>${esc(big)}</b><span>Case deadline</span>${who(c)}</button>`;
     const p=prepList(v),left=todoPrep(v);
-    return `<button class="dt x-interview" data-act="prep" data-id="${esc(v.id)}"><b>${esc(big)}${v.time?', '+clock(v.time):''}</b><span>Interview ${esc(v.who)}</span><span class="s">${esc(label(c))}</span><span class="rd ${left.length?n<2?'bad':'part':'good'}">${left.length?`${p.length-left.length} of ${p.length} ready`:'✓ Ready'}</span>${inCal(v).is==='moved'?`<span class="rd bad">Calendar says ${esc(inCal(v).at)}</span>`:''}${left.length?`<span class="s">Still to do: ${esc(left.map(x=>x.short).join(', '))}</span>`:''}</button>`}).join('')||'<p class="s">No interviews booked and no case deadlines set.</p>'}</aside>`;
+    return `<button class="dt x-interview" data-act="prep" data-id="${esc(v.id)}"><b>${esc(big)}${v.time?', '+clock(v.time):''}</b><span>${howIs(v)}: ${esc(v.who)}</span>${who(c)}<span class="rd ${left.length?n<2?'bad':'part':'good'}">${left.length?`${p.length-left.length} of ${p.length} ready`:'✓ Ready'}</span>${inCal(v).is==='moved'?`<span class="rd bad">Calendar says ${esc(inCal(v).at)}</span>`:''}${left.length?`<span class="s">Still to do: ${esc(left.map(x=>x.short).join(', '))}</span>`:''}</button>`}).join('')||'<p class="s">No interviews booked and no case deadlines set.</p>'}</aside>`;
 }
 function pPrep(id){
-  const v=theIv(id),c=theCase(v.caseId),o=thereTime(v,c),g=inCal(v),i=S.items.find(x=>x.iv===id&&x.k==='int'&&!x.done);
-  show(`<h2>Interview ${esc(v.who)}</h2><p class="s">${esc(label(c))}</p><p style="font-size:19px;margin-top:8px"><b>${esc(cap(when(v.at)))}${v.time?' at '+clock(v.time):', no time set'}</b></p>${o?`<p>That's <b>${clock(o.time)}${o.date!==v.at?', '+nice(o.date):''} ${o.name} time</b>.</p>`:''}
+  const v=theIv(id),c=theCase(v.caseId),o=thereTime(v,c),g=inCal(v),i=S.items.find(x=>x.iv===id&&x.k==='int'&&!x.done),link=linkOf(v);
+  show(`<h2>${howIs(v)}: ${esc(v.who)}</h2><p class="s">${esc(label(c))}</p><p style="font-size:19px;margin-top:8px"><b>${esc(cap(when(v.at)))}${v.time?' at '+clock(v.time):', no time set'}</b></p>${o?`<p>That's <b>${clock(o.time)}${o.date!==v.at?', '+nice(o.date):''} ${o.name} time</b>.</p>`:''}
+  ${numberOf(v)?`<p>Contact: <b>${esc(numberOf(v))}</b></p>`:v.how==='phone'?'<p class="say">There\'s no phone number for them yet. Add it to the "Interview time" task on the case.</p>':''}
+  ${link?`<div class="acts"><button class="main" data-act="join" data-id="${esc(id)}">Join the meeting</button><button data-act="copylink" data-id="${esc(id)}">Copy link</button><span class="s" style="align-self:center;overflow-wrap:anywhere">${esc(link)}</span></div>`:''}
   ${g.is==='moved'?`<p class="pill late">Google Calendar has this on ${esc(g.at)}</p>`:''}
-  <h3>Getting ready</h3>${prepList(v).map(p=>`<div class="step"><label class="chk b"><input type="checkbox" data-prep="${p.k}" data-id="${esc(id)}" id="p-${p.k}" ${p.done?'checked':''} ${p.k==='cal'&&g.is==='ok'?'disabled':''}>${esc(p.t)}${p.k==='cal'&&g.is==='ok'?' (seen there)':''}</label>${p.k==='confirm'&&!p.done?`<button data-act="confirm" data-id="${esc(id)}">Write it</button>`:p.k==='cal'&&!p.done?`<button data-act="gcal" data-id="${esc(id)}">Open Google Calendar</button>`:p.k[0]==='x'?`<button class="quiet" data-act="delx" data-id="${esc(id)}" data-n="${p.k.slice(1)}" aria-label="Remove ${esc(p.t)}">Remove</button>`:''}</div>`).join('')}
+  <h3>Getting ready</h3>${prepList(v).map(p=>`<div class="step"><label class="chk b"><input type="checkbox" data-prep="${p.k}" data-id="${esc(id)}" id="p-${p.k}" ${p.done?'checked':''} ${p.k==='cal'&&g.is==='ok'||p.k==='link'&&link?'disabled':''}>${esc(p.t)}${p.k==='cal'&&g.is==='ok'?' (seen there)':''}</label>${p.k==='confirm'&&!p.done?`<button data-act="confirm" data-id="${esc(id)}">Write it</button>`:p.k==='cal'&&!p.done?`<button data-act="gcal" data-id="${esc(id)}">Open Google Calendar</button>`:p.k==='link'?`<button data-act="plink" data-id="${esc(id)}">${link?'Change':'Add link'}</button>`:p.k[0]==='x'?`<button class="quiet" data-act="delx" data-id="${esc(id)}" data-n="${p.k.slice(1)}" aria-label="Remove ${esc(p.t)}">Remove</button>`:''}</div>`).join('')}
   ${APP&&G.state==='off'?`<p class="s">Connect Google Calendar in Settings and the calendar one ticks itself.</p>`:G.state==='refused'?'<p class="s">Google Calendar has stopped accepting its link. Connect it again in Settings.</p>':g.is==='none'&&!v.prep.cal?`<p class="s">Not seen in Google Calendar yet. New events can take a while to show, so you can tick it yourself.</p>`:''}
   <form data-form="extra" data-id="${esc(id)}" class="addx"><input name="t" id="f-t" placeholder="Add something else to get ready" aria-label="Add something else to get ready" required autocomplete="off"><button>Add</button></form>
   <div class="end">${i?`<button class="main" data-act="done" data-id="${esc(i.id)}">Interview is done</button>`:''}<button data-act="book" data-stay="prep" data-id="${esc(id)}">Change time</button><button data-act="case" data-id="${esc(c.id)}">Open case</button></div>`);
 }
 function pConfirm(id){
-  const v=theIv(id),c=theCase(v.caseId),o=thereTime(v,c),first=(v.who||'').trim().split(/\s+/)[0]||'there',to=S.items.find(i=>i.iv===id&&i.contact)?.contact||'';
+  const v=theIv(id),c=theCase(v.caseId),o=thereTime(v,c),first=(v.who||'').trim().split(/\s+/)[0]||'there',to=S.items.find(i=>i.iv===id&&i.contact)?.contact||'',link=linkOf(v),num=/^[+()\d\s-]{8,}$/.test(to)?to:'';
   const long=s=>day(s).toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'long'});
   const at=o?`${long(o.date)} at ${clock(o.time)} ${o.name} time`:long(v.at)+(v.time?' at '+clock(v.time):'');
-  show(`<h2>Confirm with ${esc(v.who)}</h2>${to?`<p class="s">${esc(to)}</p>`:''}<div class="f"><label class="w">Message<textarea id="f-msg" rows="10">${esc(`Hi ${first},\n\nJust confirming our interview on ${at}.\n\nIf that no longer suits, let me know and we'll find another time.\n\nThanks,\n${S.name}`)}</textarea></label></div>
+  show(`<h2>Confirm with ${esc(v.who)}</h2>${to?`<p class="s">${esc(to)}</p>`:''}<div class="f"><label class="w">Message<textarea id="f-msg" rows="10">${esc(`Hi ${first},\n\nJust confirming our ${v.how?v.how+' ':''}interview on ${at}.${v.how==='phone'?`\n\nI'll call you then${num?' on '+num:''}.${link?` If you'd rather join online, use this link: ${link}`:''}`:link?`\n\nHere's the link to join: ${link}`:''}\n\nIf that no longer suits, let me know and we'll find another time.\n\nThanks,\n${S.name}`)}</textarea></label></div>${link?'':`<p class="say">There's no meeting link in this message yet. <button data-act="plink" data-back="confirm" data-id="${esc(id)}">Add link</button></p>`}
   <div class="acts"><button data-act="copymsg">Copy message</button>${/^\S+@\S+$/.test(to)?`<button data-act="cmail" data-id="${esc(id)}" data-to="${esc(to)}">Open in email</button>`:''}</div>
   <div class="end"><button class="main" data-act="sent" data-id="${esc(id)}">I've sent it</button><button data-act="prep" data-id="${esc(id)}">Go back</button></div>`);
 }
@@ -430,7 +442,7 @@ function vNext(){
   const list=(t,l)=>l.length?`<h2 class="gh">${t} <span class="s">${l.length}</span></h2><ol class="nxl">${l.map(nextRow).join('')}</ol>`:'';
   return `<div class="hello"><h1>Next items</h1><p>${now.length?'Start at the top and work down.':a.length?'Nothing is pressing right now.':q?'Nothing matches that search.':'Nothing to do. Enjoy it.'}</p>${banner()}</div>
   <div class="two">${dates()}<div>${list('Do now',now)}${list('Coming up',soon)}${list('Any time',any)}
-  ${later.length?`<details><summary>${plural(later.length,'step','steps')} can't start yet</summary>${later.map(i=>`<div class="card"><div class="b"><button class="t" data-act="item" data-id="${esc(i.id)}">${esc(ttl(i))}</button><div class="s">${esc(label(theCase(i.caseId)))}</div><div class="s">After: ${esc(after(i))}</div></div></div>`).join('')}</details>`:''}${a.length?'':'<div class="empty">Nothing on the list.</div>'}</div></div>`;
+  ${later.length?`<details><summary>${plural(later.length,'step','steps')} can't start yet</summary>${later.map(i=>`<div class="card"><div class="b"><button class="t" data-act="item" data-id="${esc(i.id)}">${esc(ttl(i))}</button><div>${who(theCase(i.caseId))}</div><div class="s">After: ${esc(after(i))}</div></div></div>`).join('')}</details>`:''}${a.length?'':'<div class="empty">Nothing on the list.</div>'}</div></div>`;
 }
 function vCases(){
   if(showClosed){const cs=S.cases.filter(c=>c.closed&&hit(c)).sort((a,b)=>b.closed.localeCompare(a.closed));return `<div class="hello">${banner()}</div><div class="sec"><h1>Closed cases</h1><button data-act="closed">Show open cases</button></div><div class="grid">${cs.map(caseCard).join('')||'<div class="empty">No closed cases.</div>'}</div>`}
@@ -450,25 +462,141 @@ function draw(){
 
 /* ---------- dialogs ---------- */
 const D=$('#dlg');
-function show(html){freeToast();D.innerHTML=`<div class="dlg"><button class="x quiet" data-act="close" aria-label="Close">×</button>${html}</div>`;if(!D.open)D.showModal();D.scrollTop=0}
+function show(html,wide=''){freeToast();D.className=wide;D.innerHTML=`<div class="dlg"><button class="x quiet" data-act="close" aria-label="Close">×</button>${html}</div>`;if(!D.open)D.showModal();D.scrollTop=0}
 const opts=(a,v)=>a.map(o=>{const [k,t]=Array.isArray(o)?o:[o,o];return `<option value="${esc(k)}" ${k===v?'selected':''}>${esc(t)}</option>`}).join('');
 const field=(n,t,v='',x='',cls='')=>`<label class="${cls}">${t}<input name="${n}" id="f-${n}" value="${esc(v)}" ${x}></label>`;
-const caseFields=c=>`<div class="f">${field('worker','Worker or claimant',c.worker,'required autocomplete="off"')}${field('ref','Case number',c.ref,'autocomplete="off"')}
+const caseFields=c=>`<div class="f">${field('worker','Worker or claimant (surname at least)',c.worker,'required autocomplete="off"')}${field('ref','Case number',c.ref,'autocomplete="off"')}
+ ${field('client','Client who hired you',c.client,'autocomplete="off"','w')}
  ${field('due','Final deadline',c.due,'type="date"')}${field('got','Date you got the case',c.got,'type="date"')}
  ${field('employer','Employer',c.employer,'autocomplete="off"')}${field('employerContact','Employer contact',c.employerContact,'autocomplete="off"')}
  ${field('type','Type of claim',c.type,'autocomplete="off"')}<label>State<select name="state" id="f-state">${opts([['','Choose'],'VIC','NSW','QLD','SA','WA','TAS','ACT','NT'],c.state)}</select></label>
  <label class="w">Notes<textarea name="notes" id="f-notes">${esc(c.notes)}</textarea></label></div>`;
-function pNew(){show(`<h2>New case</h2><form data-form="newcase">${caseFields({got:today()})}<label class="chk" style="margin-top:12px"><input type="checkbox" name="steps" id="f-steps" checked>Add the usual steps, from reading the file to sending the report</label><div class="end"><button class="main">Add case</button></div></form>`)}
+/* ---------- new case from pasted text: reads "Label: value" lines, tables and "label, then value on the next line". Nothing leaves the page. ---------- */
+const LABELS=[ // [box, name shown, labels with the best first]
+  ['worker','worker',['name of injured worker','name of worker','name of claimant','injured worker name','injured worker','worker name','workers name','claimant name','claimants name','worker/claimant','employee name','claimant','worker','employee']],
+  ['ref','case number',['case number','case no','case ref','case id','job number','job no','matter number','matter no','file number','file no','our reference','our ref','reference number','reference no','claim number','claim no','claim ref','reference','ref']],
+  ['due','final deadline',['final report due date','final report due','final deadline','report due date','report due','due date','date due','completion date','deadline','required by','due by','due']],
+  ['got','date you got it',['date of instruction','instruction date','date instructed','date of referral','referral date','date received','date assigned']],
+  ['employer','employer',['employer name','name of employer','employer','insured name','insured','policyholder']],
+  ['employerContact','employer contact',['employer contact name','employer contact person','employer contact','employer representative','contact person at employer','workplace contact']],
+  ['type','type of claim',['type of claim','claim type','type of injury','injury type','nature of injury','claimed injury','claimed condition','injury/condition','injury','condition']],
+  ['state','state',['state/territory','jurisdiction','state']]];
+const OTHERLABELS=['date of birth','dob','date of injury','injury date','address','phone','mobile','email','occupation','from','to','cc','sent','date','subject','contact','employer address','employer phone','employer email','insurer','policy number','case manager','claims manager','instructions'];
+const MONTHS='jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
+const STATES={victoria:'VIC','new south wales':'NSW',queensland:'QLD','south australia':'SA','western australia':'WA',tasmania:'TAS','australian capital territory':'ACT','northern territory':'NT'};
+function readDate(t){ // Australian order: day, month, year
+  let m,y,mo,d;
+  if(m=t.match(/\b(\d{4})-(\d\d)-(\d\d)\b/))[,y,mo,d]=m;
+  else if(m=t.match(/\b(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4}|\d\d)\b/))[,d,mo,y]=m;
+  else if(m=t.match(/\b(\d{1,2})(?:st|nd|rd|th)?(?: of)?[ \-]+([a-z]{3})[a-z]*\.?,?(?:[ \-]+(\d{4}|\d\d)\b)?/i)){d=m[1];mo=MONTHS.indexOf(m[2].toLowerCase())+1;y=m[3]}
+  else return '';
+  const make=yr=>`${yr}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+  if(!y){y=today().slice(0,4);if(okDate(make(y))&&diff(make(y),today())<-60)y=+y+1}
+  if(String(y).length===2)y='20'+y;
+  return okDate(make(y))?make(y):'';
+}
+function readState(t){const l=t.toLowerCase(),a=new Set((t.match(/\b(VIC|NSW|QLD|SA|WA|TAS|ACT|NT)\b/g)||[]));for(const k in STATES)if(l.includes(k))a.add(STATES[k]);return a.size===1?[...a][0]:''}
+function readCase(text){
+  text=text.slice(0,60000); // an instruction is a few pages; a whole file pasted by mistake must not freeze the window
+  const norm=t=>t.toLowerCase().replace(/[’']/g,'').replace(/[*_#]/g,'').replace(/\s+/g,' ').replace(/\.$/,'').trim();
+  const all=[...LABELS.flatMap(l=>l[2]),...OTHERLABELS].sort((a,b)=>b.length-a.length);
+  const pairs=[],lines=text.replace(/\r/g,'').replace(/\u00a0/g,' ').split('\n').map(l=>l.trim()).filter(Boolean);
+  const isLabel=t=>all.includes(norm(t.replace(/[:\t]+\s*$/,'')));
+  const startsLabel=t=>{const m=t.match(/^([^:\t]{2,40})[:\t]/);return !!m&&isLabel(m[1])};
+  lines.forEach((l,n)=>{
+    const cells=l.split('\t').map(c=>c.trim()).filter(Boolean);
+    if(cells.length>1){let hit=false;for(let i=0;i<cells.length-1;i++)if(isLabel(cells[i])&&!isLabel(cells[i+1])){pairs.push([norm(cells[i].replace(/:$/,'')),cells[i+1]]);i++;hit=true}if(hit)return}
+    const m=l.match(/^([^:]{2,40}?)\s*(?::| [-–] |\s{2,})\s*(.+)$/);
+    if(m&&isLabel(m[1])){pairs.push([norm(m[1]),m[2].trim()]);return}
+    if(isLabel(l)){const nx=lines[n+1];if(nx&&!isLabel(nx)&&!startsLabel(nx)&&nx.length<=80)pairs.push([norm(l.replace(/:$/,'')),nx]);return}
+    const low=norm(l),k=all.find(a=>a.includes(' ')&&low.startsWith(a+' ')); // PDF text often loses the gap
+    if(k){const v=l.replace(/\s+/g,' ').slice(k.length).trim();if(/^[A-Z0-9]/.test(v)&&v.length<=60)pairs.push([k,v])}
+  });
+  const out={};
+  for(const [box,,labels] of LABELS)for(const lab of labels){
+    let v='';for(const [k,t] of pairs)if(k===lab){v=box==='due'||box==='got'?readDate(t):box==='state'?readState(t):t.length<=80?t:'';if(v)break}
+    if(v){out[box]=v;break}
+  }
+  if(!out.ref){const m=text.match(/\b(?:case|claim|job|matter|file|our ref(?:erence)?|ref(?:erence)?)\s*(?:number|no\.?|#|ref)?\s*[:#]?\s*([A-Z]{0,5}[-\/]?\d[\dA-Z\-\/]{3,})\b/i);if(m&&!readDate(m[1]))out.ref=m[1]}
+  if(!out.ref){const m=text.match(/\b\d{4,}-[A-Za-z][A-Za-z-]*-\d{4,}\b/);if(m)out.ref=m[0]} // a bare number such as 12345-Kind-010226
+  if(out.ref){const n=readName(out.ref);if(n.mid.length)out.ref=n.ref}
+  if(!out.state){const v=readState(text.replace(/[a-z]+/g,' '));if(v)out.state=v}
+  return out;
+}
+function fillCase(text){
+  const got=readCase(text),names=[],missing=[];
+  for(const [box,name] of LABELS){const el=$('#f-'+box);
+    if(got[box]&&(!el.value||el.dataset.auto||box==='got'&&!el.dataset.typed)){el.value=got[box];el.dataset.auto='1'}
+    else if(!got[box]&&el.dataset.auto){el.value=box==='got'?today():'';delete el.dataset.auto}
+    (got[box]?names:missing).push(name)}
+  const miss=missing.filter(n=>n!=='date you got it');
+  $('#found').textContent=!text.trim()?'':names.length?`Found: ${names.join(', ')}. ${miss.length?`Not found: ${miss.join(', ')}. `:''}Check the boxes below, then click Add case.${got.ref&&S.cases.some(c=>refKey(c.ref)===refKey(got.ref))?' You already have a case with this number.':''}`:'Nothing was found in that text. Type the name below, or try copying the whole email.';
+}
+document.addEventListener('input',e=>{if(e.target.id==='paste')fillCase(e.target.value);else if(e.target.form?.dataset.form==='newcase'){delete e.target.dataset.auto;e.target.dataset.typed='1'}});
+function pNew(){show(`<h2>New case</h2><label>Paste the instruction email or document here<textarea id="paste" rows="5" placeholder="Open it, press Ctrl+A then Ctrl+C, click here and press Ctrl+V"></textarea></label><p class="s" id="found" role="status" style="margin:8px 0 14px">Case Desk fills in what it can find. The pasted text stays on this computer and is not kept.</p><form data-form="newcase">${caseFields({got:today()})}<label class="chk" style="margin-top:12px"><input type="checkbox" name="steps" id="f-steps" checked>Add the usual steps, from reading the file to sending the report</label><div class="end"><button class="main">Add case</button>${APP?'<button type="button" data-act="folders">Add cases from my folders instead</button>':''}</div></form>`)}
+/* ---------- add many cases from the folders they are kept in: client company, then one folder per case ---------- */
+let F=[],from='C:\\PIWORK';
+const NOTCASE=/^(templates?|admin|archived?|old|closed|completed?|finali[sz]ed|invoices?|invoicing|forms?|blanks?|misc|resources|training|contracts?|agreements?|policies|photos|new folder.*|backups?|general|info|information|documents?)$/i;
+function readName(n,client=''){ // a folder name holds a worker's name, a case number, or both
+  const long=n.match(/^(\d{3,})(?:[-_]([A-Za-z][A-Za-z'-]*?))?(?:[-_](\d{3,}))?[-_]?(?=$|[ (])/); // 12345-Kind-010226, 12345-Kind-Surname-010226, 12345-010226
+  if(long&&(long[2]||long[3]))return {worker:'',ref:long[1],mid:(long[2]||'').split('-').filter(Boolean),code:long[0].replace(/[-_]+$/,''),likely:true};
+  let t=n.replace(/\b(\d{4}[-_.]\d{1,2}[-_.]\d{1,2}|\d{1,2}[-_.]\d{1,2}[-_.]\d{2,4})\b/g,' ');
+  const m=t.match(/(?:\b[A-Za-z]{1,6}[-_ ]?)?\d[\dA-Za-z]*(?:[-_\/]\d[\dA-Za-z]*)*/g)?.filter(x=>x.replace(/\D/g,'').length>2).sort((a,b)=>b.length-a.length)[0]||'';
+  let ref=m;const w=m.match(/^([A-Za-z]+) (.*)$/);if(w&&w[1]!==w[1].toUpperCase())ref=w[2]; // "Smith 12345" is a name and a number, "WC 12345" is a number
+  if(ref)t=t.replace(ref,' ');
+  t=t.replace(/[_()\[\]#]+/g,' ').replace(/\s+-+(\s+|$)|^[\s-]+|[\s-]+$/g,' ').replace(/\s+/g,' ').replace(/^[\s,.-]+|[\s,.-]+$/g,'');
+  const c=t.match(/^([^,\s]+(?: [^,\s]+)?),\s*([^,]+)$/);if(c)t=c[2]+' '+c[1]; // "Smith, John"
+  t=t.replace(/^(for|re|and|vs?)\s+/i,'').replace(/^[–\s]+|[–\s]+$/g,'');
+  return {worker:t,ref,mid:[],code:ref,likely:!!ref};
+}
+const fRow=(client,f,path)=>({...readName(f.name,client),client,path,name:f.name,in:f.in,due:'',upto:'0',on:false,copy:''});
+function settle(rows){ // tick what looks like a case; a second folder with the same number is taken to be a copy
+  const words=rows.concat(F).map(r=>(r.mid[0]||'').toLowerCase()); // a first word that several folders share is a kind of job, not a person
+  for(const r of rows)if(r.mid.length>1)r.worker=(words.filter(w=>w===r.mid[0].toLowerCase()).length>1?r.mid.slice(1):r.mid).join(' ');
+  const seen=new Map(F.filter(r=>r.on).map(r=>[refKey(r.code),r]));
+  for(const r of rows.filter(r=>r.likely&&!NOTCASE.test(r.name)).sort((a,b)=>a.name.length-b.name.length)){const k=refKey(r.code),first=seen.get(k);if(first)r.copy=first.path;else{seen.set(k,r);r.on=true}}
+  return rows;
+}
+const refKey=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
+const leaf=p=>p.split('\\').pop();
+const already=r=>S.cases.some(c=>(c.folder&&c.folder===from+'\\'+r.path)||(r.ref&&refKey(c.ref)===refKey(r.ref)&&!(c.folder&&refKey(readName(leaf(c.folder)).code)!==refKey(r.code))));
+async function openFolder(path){const r=await fetch('/folders',{method:'POST',headers:{'X-Key':PASS},body:'open:'+path});if(!r.ok)throw Error(r.status===409?await r.text():'Case Desk could not open that folder.')}
+async function fLook(path){
+  const r=await fetch('/folders',{method:'POST',headers:{'X-Key':PASS},body:path});if(!r.ok)throw Error(r.status===409?await r.text():'Case Desk could not look in that folder.');
+  const d=await r.json();from=path.trim().replace(/^"|"$/g,'').replace(/[\\/]+$/,'');
+  const sorts=(f,path)=>f.in.length&&(/^((19|20)\d\d|current|open|active|cases|jobs|files|matters|investigations|in progress)$/i.test(f.name)||S.cases.some(c=>c.folder&&c.folder.startsWith(from+'\\'+path+'\\'))); // a folder that only groups the case folders
+  const rows=(client,f,path)=>sorts(f,path)?f.in.flatMap(g=>rows(client,g,path+'\\'+g.name)):[fRow(client,f,path)];
+  F=[];F=settle(d.folders.flatMap(cl=>cl.in.length&&!readName(cl.name).likely?cl.in.flatMap(f=>rows(cl.name,f,cl.name+'\\'+f.name)):[fRow('',cl,cl.name)]));
+  return d;
+}
+function pFolders(){show(`<h2>Add cases from my folders</h2><p>Case Desk reads the folder names only. It doesn't open, move or change any files, and nothing is added until you say so.</p><form data-form="flook"><div class="f">${field('path','Folder your cases are in',from,'required autocomplete="off" spellcheck="false"','w')}</div><p class="s">Inside it, Case Desk expects a folder for each client company, with a folder for each case inside that, named with its case number.</p><div class="end"><button class="main">Find my cases</button></div></form>`)}
+function fKeep(){for(const el of D.querySelectorAll('[data-f]')){const r=F[+el.dataset.f];if(r)r[el.name]=el.type==='checkbox'?el.checked:el.value}}
+function fCount(){const n=F.filter(r=>r.on&&!already(r)).length,b=$('#fgo');b.disabled=!n;b.textContent=n?`Add ${plural(n,'case','cases')}`:'Nothing ticked'}
+function pFound(cut){
+  const top=D.scrollTop,openWas=D.querySelector('#fother')?.open,had=F.filter(already).length,left=F.map((r,i)=>[r,i]).filter(([r])=>!already(r)),good=left.filter(([r])=>r.likely&&!r.copy||r.shown),other=left.filter(x=>!good.includes(x));
+  const inp=(r,i,n,t,x='')=>`<label>${t}<input data-f="${i}" name="${n}" value="${esc(r[n])}" ${x} autocomplete="off"></label>`;
+  const row=([r,i],n,all)=>{const h=r.path.includes('\\')?r.path.split('\\')[0]:'Straight inside '+from,was=n?all[n-1][0].path.includes('\\')?all[n-1][0].path.split('\\')[0]:'Straight inside '+from:null;
+    return `${h!==was?`<h3>${esc(h)}</h3>`:''}<div class="fr ${r.on?'':'off'}"><label class="chk"><input type="checkbox" data-f="${i}" name="on" ${r.on?'checked':''}><b>${esc(r.name)}</b></label><button type="button" class="quiet" data-act="fshow" data-id="${i}">Open folder</button>${r.copy?`<span class="s">Looks like a copy of ${esc(r.copy)}</span>`:''}${r.in.length&&!r.likely?`<button type="button" class="quiet" data-act="fopen" data-id="${i}">Use the ${plural(r.in.length,'folder','folders')} inside instead</button>`:''}
+    <div class="ff">${inp(r,i,'worker','Worker\'s surname or full name',r.worker?'':'placeholder="Type a name"')}${inp(r,i,'ref','Case number')}${inp(r,i,'client','Client')}${inp(r,i,'due','Final deadline','type="date"')}<label>Up to<select data-f="${i}" name="upto">${opts(STAGES.map((s,n)=>[String(n),s]),r.upto)}</select></label></div></div>`};
+  show(`<h2>${good.length?plural(good.length,'folder looks','folders look')+' like a case':'No new cases found'}</h2><p>${good.length?'Untick any that aren\'t open cases. Type the worker\'s surname for each one, because that\'s how Case Desk names your cases. Set how far each case is up to, and its earlier steps are marked done.':'Nothing new in '+esc(from)+' has a case number in its name.'}</p>${had?`<p class="s">${plural(had,'folder is','folders are')} already in Case Desk, so ${had===1?'it isn\'t':'they aren\'t'} shown.</p>`:''}${cut?'<p class="say bad">There are too many folders to show them all. Choose a folder closer to your cases.</p>':''}
+  <form data-form="fadd">${good.map(row).join('')}${other.length?`<details id="fother" ${openWas?'open':''}><summary>${plural(other.length,'other folder','other folders')}, in case one of them is a case</summary>${other.map(row).join('')}</details>`:''}
+  <div class="end fend"><button class="main" id="fgo">Add</button><button type="button" data-act="folders">Look in another folder</button></div></form>`,'wide');
+  fCount();D.scrollTop=top;
+}
+function atStage(c,n){ // for a case already under way: everything before stage n is done
+  const its=S.items.filter(i=>i.caseId===c.id);for(const i of its)if(i.stage<n)i.done=today();
+  if(n>2)ivs(c.id).forEach(v=>v.state=3);for(let k=0;k<n;k++)c.stages[k]=true;
+}
 function pCase(id){
   const c=theCase(id);if(!c)return D.close();
   const its=S.items.filter(i=>i.caseId===id),ts=S.time.filter(t=>t.caseId===id);
   const row=i=>{const l=!i.done&&locked(i);return `<div class="step ${i.done?'done':''}"><button class="tick ${i.done?'on':''}" data-act="${i.done?'undone':'done'}" data-stay="1" data-id="${esc(i.id)}" aria-label="${i.done?'Mark not done':'Mark done'}: ${esc(ttl(i))}"></button><div class="b"><button class="t" data-act="item" data-id="${esc(i.id)}">${esc(ttl(i))}</button><div class="s">${i.done?'Done '+esc(nice(i.done)):l?'After: '+esc(after(i)):i.who==='me'?(i.due?(i.due<today()?'Was due ':'Do by ')+esc(when(i.due)):'Ready now'):(i.person?'From '+esc(i.person)+'. ':'')+(i.chaseOn?'Chase '+esc(when(i.chaseOn)):'No chase date')}</div></div>${i.done?'':!l&&i.who==='other'?`<button data-act="chase" data-id="${esc(i.id)}">Chase</button>`:`<span class="who ${l?'l':''}">${l?'Not yet':'You'}</span>`}</div>`};
-  show(`<h2>${esc(c.worker||c.ref||'Unnamed case')}</h2><p class="s">${esc([c.ref,c.type,c.employer,c.state].filter(Boolean).join(', '))}</p>${c.due?`<p>Final deadline <b>${esc(when(c.due))}</b></p>`:''}
+  show(`<h2>${esc(c.worker||c.ref||'Unnamed case')}</h2><p class="s">${esc([c.ref,c.client&&'for '+c.client,c.type,c.employer,c.state].filter(Boolean).join(', '))}</p>${c.due?`<p>Final deadline <b>${esc(when(c.due))}</b></p>`:''}
   ${c.notes?`<p style="margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(c.notes)}</p>`:''}
   <h3>Stages</h3>${STAGES.map((sn,n)=>{const a=its.filter(i=>i.stage===n),d=c.stages[n],cur=n===nowStage(c);return `<details class="stage" ${cur?'open':''} style="--c:${TINT[n]}"><summary><span class="sn ${d?'on':cur?'cur':''}">${d?'✓':n+1}</span><span class="b">${sn}</span><span class="s">${d?'Complete':a.length?`${a.filter(i=>i.done).length} of ${a.length} done`:'No tasks'}</span></summary>${n===2?ivs(id).map(v=>`<div class="iv"><span class="b">${esc(v.who||'Unnamed')}</span><select class="n${v.state}" id="iv-${esc(v.id)}" data-iv="${esc(v.id)}" aria-label="Interview with ${esc(v.who)}">${opts(IVSTATE.map((t,z)=>[String(z),t]),String(v.state))}</select>${v.state===0?`<button data-act="book" data-stay="1" data-id="${esc(v.id)}">${v.at?esc(nice(v.at))+(v.time?', '+clock(v.time):''):'Book a time'}</button>`:''}<button class="quiet" data-act="deliv" data-id="${esc(v.id)}" aria-label="Remove interview with ${esc(v.who)}">Remove</button></div>`).join('')+`<div class="acts"><button data-act="newiv" data-id="${esc(id)}">Add an interview</button></div>`:''}
   ${a.filter(i=>!i.done).map(row).join('')}${a.some(i=>i.done)?`<details class="old"><summary>${a.filter(i=>i.done).length} finished</summary>${a.filter(i=>i.done).map(row).join('')}</details>`:''}
   <div class="acts"><button class="quiet" data-act="stage" data-id="${esc(id)}" data-n="${n}">${d?'Reopen this stage':'Mark stage complete'}</button></div></details>`}).join('')}
-  <div class="acts"><button data-act="newitem" data-id="${esc(id)}">Add a task</button><button data-act="time" data-id="${esc(id)}">Add time</button>${ts.length?`<span class="s" style="align-self:center">${hrs(ts.reduce((a,t)=>a+t.mins,0))} recorded</span>`:''}</div>
+  <div class="acts"><button data-act="newitem" data-id="${esc(id)}">Add a task</button><button data-act="time" data-id="${esc(id)}">Add time</button>${APP&&c.folder?`<button data-act="cshow" data-id="${esc(id)}">Open its folder</button>`:''}${ts.length?`<span class="s" style="align-self:center">${hrs(ts.reduce((a,t)=>a+t.mins,0))} recorded</span>`:''}</div>
   <details style="margin-top:18px"><summary>Edit case details</summary><form data-form="case" data-id="${esc(id)}">${caseFields(c)}<div class="end"><button class="main">Save changes</button></div></form></details>
   <div class="end">${c.closed?`<button data-act="reopen" data-id="${esc(id)}">Reopen case</button>`:`<button class="main" data-act="closecase" data-id="${esc(id)}">Close case</button>`}<button class="danger" data-act="delcase" data-id="${esc(id)}">Delete case</button></div>`);
 }
@@ -519,10 +647,10 @@ function pTime(caseId,kind){
 function pSettings(){
   const N=window.Notification?Notification.permission:'none';
   show(`<h2>Settings</h2><form data-form="settings"><div class="f">${field('name','Your name',S.name,'required')}${field('chaseDays','Working days before chasing',S.chaseDays,'type="number" min="1" max="30" required')}</div><div class="end"><button class="main">Save</button></div></form>
-  <h3>Reminders</h3><p>${APP?'Case Desk pops up a reminder between 8 am and 6 pm when someone needs chasing, a task is due or a final deadline is within 2 days. It works with this window closed, as long as its icon is showing near the clock. Reminders show numbers only, no names.':N==='granted'?'On. They show while Case Desk is open.':N==='denied'?'Your browser is blocking them for this page.':N==='none'?'This browser does not support them.':'They show while Case Desk is open, with no names.'}</p>${!APP&&N==='default'?'<div class="acts"><button data-act="notify">Turn on reminders</button></div>':''}
+  <h3>Reminders</h3><p>${APP?'Case Desk pops up a reminder between 8 am and 6 pm when someone needs chasing, a task is due or a final deadline is within 2 days. It works with this window closed, as long as its icon is showing near the clock. Reminders show numbers and workers\' surnames, and nothing else about a case.':N==='granted'?'On. They show while Case Desk is open.':N==='denied'?'Your browser is blocking them for this page.':N==='none'?'This browser does not support them.':'They show while Case Desk is open, with no names.'}</p>${!APP&&N==='default'?'<div class="acts"><button data-act="notify">Turn on reminders</button></div>':''}
   ${APP?`<h3>Email</h3><p>${M.state==='off'?'Not connected.':esc(M.user)+' is connected.'}</p><div class="acts"><button data-act="pmail">${M.state==='off'?'Connect Gmail':'Change'}</button>${M.state==='off'?'':'<button data-act="moff">Disconnect</button>'}</div>`:''}
   ${APP?`<h3>Google Calendar</h3><p>${G.state==='off'?'Not connected.':G.state==='refused'?'Google has stopped accepting the link. Connect it again.':G.state==='ok'?'Connected, checked at '+esc(G.at)+'.':'Connected, but Google can\'t be reached right now.'}</p><div class="acts"><button data-act="pcal">${G.state==='off'?'Connect Google Calendar':'Change'}</button>${G.state==='off'?'':'<button data-act="caloff">Disconnect</button>'}</div>`:''}
-  ${APP?`<h3>Updates</h3><p>You have version ${esc(U.version)}.${U.latest?` Version ${esc(U.latest)} is ready. ${esc(U.news)}`:' Case Desk looks for new versions by itself and tells you here and on the Cases page.'} Updating keeps your cases and settings, and saves a copy of them first.</p><div class="acts">${U.latest?'<button class="main" data-act="upnow">Update now</button>':'<button data-act="upcheck">Check for updates</button>'}<button data-act="upfile">Use an update file</button></div>`:''}
+  ${APP?`<h3 id="upd">Updates</h3><p id="upsay" class="say" role="status">${upSay()}</p><p>Case Desk looks for new versions by itself and tells you on the Cases page. Updating keeps your cases and settings, and saves a copy of them first.</p><div class="acts">${U.latest?'<button class="main" data-act="upnow">Update now</button>':'<button data-act="upcheck">Check for updates</button>'}<button data-act="upfile">Use an update file</button></div>`:''}
   <h3>Backup</h3><p>${APP?'Your cases are kept on this computer in a file only your Windows sign-in can open. If the computer is lost or replaced, you will need a backup.':'Your cases are saved only in this browser on this computer. Clearing browser data or moving this file would lose them.'}</p>
   <div class="acts"><button class="main" data-act="backup">Save a backup</button><button data-act="restore">Restore a backup</button></div>
   <h3>Start again</h3><div class="acts"><button data-act="fresh">${S.sample?'Clear the made-up cases':'Clear everything'}</button><button data-act="demo">Load the made-up cases</button></div>`);
@@ -531,7 +659,10 @@ function sure(text,yes,act,id=''){show(`<h2>${esc(text)}</h2><div class="end"><b
 
 function pMail(){show(`<h2>Connect Gmail</h2><p>Case Desk needs an app password, which is a separate 16-letter password made in the Google account. It is not the normal Gmail password.</p><p style="margin-top:10px">In a browser, sign in to that Gmail account and go to <b>myaccount.google.com/apppasswords</b>. Name it Case Desk and copy the letters it gives you. If Google says it isn't available, turn on 2-Step Verification for the account first.</p>
   <form data-form="mail"><div class="f">${field('user','Gmail address',M.user,'type="email" required autocomplete="off"','w')}${field('pass','App password','','type="password" required autocomplete="off"','w')}</div><p class="s" style="margin-top:12px">Case Desk only looks: it reads who sent each email, the subject and the time, and never sends, changes or deletes anything. The password is stored encrypted on this computer.</p><div class="end"><button class="main" id="mgo">Connect</button></div></form>`)}
-function pBook(id,stay){const v=theIv(id);show(`<h2>When is the interview with ${esc(v.who)}?</h2><form data-form="book" data-id="${esc(id)}" ${stay?`data-stay="${esc(stay)}"`:''}><div class="f">${field('at','Date',v.at,'type="date" required')}${field('time','Time (your local time)',v.time,'type="time"')}</div><div class="end"><button class="main">Save booking</button><button type="button" data-act="close">Not now</button></div></form>`)}
+function pLink(id,back){const v=theIv(id);show(`<h2>Meeting link for ${esc(v.who)}</h2><p>${APP&&G.state!=='off'?'If the calendar event has Google Meet turned on, Case Desk picks up the link by itself. ':''}To make one yourself:</p><ol><li>Open Google Meet and choose <b>New meeting</b>, then <b>Create a meeting for later</b>.</li><li>Copy the link and paste it here.</li></ol><div class="acts"><button data-act="gmeet">Open Google Meet</button></div>
+  <form data-form="link" data-id="${esc(id)}" data-back="${esc(back||'')}"><div class="f">${field('link','Meeting link',v.link||linkOf(v),'placeholder="https://meet.google.com/..." autocomplete="off" spellcheck="false"','w')}</div><div class="end"><button class="main">Save link</button><button type="button" data-act="prep" data-id="${esc(id)}">Go back</button></div></form>`)}
+async function goLink(link){if(APP)try{await calDo({do:'link',link})}catch(e){toast(e.message)}else open(link,'_blank','noopener')}
+function pBook(id,stay){const v=theIv(id);show(`<h2>When is the interview with ${esc(v.who)}?</h2><form data-form="book" data-id="${esc(id)}" ${stay?`data-stay="${esc(stay)}"`:''}><div class="f">${field('at','Date',v.at,'type="date" required')}${field('time','Time (your local time)',v.time,'type="time"')}<label>How?<select name="how" id="f-how">${opts([['','Not decided'],['phone','Phone'],['video','Video chat']],v.how)}</select></label></div><div class="end"><button class="main">Save booking</button><button type="button" data-act="close">Not now</button></div></form>`)}
 function pCal(){show(`<h2>Connect Google Calendar</h2><p>Case Desk needs your calendar's private link. On a computer, open <b>calendar.google.com</b>, then:</p><ol><li>On the left, point at your calendar, click the three dots, then <b>Settings and sharing</b>.</li><li>Scroll to <b>Integrate calendar</b>.</li><li>Copy the <b>Secret address in iCal format</b>.</li></ol>
   <form data-form="cal"><div class="f">${field('link','Secret address','','type="password" required autocomplete="off"','w')}</div><p class="s" style="margin-top:12px">Anyone with this link can read the calendar, so don't share it. It is stored encrypted on this computer. Case Desk can only read the calendar, not change it.</p><div class="end"><button class="main" id="cgo">Connect</button></div></form>`)}
 function pIv(id){show(`<h2>Add an interview</h2><form data-form="iv" data-id="${esc(id)}"><div class="f">${field('ivwho','Who are you interviewing?','','required autocomplete="off"')}${field('contact','Their email or phone','','autocomplete="off"')}</div><p class="s" style="margin-top:12px">This adds the usual tasks: book a time, write questions, hold the interview, write up the statement and get it signed.</p><div class="end"><button class="main">Add interview</button></div></form>`)}
@@ -603,13 +734,21 @@ const act={
   sent(id){snap();theIv(id).prep.confirm=true;save();draw();pPrep(id);toast('Confirmation ticked off.',undoBtn)},
   delx(id,el){snap();theIv(id).extra.splice(+el.dataset.n,1);save();draw();pPrep(id);toast('Removed.',undoBtn)},
   cmail(id,el){const c=theCase(theIv(id).caseId),a=document.createElement('a');a.href=`mailto:${encodeURIComponent(el.dataset.to).replace('%40','@')}?subject=${encodeURIComponent('Interview time'+(c.ref?': '+c.ref:''))}&body=${encodeURIComponent($('#f-msg').value.replace(/\n/g,'\r\n'))}`;a.click()},
-  async gcal(id){const v=theIv(id),c=theCase(v.caseId),o={do:'new',date:v.at,time:v.time,ref:c.ref};
-    if(APP)try{await calDo(o);watchCal=Date.now()}catch(e){return toast(e.message)}else open('https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('Interview'+(c.ref?' ('+c.ref+')':'')),'_blank','noopener');
+  async gcal(id){const v=theIv(id),c=theCase(v.caseId),o={do:'new',date:v.at,time:v.time,ref:c.ref,worker:c.worker};
+    if(APP)try{await calDo(o);watchCal=Date.now()}catch(e){return toast(e.message)}else open('https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('Interview '+surname(c.worker)+(c.ref?' ('+c.ref+')':'')),'_blank','noopener');
     toast('Save it in Google Calendar. It shows the case number, not the name.'+(G.state==='off'?' Then tick it off here.':''))}, pmail(){pMail()},
   async mcheck(){try{await mailDo({do:'check'});draw();toast(M.state==='ok'?'Checked.':'Gmail could not be reached.')}catch(e){toast(e.message)}},
   upfile(){const f=document.createElement('input');f.type='file';f.accept='.cdupdate';f.onchange=async()=>doUpdate(await f.files[0].text());f.click()},
   upnow(){doUpdate('latest')},
-  async upcheck(){try{U=await upAsk('check');draw();pSettings();toast(U.latest?'Version '+U.latest+' is ready.':'You have the newest version.')}catch(e){toast(e.message)}},
+  async upcheck(id,b){const say=$('#upsay');b.disabled=true;b.textContent='Checking...';say.className='say';say.textContent='Checking for a newer version...';
+    try{U=await upAsk('check');draw();pSettings();$('#upsay').classList.add(U.latest?'new':'good');$('#upd').scrollIntoView()}
+    catch(e){say.classList.add('bad');say.textContent=e.message;b.disabled=false;b.textContent='Check again'}},
+  folders(){pFolders()},
+  async fshow(id){try{await openFolder(from+'\\'+F[+id].path)}catch(e){toast(e.message)}},
+  async cshow(id){try{await openFolder(theCase(id).folder)}catch(e){toast(e.message)}},
+  fopen(id){fKeep();const r=F[+id];F.splice(+id,1);F.splice(+id,0,...settle(r.in.map(f=>({...fRow(r.client||r.name,f,r.path+'\\'+f.name),shown:true}))));pFound()},
+  plink(id,b){pLink(id,b.dataset.back)}, gmeet(){goLink('https://meet.google.com/')}, join(id){goLink(linkOf(theIv(id)))},
+  async copylink(id){toast(await copy(linkOf(theIv(id)))?'Link copied.':'Could not copy.')},
   pcal(){pCal()},
   async caloff(){try{await calDo({do:'disconnect'});draw();shut();toast('Google Calendar disconnected.')}catch(e){toast(e.message)}},
   async moff(){try{await mailDo({do:'disconnect'});draw();shut();toast('Gmail disconnected. You can also remove the app password in the Google account.')}catch(e){toast(e.message)}},
@@ -632,13 +771,18 @@ const act={
 const forms={
   async cal(o){const b=$('#cgo');b.disabled=true;b.textContent='Connecting...';try{await calDo({do:'connect',link:o.link});shut();draw();toast('Google Calendar connected.')}catch(e){toast(e.message);b.disabled=false;b.textContent='Connect'}},
   extra(o,id){snap();theIv(id).extra.push({t:o.t.trim(),done:false});save();draw();pPrep(id);$('#f-t').focus()},
-  book(o,id,f){const v=theIv(id),c=theCase(v.caseId);snap();const moved=v.at&&(v.at!==o.at||v.time!==o.time);if(moved)v.prep.confirm=v.prep.cal=false;v.at=o.at;v.time=o.time;
+  link(o,id,f){let l=o.link.trim();if(l&&!/^[a-z]+:/i.test(l))l='https://'+l;if(l&&!okLink(l))return toast('That doesn\'t look like a link. It should start with https://');snap();theIv(id).link=l;save();draw();f.dataset.back==='confirm'?pConfirm(id):pPrep(id);toast(l?'Link saved.':'Link removed.',undoBtn)},
+  book(o,id,f){const v=theIv(id),c=theCase(v.caseId);snap();const moved=v.at&&(v.at!==o.at||v.time!==o.time);if(moved)v.prep.confirm=v.prep.cal=false;v.at=o.at;v.time=o.time;if(v.how&&v.how!==o.how)v.prep.confirm=false;v.how=o.how;
     const a=S.items.filter(i=>i.iv===id&&!i.done);
     change(()=>{for(const i of a){if(i.k==='ask')i.done=today();if(i.k==='int')i.due=o.at}});syncStage(c.id,1);syncStage(c.id,2);save();draw();if(f.dataset.stay==='prep')pPrep(id);else if(f.dataset.stay)pCase(c.id);else shut();toast(`${moved?'New time, so confirm it and update the calendar again. ':''}Interview booked for ${when(o.at)}${o.time?' at '+clock(o.time):''}.`,undoBtn)},
   async mail(o){const b=$('#mgo');b.disabled=true;b.textContent='Connecting...';try{await mailDo({do:'connect',user:o.user,pass:o.pass});view='mail';shut();draw();toast('Gmail connected.')}catch(e){toast(e.message);b.disabled=false;b.textContent='Connect'}},
   iv(o,id){snap();const c=theCase(id),[v,a]=buildIv(c,o.ivwho.trim(),o.contact.trim());S.ivs.push(v);S.items.push(...a);a.forEach(startWait);syncStage(id,1);syncStage(id,2);save();draw();pCase(id);toast('Interview added.',undoBtn)},
+  async flook(o,_,f){const b=f.querySelector('button.main');b.disabled=true;b.textContent='Looking...';try{const d=await fLook(o.path);pFound(d.cut)}catch(e){toast(e.message);b.disabled=false;b.textContent='Find my cases'}},
+  fadd(){fKeep();const pick=F.filter(r=>r.on&&!already(r)),bare=pick.find(r=>!r.worker.trim());if(bare){const el=D.querySelector(`[data-f="${F.indexOf(bare)}"][name=worker]`),d=el.closest('details');if(d)d.open=true;el.focus();return toast(`Type the worker's surname for ${bare.name}, or untick it. The name is how you'll find the case.`)}
+    snap();for(const r of pick){const c={id:uid(),closed:'',senders:[],stages:STAGES.map(()=>false),...caseVals(r),folder:from+'\\'+r.path},a=build(c),[v,b]=buildIv(c,c.worker,'',a[0].id);S.cases.push(c);S.items.push(...a,...b);S.ivs.push(v);atStage(c,+r.upto)}
+    save();view='cases';draw();shut();toast(`${plural(pick.length,'case','cases')} added.`,undoBtn)},
   newcase(o){snap();const c={id:uid(),closed:'',senders:[],stages:STAGES.map(()=>false),...caseVals(o)};S.cases.push(c);if(o.steps){const a=build(c),[v,b]=buildIv(c,c.worker,'',a[0].id);S.items.push(...a,...b);S.ivs.push(v)}save();draw();pCase(c.id);toast('Case added.',undoBtn)},
-  case(o,id){snap();const c=theCase(id),v=caseVals(o),was={...c};Object.assign(c,v);for(const x of ivs(id))if(x.who===was.worker)x.who=c.worker;for(const i of S.items)if(i.caseId===id&&!i.done&&i.person){if(i.person===was.worker)i.person=c.worker;else if(i.person===(was.employerContact||was.employer||'Employer'))i.person=c.employerContact||c.employer||'Employer'}save();draw();pCase(id);toast('Saved.',undoBtn)},
+  case(o,id){snap();const c=theCase(id),v=caseVals(o),was={...c};Object.assign(c,v);for(const x of ivs(id))if(x.who===was.worker)x.who=c.worker;for(const i of S.items)if(i.caseId===id&&!i.done&&i.person){if(i.person===was.worker)i.person=c.worker;else if(i.person===(was.employerContact||was.employer||'Employer'))i.person=c.employerContact||c.employer||'Employer';else if(i.person===(was.client||'Client'))i.person=c.client||'Client'}save();draw();pCase(id);toast('Saved.',undoBtn)},
   item(o,id){snap();const v={title:o.title.trim(),kind:o.kind,who:o.who,person:o.person.trim(),contact:o.contact.trim(),since:o.since,chaseOn:o.chaseOn,due:o.due,after:o.after,allIv:!!o.allIv,stage:+o.stage},was=id?item(id).stage:v.stage,cid=id?item(id).caseId:o.caseId;
     if(id){Object.assign(item(id),v);const x=item(id);if(x.k==='int'&&theIv(x.iv))theIv(x.iv).at=x.due}else S.items.push(newItem(o.caseId,v));syncStage(cid,v.stage);if(was!==v.stage)syncStage(cid,was);save();draw();shut();toast('Saved.',undoBtn)},
   chase(o,id){snap();const i=item(id);i.chased.push(today());i.chaseOn=o.next;save();draw();shut();toast(`Noted. Chase again ${when(o.next)}.`,undoBtn)},
@@ -647,9 +791,10 @@ const forms={
   async unlock(o){let d;try{d=clean(JSON.parse(await unlock(locked_,o.p1)))}catch(e){return toast('That password did not work, or the file is damaged. Nothing was changed.')}locked_=null;useBackup(d)},
   settings(o){S.name=o.name.trim();S.chaseDays=+o.chaseDays;save();draw();shut();toast('Saved.')},
 };
-const caseVals=o=>Object.fromEntries(['worker','ref','due','got','employer','employerContact','type','state','notes'].map(k=>[k,(o[k]||'').trim()]));
+const caseVals=o=>Object.fromEntries(['worker','ref','client','due','got','employer','employerContact','type','state','notes'].map(k=>[k,(o[k]||'').trim()]));
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b)act[b.dataset.act](b.dataset.id,b);else if(e.target===D)shut()});
+document.addEventListener('change',e=>{if(e.target.dataset.f&&e.target.name==='on'){fKeep();e.target.closest('.fr').classList.toggle('off',!e.target.checked);fCount()}});
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;forms[f.dataset.form](Object.fromEntries(new FormData(f)),f.dataset.id,f)});
 function tickPrep(id,k,on){
   const v=theIv(id);snap();

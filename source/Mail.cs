@@ -210,6 +210,13 @@ namespace CaseDesk
             return word.Length >= 4 && Regex.IsMatch(subject, @"(?<![\p{L}\p{N}])" + Regex.Escape(word) + @"(?![\p{L}\p{N}])");
         }
 
+        /// A long case number such as 12345-Abcd-678901 is often quoted by just its first number.
+        static bool HasPart(string subject, string word)
+        {
+            var n = Regex.Match(word, @"^(\d{5,})-");
+            return n.Success && Has(subject, n.Groups[1].Value);
+        }
+
         public void Sort(Message m)
         {
             string subject = m.subject.ToLowerInvariant(), name = Name(m.name), pick;
@@ -219,7 +226,8 @@ namespace CaseDesk
             {
                 var sender = cases.FindAll(x => x.Addresses.Contains(m.address) || (name != "" && x.Names.Contains(name)));
                 m.known = sender.Count > 0;
-                foreach (var hit in new[] { cases.FindAll(x => Has(subject, x.Ref)), cases.FindAll(x => Has(subject, x.Worker)), sender })
+                var part = cases.FindAll(x => HasPart(subject, x.Ref));
+                foreach (var hit in new[] { cases.FindAll(x => Has(subject, x.Ref)), part.Count == 1 ? part : new List<Case>(), cases.FindAll(x => Has(subject, x.Worker)), sender })
                     if (hit.Count > 0) { if (hit.Count == 1) m.about = hit[0].Id; else m.known = true; break; }
             }
             foreach (var w in waits)

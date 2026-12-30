@@ -31,22 +31,22 @@ namespace CaseDesk
         public Updater(string homeFolder, string exePath, Version now) : this(homeFolder, exePath, now, Path.Combine(System.Runtime.InteropServices.RuntimeEnvironment.GetRuntimeDirectory(), "csc.exe"), "", Modulus, Site, null) { }
         public Updater(string homeFolder, string exePath, Version now, string csc, string run, string key, string from, RemoteCertificateValidationCallback c) { home = homeFolder; exe = exePath; current = now; compiler = csc; runner = run; modulus = key; site = from; check = c; }
 
-        public string Json() { return new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(new Dictionary<string, object> { { "version", Current }, { "latest", latest }, { "news", news } }); }
+        public string Json() { return new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(new Dictionary<string, object> { { "version", Current }, { "latest", latest }, { "news", news }, { "checked", looked == DateTime.MinValue ? "" : looked.ToLocalTime().ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) } }); }
 
-        /// Looks for a newer version, twice a day at most unless asked. Returns false if it could not find out.
-        public bool Look(bool now)
+        /// Looks for a newer version, twice a day at most unless asked. Returns "" or why it could not find out.
+        public string Look(bool now)
         {
-            if (!now && (DateTime.UtcNow - looked).TotalHours < 12) return true;
+            if (!now && (DateTime.UtcNow - looked).TotalHours < 12) return "";
             try
             {
                 var o = Due.Parse(Get("latest.json", 10000)) as Dictionary<string, object>; Version v; object n;
-                if (o == null || !o.ContainsKey("version") || !Version.TryParse(o["version"] as string, out v)) return false;
+                if (o == null || !o.ContainsKey("version") || !Version.TryParse(o["version"] as string, out v)) return "The answer from GitHub was not readable.";
                 looked = DateTime.UtcNow;
                 bool newer = v.CompareTo(new Version(current.Major, current.Minor)) > 0;
                 news = newer && o.TryGetValue("news", out n) ? n as string ?? "" : ""; latest = newer ? v.ToString(2) : "";
-                return true;
+                return "";
             }
-            catch (IOException) { return false; }
+            catch (IOException e) { return e.Message; }
         }
 
         public string InstallLatest()
@@ -105,6 +105,7 @@ namespace CaseDesk
                 string work = Path.Combine(home, "update"), made = Path.Combine(work, "CaseDesk.exe");
                 if (Directory.Exists(work)) Directory.Delete(work, true);
                 Directory.CreateDirectory(work);
+                object ready; string program = u.TryGetValue("program", out ready) ? ready as string : null; // a finished, signed program, for when updates no longer need building here
                 var files = u["files"] as Dictionary<string, object>; if (files == null) throw new UpdateException("That update file is empty. Nothing was changed.");
                 var args = new StringBuilder("-nologo -target:winexe -optimize+ -out:\"" + made + "\"");
                 foreach (string r in Str(u, "references").Split(' ')) args.Append(" -r:").Append(r);
@@ -114,7 +115,8 @@ namespace CaseDesk
                     string p = Path.Combine(work, f.Key); File.WriteAllBytes(p, Convert.FromBase64String((string)f.Value));
                     args.Append(f.Key.EndsWith(".cs") ? " \"" + p + "\"" : f.Key.EndsWith(".ico") ? " -win32icon:\"" + p + "\"" : " -resource:\"" + p + "\"," + f.Key);
                 }
-                if (Run(compiler, args.ToString()) != 0 || !File.Exists(made)) throw new UpdateException("The new version could not be built on this computer. Nothing was changed.");
+                if (program != null) File.WriteAllBytes(made, Convert.FromBase64String(program));
+                else if (Run(compiler, args.ToString()) != 0 || !File.Exists(made)) throw new UpdateException("The new version could not be built on this computer. Nothing was changed.");
                 string data = Path.Combine(home, "data");
                 if (Run(runner == "" ? made : runner, (runner == "" ? "" : "\"" + made + "\" ") + "/selftest \"" + data + "\"") != 0) throw new UpdateException("The new version did not pass its check on this computer, so it was not installed. Nothing was changed.");
                 BackUp(data);
