@@ -6,6 +6,20 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **Start with the [guide](GUIDE.md).** It covers what the person can ask you for, how to send it to Case Desk, and what to keep out of the chat.
 
+## 3.5 (30 December 2026)
+
+**Closed cases come out of the backup after a month.** This replaces what 3.4 says about older backups keeping every file.
+
+- **Close the case** in Case Desk when it's finished. Its files stay in the backup for one month from that day. Open cases always stay in.
+- **The next backup after that** leaves the case's files out. Once the new backup is complete and checked, Case Desk also takes them out of every older backup on that drive, for good.
+- **You see it first.** Case Desk lists the cases that are coming out before it takes them out. **Keep it** leaves one in, and you can change that later under **More**.
+- **Only the backup changes.** The files on the computer stay where they are. The case's details in Case Desk stay too, including its times.
+- **If there's more than one backup drive**, each one is cleared the next time it's used.
+- **Reopen a case** and its files go back in the next backup.
+- Case Desk can only do this for cases it has, so files from old jobs that were never added stay in the backup.
+
+**For the AI assistant:** if someone asks why a closed case isn't in the backup, this is why. You can't take a case out or keep one in for them.
+
 ## 3.4 (30 December 2026)
 
 **One backup for everything.** The weekly reminder's button is now **Back up now**. It copies the cases in Case Desk and all the case files onto an external drive, in case the computer's hard drive fails.

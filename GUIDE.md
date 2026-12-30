@@ -1,6 +1,6 @@
 # Case Desk guide for an AI assistant
 
-For Claude, or another assistant, helping someone who uses Case Desk for investigation work. It is correct for **version 3.4**. Anything newer in the [update log](UPDATES.md) replaces what this says. This page is public, so every name and number in it is made up.
+For Claude, or another assistant, helping someone who uses Case Desk for investigation work. It is correct for **version 3.5**. Anything newer in the [update log](UPDATES.md) replaces what this says. This page is public, so every name and number in it is made up.
 
 ## How to work with the person
 
@@ -119,7 +119,7 @@ If something private is pasted by mistake, say so straight away, don't repeat it
 - **Interviews in VIC:** the signed IPD comes back first. **In NSW:** the claimant needs notice at least 5 working days before.
 - **Time:** **Start timer** on the job, then **Stop and save**. Forgot to start it? **Time**, then **Add time**, with the real start and finish.
 - **Without you:** a case has **Make a document** and **Put a file away**, and some jobs have **Write it**.
-- **Update:** Case Desk looks for new versions by itself. Click **Update now** when it appears at the top of the page. To look straight away: Settings > Check for updates. **Back up:** plug in the backup drive, then Settings > **Back up everything**. It locks the cases and the case files together on the drive. **Get something back:** Settings > **Restore a backup**. Files go into a new folder, so nothing is replaced.
+- **Update:** Case Desk looks for new versions by itself. Click **Update now** when it appears at the top of the page. To look straight away: Settings > Check for updates. **Back up:** plug in the backup drive, then Settings > **Back up everything**. It locks the cases and the case files together on the drive. A closed case's files come out of the backup after a month. **Get something back:** Settings > **Restore a backup**. Files go into a new folder, so nothing is replaced.
 - **Undo** shows for a few seconds after a change.
 
 ## If something looks wrong

@@ -186,6 +186,7 @@ namespace CaseDesk
             }
             a.Sort((x, y) => x.Length.CompareTo(y.Length)); var b = new List<string>(); foreach (string p in a) if (!b.Exists(q => In(p, q))) b.Add(p); return b;
         }
+        static List<string> Outs(object o) { var a = new List<string>(); foreach (string p in L(o)) a.AddRange(Roots(new[] { p })); return a; }
         static bool In(string p, string root) { return (p + Path.DirectorySeparatorChar).StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase); }
 
         Drive Pick(string path, IEnumerable<string> roots)
@@ -240,9 +241,10 @@ namespace CaseDesk
                     }
                     case "start":
                     {
-                        var roots = Roots(Get(o, "roots")); if (roots.Count == 0) throw new IOException("Say which folder your case files are in."); foreach (string p in roots) if (!Directory.Exists(p)) throw new IOException("There is no folder called " + p + " on this computer.");
+                        var outs = Outs(Get(o, "out")); foreach (string n in L(Get(o, "shared"))) { string sub = n.StartsWith("claim|") ? Share.Claims : Share.Scripts, file = Path.GetFileName(n.Substring(n.IndexOf('|') + 1)); if (file != "") outs.Add(Path.GetFullPath(Path.Combine(sub, file))); }
+                        var roots = Roots(Get(o, "roots")); if (outs.Exists(x => roots.Exists(q => In(q, x)))) throw new IOException("The folder that holds all your case files can't come out of the backup."); if (roots.Count == 0) throw new IOException("Say which folder your case files are in."); string main = Roots(new[] { S(o, "main") }).Find(q => true) ?? roots[0]; foreach (string p in new[] { main }) if (!Directory.Exists(p)) throw new IOException("There is no folder called " + p + " on this computer.");
                         Pick(drive, roots); if (roots.Exists(p => In(hold, p))) throw new IOException("The backup can't go inside the folder it's backing up."); var v = Need(hold); string data = S(o, "data"); if (data == "") throw new IOException("Case Desk could not do that.");
-                        at0 = hold; Run("backup", delegate { Make(hold, v, roots, data); }); break;
+                        at0 = hold; Run("backup", delegate { Make(hold, v, roots, data, outs); }); break;
                     }
                     case "check": { var v = Need(hold); at0 = hold; Run("check", delegate { Check(hold, v); }); break; }
                     case "restore":
@@ -307,12 +309,14 @@ namespace CaseDesk
             }
         }
 
-        void Make(string hold, Vault v, List<string> roots, string data)
+        void Make(string hold, Vault v, List<string> roots, string data, List<string> outs)
         {
             string name = Brisbane.Now.ToString("yyyy-MM-dd HH.mm.ss", System.Globalization.CultureInfo.InvariantCulture); var list = new List<Found>(); var missed = new List<string[]>();
-            foreach (string r in roots) Walk(new DirectoryInfo(r), list, missed, hold);
+            Mend(hold, v);
+            foreach (string r in roots) if (Directory.Exists(r)) Walk(new DirectoryInfo(r), list, missed, hold); else missed.Add(new[] { r, "This folder isn't there any more" });
+            Predicate<string> leave = p => outs.Exists(z => In(p, z)); list.RemoveAll(f => leave(f.P)); missed.RemoveAll(m => leave(m[0])); // finished cases
             var before = new Dictionary<string, Dictionary<string, object>>(StringComparer.OrdinalIgnoreCase); string last = "";
-            foreach (string l in Lists(hold)) try { foreach (var f in Items(ReadList(hold, v, l))) before[S(f, "p")] = f; last = l; break; } catch (InvalidDataException) { } // a damaged list is passed over, never used
+            foreach (string l in Lists(hold)) try { foreach (var f in Items(ReadList(hold, v, l))) if (!leave(S(f, "p"))) before[S(f, "p")] = f; last = l; break; } catch (InvalidDataException) { } // a damaged list is passed over, never used
             var need = new List<Found>(); var outp = new List<object>(); long bytes = 0;
             foreach (var f in list)
             {
@@ -345,7 +349,36 @@ namespace CaseDesk
             // read it back the way a restore would, and make sure every copy it names is there
             int bad = 0, n = 0; var x = ReadList(hold, v, name); if (S(x, "data") != data) throw new InvalidDataException("damaged"); foreach (var f in Items(x)) { n++; long s; if (!long.TryParse(S(f, "s"), out s) || !Whole(hold, S(f, "i"), s)) bad++; }
             if (bad > 0) throw new InvalidDataException("damaged");
-            lock (gate) result = new Dictionary<string, object> { { "name", name }, { "files", n }, { "copied", fresh }, { "gone", last == "" ? 0 : gone }, { "last", last }, { "missed", missed.Count }, { "list", skipped.GetRange(0, Math.Min(ShowMost, skipped.Count)) }, { "free", new DriveInfoSafe(hold).Free } };
+            // only now, with a complete new backup on the drive, do finished cases come out of the older ones
+            int took = 0; string outWhy = ""; if (outs.Count > 0) try { took = Clear(hold, v, leave); } catch (IOException) { outWhy = "x"; } catch (UnauthorizedAccessException) { outWhy = "x"; } catch (InvalidDataException) { outWhy = "x"; }
+            lock (gate) result = new Dictionary<string, object> { { "took", took }, { "outWhy", outWhy }, { "name", name }, { "files", n }, { "copied", fresh }, { "gone", last == "" ? 0 : gone }, { "last", last }, { "missed", missed.Count }, { "list", skipped.GetRange(0, Math.Min(ShowMost, skipped.Count)) }, { "free", new DriveInfoSafe(hold).Free } };
+        }
+        /// Takes files out of every backup on the drive. A copy that a kept file also uses stays. The copies go first and the lists after,
+        /// so if the drive is unplugged part way, the lists still name them and the next backup finishes the job.
+        int Clear(string hold, Vault v, Predicate<string> leave)
+        {
+            var change = new Dictionary<string, Dictionary<string, object>>(); var go = new HashSet<string>(); var stay = new HashSet<string>(); var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string l in Lists(hold))
+            {
+                Dictionary<string, object> x; try { x = ReadList(hold, v, l); } catch (InvalidDataException) { continue; }
+                var kept = new List<object>(); bool any = false; foreach (var f in Items(x)) if (leave(S(f, "p"))) { any = true; go.Add(S(f, "i")); paths.Add(S(f, "p")); } else { kept.Add(f); stay.Add(S(f, "i")); }
+                var said = new List<object>(); foreach (object m in Get(x, "skipped") as System.Collections.IEnumerable ?? new object[0]) if (leave(S(D(m), "p"))) any = true; else said.Add(m);
+                if (any) { x["files"] = kept; x["skipped"] = said; change[l] = x; }
+            }
+            go.ExceptWith(stay); string spare = Path.Combine(hold, "files", "new.part"); if (File.Exists(spare)) File.Delete(spare);
+            foreach (string id in go) { string at = Blob(hold, id), dir = Path.GetDirectoryName(at); if (Directory.Exists(dir)) foreach (string f in Directory.GetFiles(dir, id + ".cdb*")) File.Delete(f); }
+            foreach (var c in change)
+            {
+                string at = Path.Combine(hold, "backups", c.Key + ".cdl"); byte[] b = v.Lock(Encoding.UTF8.GetBytes(Js().Serialize(c.Value))); Put(at + ".part", b);
+                if (!Vault.Same(File.ReadAllBytes(at + ".part"), b)) throw new InvalidDataException("damaged"); File.Delete(at); File.Move(at + ".part", at);
+            }
+            return paths.Count;
+        }
+        /// Finishes a list that was being replaced when the drive went away.
+        static void Mend(string hold, Vault v)
+        {
+            string dir = Path.Combine(hold, "backups"); if (!Directory.Exists(dir)) return;
+            foreach (string p in Directory.GetFiles(dir, "*.cdl.part")) { string at = p.Substring(0, p.Length - 5); bool good = false; if (!File.Exists(at)) try { v.Open(File.ReadAllBytes(p)); good = true; } catch (InvalidDataException) { } if (good) File.Move(p, at); else File.Delete(p); }
         }
         static Dictionary<string, object> One(Found f, string id, string old) { return new Dictionary<string, object> { { "p", f.P }, { "i", id }, { "s", f.Size.ToString() }, { "t", f.At.Ticks.ToString() } }; }
         static bool Whole(string hold, string id, long size) { try { var b = new FileInfo(Blob(hold, id)); return b.Exists && b.Length == Size(size); } catch (InvalidDataException) { return false; } }
