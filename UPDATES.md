@@ -4,6 +4,23 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **For an AI assistant helping someone use Case Desk:** ask which version they have, then read every entry up to that version. A newer entry replaces what an older one says. This page is public, so it never holds case details.
 
+## 2.0 (30 December 2026)
+
+**First contact now has every step, for the worker (claimant in NSW) and the employer.** The Outreach stage is grouped by person.
+
+- **Worker or claimant:**
+  1. Send the initial contact email, using the client's template.
+  2. Worker Outreach or Claimant Outreach. This is the phone call to arrange the interview.
+  3. Set up the Teams meeting, only if they want video. Click **Not needed** if they don't. Booking the interview as a phone call takes it off too.
+  4. Send the interview confirmation email.
+  5. Email the IPD document, then wait for it to come back signed. These two show for VIC cases, and for cases with no state set.
+- **Employer:** the same steps. They start with waiting for the templates and documents from the client.
+- **Witnesses:** "Request witness details and willingness to participate" is its own email to the employer. Case Desk then waits for the employer's reply, and Witness Outreach follows. The job says which template to use: Approach Witnesses after speaking to them, or Potential Witnesses (Short) if not.
+- **Extra witnesses:** if more come up later, open Interviews and click **Ask the employer for more**. It adds the request, using the Approach Additional Witnesses template, and the wait for a reply.
+- **Interview checklist:** the Teams link, the confirmation and the signed IPD are the same as the jobs, so ticking one ticks the other. A new interview time brings the confirmation email back.
+- The meeting link page now opens Teams. Google Meet links still work.
+- **Open cases** get the new jobs once and keep everything already there. If the employer has already been phoned, the first email isn't added. A finished Outreach stage isn't changed.
+
 ## 1.9 (30 December 2026)
 
 **The usual jobs on a case now follow the full step-by-step.** New cases get all of them. Open cases get the ones they're missing the first time 1.9 opens, and keep everything already ticked, added or booked.
