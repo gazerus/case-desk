@@ -1,1 +1,1 @@
-{"version": "3.14", "news": "Blank templates are copied into each new case, and returned statements go to the statements folder."}
+{"version": "3.15", "news": "Spots your own invoices, finds the case from the PO, and offers to save them in the sent folder."}

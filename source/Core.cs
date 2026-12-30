@@ -191,11 +191,11 @@ namespace CaseDesk
                 var d = Due.Parse(body) as Dictionary<string, object>;
                 if (d == null) { Send(c, 400, "text/plain", new byte[0]); return; }
                 string what = Str(d, "do");
-                if (what == "message" || what == "keep" || what == "keepas") // one email, and only when the person asks for it. What it says stays between Outlook and this page
+                if (what == "message" || what == "peek" || what == "keep" || what == "keepas") // one email, and only when the person asks for it. What it says stays between Outlook and this page
                 {
                     try
                     {
-                        object back = what == "message" ? mail.Outlook.Message(Str(d, "id")) : mail.Outlook.Keep(Str(d, "id"), Due.L(d, "files"), Str(d, "dir"), Str(d, "sub"), what == "keepas" ? AskWhere : null);
+                        object back = what == "message" ? mail.Outlook.Message(Str(d, "id")) : what == "peek" ? mail.Outlook.Peek(Str(d, "id"), Due.L(d, "files")) : mail.Outlook.Keep(Str(d, "id"), Due.L(d, "files"), Str(d, "dir"), Str(d, "sub"), what == "keepas" ? AskWhere : null);
                         Send(c, 200, "application/json; charset=utf-8", Encoding.UTF8.GetBytes(new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.Serialize(back)));
                     }
                     catch (IOException e) { Send(c, 409, "text/plain; charset=utf-8", Encoding.UTF8.GetBytes(e.Message)); }

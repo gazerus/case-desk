@@ -6,6 +6,18 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **Start with the [guide](GUIDE.md).** It covers what the person can ask you for, how to send it to Case Desk, and what to keep out of the chat.
 
+## 3.15 (30 December 2026)
+
+**Case Desk spots your own invoices and offers to file them.** When you email yourself an invoice, it's tagged **Your invoice** on the Email page. Case Desk finds the case from the PO on it. Click **Save this invoice**, check the case, then save. It suggests the case's sent folder, such as **05 Sent**.
+
+- **It never saves by itself.** The case and folder can both be changed first.
+- **It looks for the PO** in the email's subject and message, the file's name, then inside the PDF.
+- **If the PO is missing, matches no case, or matches more than one,** Case Desk says so and asks for the case.
+- **To set it up,** put the name of your invoicing service in **Settings > What you send invoices through**, so its emails are recognised. Invoices sent from your own address are recognised without that.
+- **The email's subject needs the word "invoice"** (or "INV" and a number), and the invoice has to be attached, not a link.
+- **Reading inside the PDF uses the page reader,** the same one-time download as for claim files. Case Desk offers it if it's needed.
+- Classic Outlook has to be open. The invoice is read on this computer only, its words aren't kept, and no time is added to the run sheet.
+
 ## 3.14 (30 December 2026)
 
 **Blank templates are copied into each new case.** When Case Desk makes a case folder, it copies the client's blank templates into **00 Templates** and names them with the case number, such as "40112 – IPD".

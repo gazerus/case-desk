@@ -567,6 +567,22 @@ namespace CaseDesk
             finally { Clean(mine); }
             return new Dictionary<string, object> { { "files", done } };
         }
+        /// One small attachment for the page to look at, such as an invoice. It isn't kept.
+        public object Peek(string id, List<Dictionary<string, object>> want)
+        {
+            if (!installed()) throw new IOException("Classic Outlook isn't on this computer."); if (want.Count != 1) throw new IOException("Choose one file.");
+            string mine = Path.Combine(Path.GetDirectoryName(file), "from-email", Guid.NewGuid().ToString("N")); Directory.CreateDirectory(mine); string at = Path.Combine(mine, "look.file");
+            try
+            {
+                return Ask<object>(delegate
+                {
+                    object all = Get(Item(id), "Attachments"); int n = Number(want[0]); if (n < 1 || n > Convert.ToInt32(Get(all, "Count"))) throw new IOException("It isn't in that email any more."); object f = Get(all, "Item", n);
+                    if (Named(f) != Due.S(want[0], "name")) throw new IOException("The email has changed. Open it again."); if (Convert.ToInt64(Get(f, "Size")) > 15000000) throw new IOException("That file is too big to look inside.");
+                    Get(f, "SaveAsFile", at); return new Dictionary<string, object> { { "data", Convert.ToBase64String(File.ReadAllBytes(at)) } };
+                }, Patience);
+            }
+            finally { Clean(mine); }
+        }
         static int Number(Dictionary<string, object> w) { object n; return w.TryGetValue("n", out n) && n is int ? (int)n : 0; }
         static void Clean(string dir) { try { Directory.Delete(dir, true); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
 
