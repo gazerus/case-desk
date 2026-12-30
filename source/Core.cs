@@ -254,10 +254,10 @@ namespace CaseDesk
             }
             if (path == "/finder" && finder != null || path == "/reader" && Reader != null)
             {
-                Finder finder = path == "/reader" ? Reader : this.finder;
-                if (c.Request.QueryString["data"] == "1") { if (!finder.Ready) { Send(c, 409, "text/plain", new byte[0]); return; } c.Response.ContentType = "application/octet-stream"; c.Response.Headers["Cache-Control"] = "no-store"; finder.Pour(c.Response); return; }
-                if (m == "POST") finder.Get();
-                Send(c, 200, "application/json; charset=utf-8", Encoding.UTF8.GetBytes(finder.Json())); return;
+                Finder pack = path == "/reader" ? Reader : finder;
+                if (c.Request.QueryString["data"] == "1") { if (!pack.Ready) { Send(c, 409, "text/plain", new byte[0]); return; } c.Response.ContentType = "application/octet-stream"; c.Response.Headers["Cache-Control"] = "no-store"; pack.Pour(c.Response); return; }
+                if (m == "POST") pack.Get();
+                Send(c, 200, "application/json; charset=utf-8", Encoding.UTF8.GetBytes(pack.Json())); return;
             }
             if (path == "/vibe" && Vibe != null)
             {

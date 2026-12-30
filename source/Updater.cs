@@ -123,7 +123,7 @@ namespace CaseDesk
                     args.Append(f.Key.EndsWith(".cs") ? " \"" + p + "\"" : f.Key.EndsWith(".ico") ? " -win32icon:\"" + p + "\"" : " -resource:\"" + p + "\"," + f.Key);
                 }
                 if (program != null) File.WriteAllBytes(made, Convert.FromBase64String(program));
-                else if (Run(compiler, args.ToString()) != 0 || !File.Exists(made)) throw new UpdateException("The new version could not be built on this computer. Nothing was changed.");
+                else if (Run(compiler, args.ToString()) != 0 || !File.Exists(made)) throw new UpdateException("The new version could not be built on this computer. Nothing was changed." + (snag == "" ? "" : " The reason: " + snag));
                 string data = Path.Combine(home, "data");
                 if (Run(runner == "" ? made : runner, (runner == "" ? "" : "\"" + made + "\" ") + "/selftest \"" + data + "\"") != 0) throw new UpdateException("The new version did not pass its check on this computer, so it was not installed. Nothing was changed.");
                 BackUp(data);
@@ -149,13 +149,18 @@ namespace CaseDesk
             foreach (string f in Directory.GetFiles(data, "*.dat")) if (!Path.GetFileName(f).StartsWith("day-")) File.Copy(f, Path.Combine(to, Path.GetFileName(f)));
         }
 
-        static int Run(string file, string args)
+        string snag = ""; // the first thing the compiler refused
+        int Run(string file, string args)
         {
+            snag = "";
             try
             {
-                using (var p = Process.Start(new ProcessStartInfo(file, args) { UseShellExecute = false, CreateNoWindow = true }))
+                using (var p = Process.Start(new ProcessStartInfo(file, args) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true }))
                 {
+                    p.OutputDataReceived += delegate(object sender, DataReceivedEventArgs a) { var hit = Regex.Match(a.Data ?? "", @"([A-Za-z]+\.cs\(\d+).*?(error CS\d+)"); if (hit.Success && snag == "") snag = hit.Groups[1].Value.Replace("(", " line ") + ", " + hit.Groups[2].Value + "."; };
+                    p.BeginOutputReadLine();
                     if (!p.WaitForExit(90000)) { p.Kill(); return -1; }
+                    p.WaitForExit(); // lets the last of its output arrive
                     return p.ExitCode;
                 }
             }

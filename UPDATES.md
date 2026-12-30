@@ -6,6 +6,12 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **Start with the [guide](GUIDE.md).** It covers what the person can ask you for, how to send it to Case Desk, and what to keep out of the chat.
 
+## 3.7 (30 December 2026)
+
+**Fixes the update that said "could not be built on this computer".** Versions 3.3 to 3.6 had a line that Windows wouldn't accept, so they couldn't be installed. Nothing was changed on computers that tried. This version has everything from those versions in it, so read those entries too.
+
+If an update can't be built again, Case Desk now says why, so it can be fixed quickly.
+
 ## 3.6 (30 December 2026)
 
 **More than one employer contact.** For when someone is filling in for the usual contact, or two people look after a case.
