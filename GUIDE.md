@@ -1,6 +1,6 @@
 # Case Desk guide for an AI assistant
 
-For Claude, or another assistant, helping someone who uses Case Desk for investigation work. It is correct for **version 3.15**. Anything newer in the [update log](UPDATES.md) replaces what this says. This page is public, so every name and number in it is made up.
+For Claude, or another assistant, helping someone who uses Case Desk for investigation work. It is correct for **version 3.16**. Anything newer in the [update log](UPDATES.md) replaces what this says. This page is public, so every name and number in it is made up.
 
 ## How to work with the person
 
@@ -121,6 +121,7 @@ If something private is pasted by mistake, say so straight away, don't repeat it
 - **Without you:** a case has **Make a document** and **Put a file away**, and some jobs have **Write it**.
 - **Saving email attachments:** Email > click the email's subject > check the ticked files, the case and the folder (Case Desk suggests one for each file, from the list in Settings > Where attachments go) > **Save files**. Classic Outlook has to be open. An assistant can't see the email or its files, and shouldn't ask for them to be pasted in. Claim files go through **Redact** first.
 - **Filing their own invoice:** they email it to themselves, then Email > **Save this invoice** > check the case and folder > save. Case Desk finds the case from the PO and suggests the sent folder. If it can't match one case, it asks. If invoices aren't being spotted, check the name in Settings > What you send invoices through.
+- **Saving the email itself:** Email > click the subject > **Save as PDF** > check the name and folder > save. For an email they sent, print it to PDF from Outlook.
 - **Blank templates for a case:** they're copied into 00 Templates when Case Desk makes the case folder. For an older case: Edit case details > **Copy the blank templates into it**.
 - **Emails not showing after a restart or update:** they're read again each time Case Desk starts, so wait a minute. If the page is still empty, it says why. The account doesn't need to be set up again unless it asks.
 - **Someone filling in for the employer contact:** Edit case details > **Add another employer contact**. Employer emails then greet them all, with the main contact in To and the others in Cc. Untick them when they're no longer needed.

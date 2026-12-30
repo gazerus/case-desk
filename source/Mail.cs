@@ -2,8 +2,10 @@
 // Outlook accounts are read the same way. One email and its attachments are read only when the person opens it. Nothing is ever sent, changed or deleted.
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using System.Net;
 using System.Net.Security;
 using System.Net.Sockets;
 using System.Reflection;
@@ -361,6 +363,50 @@ namespace CaseDesk
     }
 
     /// Reads accounts that are set up in classic Outlook on this computer, while Outlook is open. The regular look asks for columns only: who, what and when, never the message.
+    /// Turns one email into a PDF, using the browser Case Desk already runs in. Nothing in the email can load anything from the internet, so its sender can't tell it was saved.
+    public static class Paper
+    {
+        public static Func<string> Browser = delegate { return null; };
+        const RegexOptions Any = RegexOptions.IgnoreCase | RegexOptions.Singleline;
+        public static string Page(string subject, List<string[]> top, string html, string text)
+        {
+            var b = new StringBuilder("<!doctype html><html><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src data:; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'\"><title>" + WebUtility.HtmlEncode(subject) + "</title></head><body>");
+            string row = "font:10pt/1.45 Segoe UI,Arial,sans-serif;color:#000;margin:0;text-align:left;overflow-wrap:anywhere";
+            b.Append("<div style=\"all:initial;display:block;border-bottom:1pt solid #888;padding:0 0 10pt;margin:0 0 14pt\"><div style=\"font:bold 14pt/1.3 Segoe UI,Arial,sans-serif;color:#000;margin:0 0 6pt;overflow-wrap:anywhere\">" + WebUtility.HtmlEncode(subject == "" ? "(no subject)" : subject) + "</div>");
+            foreach (var t in top) if (t[1] != "") b.Append("<div style=\"" + row + "\"><b>" + t[0] + ":</b> " + WebUtility.HtmlEncode(t[1]) + "</div>");
+            b.Append("</div>");
+            if (html.Trim() == "") b.Append("<div style=\"" + row + ";white-space:pre-wrap\">" + WebUtility.HtmlEncode(text) + "</div>");
+            else
+            {
+                html = Regex.Replace(html, @"<(script|iframe|object|applet|audio|video|title)\b.*?</\1\s*>", "", Any);
+                b.Append(Regex.Replace(html, @"</?(meta|base|link|script|iframe|frame|frameset|object|embed|applet|title|form|plaintext|!doctype)\b[^>]*>", "", Any));
+            }
+            // after the email's own styles, so these win
+            return b.Append("<style>@page{size:A4;margin:16mm 15mm}html,body{background:#fff!important;margin:0!important;padding:0!important}img{max-width:100%!important;height:auto!important}table{max-width:100%!important}pre{white-space:pre-wrap!important}</style></body></html>").ToString();
+        }
+        /// Null when it worked, or why not.
+        public static string Print(string page, string pdf, string work)
+        {
+            const string other = " Open the email in Outlook instead, then choose File, Print, and Microsoft Print to PDF."; string exe = Browser(); if (exe == null) return "Case Desk needs Microsoft Edge to make a PDF, and couldn't find it." + other;
+            string src = Path.Combine(work, "email.html"); File.WriteAllText(src, page, new UTF8Encoding(true));
+            try
+            {
+                string say = "--headless --disable-gpu --no-first-run --no-default-browser-check --disable-extensions --disable-sync --disable-background-networking --host-resolver-rules=\"MAP * ~NOTFOUND\" --user-data-dir=\"" + Path.Combine(work, "browser") + "\" --no-pdf-header-footer --print-to-pdf-no-header --print-to-pdf=\"" + pdf + "\" \"" + new Uri(src).AbsoluteUri + "\"";
+                using (var p = Process.Start(new ProcessStartInfo(exe, say) { UseShellExecute = false, CreateNoWindow = true }))
+                    if (!p.WaitForExit(90000)) { try { p.Kill(); } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { } return "Making the PDF took too long. Try again." + other; }
+                for (int i = 0; i < 20; i++) { if (Whole(pdf)) return null; Thread.Sleep(250); } // the file can land just after the browser closes
+                return "The PDF couldn't be made." + other;
+            }
+            catch (System.ComponentModel.Win32Exception) { return "Microsoft Edge didn't start, so the PDF couldn't be made." + other; }
+            finally { try { File.Delete(src); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+        }
+        static bool Whole(string pdf)
+        {
+            try { using (var f = new FileStream(pdf, FileMode.Open, FileAccess.Read, FileShare.None)) { if (f.Length < 200) return false; var b = new byte[4]; f.Read(b, 0, 4); return Encoding.ASCII.GetString(b) == "%PDF"; } }
+            catch (IOException) { return false; } catch (UnauthorizedAccessException) { return false; }
+        }
+    }
+
     public class OutlookBox
     {
         const int Days = 14, Max = 150, Patience = 40000, Inbox = 6;
@@ -540,14 +586,15 @@ namespace CaseDesk
         {
             if (!installed()) throw new IOException("Classic Outlook isn't on this computer."); if (want.Count == 0) throw new IOException("Tick at least one file.");
             string hold = Path.Combine(Path.GetDirectoryName(file), "from-email"); if (Directory.Exists(hold)) foreach (string old in Directory.GetDirectories(hold)) if (Directory.GetCreationTimeUtc(old) < DateTime.UtcNow.AddHours(-1)) Clean(old);
-            string mine = Path.Combine(hold, Guid.NewGuid().ToString("N")); Directory.CreateDirectory(mine); var done = new List<object>();
+            string mine = Path.Combine(hold, Guid.NewGuid().ToString("N")), page = null; Directory.CreateDirectory(mine); var done = new List<object>();
             try
             {
                 var why = Ask<Dictionary<int, string>>(delegate
                 {
-                    var bad = new Dictionary<int, string>(); object all = Get(Item(id), "Attachments"); int count = Convert.ToInt32(Get(all, "Count"));
+                    var bad = new Dictionary<int, string>(); object item = Item(id), all = Get(item, "Attachments"); int count = Convert.ToInt32(Get(all, "Count"));
                     foreach (var w in want)
                     {
+                        if (Itself(w)) { page = Letter(item, all, count, w, mine); continue; }
                         int n = Number(w); if (n < 1 || n > count) { bad[n] = "It isn't in that email any more."; continue; } object f = Get(all, "Item", n);
                         if (Named(f) != Due.S(w, "name")) { bad[n] = "The email has changed. Open it again."; continue; }
                         try { Get(f, "SaveAsFile", Path.Combine(mine, n + ".file")); }
@@ -555,6 +602,7 @@ namespace CaseDesk
                     }
                     return bad;
                 }, LongSave);
+                if (page != null) { string no = Paper.Print(page, Path.Combine(mine, "0.file"), mine); if (no != null) why[0] = no; }
                 foreach (var w in want)
                 {
                     int n = Number(w); string at = Path.Combine(mine, n + ".file"), name = Due.S(w, "as"), no; if (name == "") name = Due.S(w, "name"); Dictionary<string, object> r;
@@ -566,6 +614,21 @@ namespace CaseDesk
             }
             finally { Clean(mine); }
             return new Dictionary<string, object> { { "files", done } };
+        }
+        static bool Itself(Dictionary<string, object> w) { object v; return w.TryGetValue("mail", out v) && v is bool && (bool)v; }
+        /// The whole email as one page: who, when, what's attached, then the message with its own pictures in it.
+        static string Letter(object item, object all, int count, Dictionary<string, object> w, string mine)
+        {
+            string html = Say(item, "HTMLBody"); var names = new List<string>(); long room = 40000000;
+            for (int i = 1; i <= count; i++)
+            {
+                object f = Get(all, "Item", i); string name = Named(f), cid = Convert.ToString(Extra(f, Cid)) ?? ""; bool used = cid != "" && html.IndexOf("cid:" + cid, StringComparison.OrdinalIgnoreCase) >= 0;
+                if (!used) { object unseen = Extra(f, Unseen); if (!(unseen is bool && (bool)unseen)) names.Add(name); continue; }
+                string kind = Path.GetExtension(name).ToLowerInvariant().TrimStart('.'), at = Path.Combine(mine, "pic" + i); if (kind == "jpg") kind = "jpeg"; if (!Regex.IsMatch(kind, "^(png|jpeg|gif|bmp|webp)$")) continue;
+                try { Get(f, "SaveAsFile", at); } catch (TargetInvocationException) { continue; } catch (COMException) { continue; }
+                byte[] b = File.ReadAllBytes(at); if ((room -= b.Length) < 0) break; html = Regex.Replace(html, "cid:" + Regex.Escape(cid), "data:image/" + kind + ";base64," + Convert.ToBase64String(b), RegexOptions.IgnoreCase);
+            }
+            return Paper.Page(Say(item, "Subject"), new List<string[]> { new[] { "From", Due.S(w, "from") }, new[] { "Received", Due.S(w, "when") }, new[] { "To", Say(item, "To") }, new[] { "Cc", Say(item, "CC") }, new[] { "Attachments", string.Join(", ", names.ToArray()) } }, html, Say(item, "Body"));
         }
         /// One small attachment for the page to look at, such as an invoice. It isn't kept.
         public object Peek(string id, List<Dictionary<string, object>> want)

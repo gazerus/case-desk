@@ -6,6 +6,17 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **Start with the [guide](GUIDE.md).** It covers what the person can ask you for, how to send it to Case Desk, and what to keep out of the chat.
 
+## 3.16 (30 December 2026)
+
+**An email can be saved as a PDF.** Open it on the Email page and click **Save as PDF**. Case Desk suggests the received folder, such as **02 Received**, and a name like "40112 – Email – Employer – Roster". Check both, then save.
+
+- **The PDF has** who sent it, who it went to, when (Brisbane time), the names of its attachments, and the whole message.
+- **Attachments aren't inside the PDF.** Tick any that are needed and they save at the same time.
+- **The name uses a role,** such as Worker, Employer or Witness, and leaves out the worker's name. If Case Desk can't tell who sent it, it says Sender. Change it if it isn't right.
+- **Pictures the email would fetch from the internet aren't loaded,** so the sender can't tell it was saved. Pictures inside the email are kept.
+- It works for emails in the Email page's list, so not for ones the person sent. For those, open the email in Outlook, then **File > Print > Microsoft Print to PDF**.
+- It's made on this computer by Microsoft Edge, with classic Outlook open. The email isn't changed, and no time is added.
+
 ## 3.15 (30 December 2026)
 
 **Case Desk spots your own invoices and offers to file them.** When you email yourself an invoice, it's tagged **Your invoice** on the Email page. Case Desk finds the case from the PO on it. Click **Save this invoice**, check the case, then save. It suggests the case's sent folder, such as **05 Sent**.
