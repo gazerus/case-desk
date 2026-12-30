@@ -6,6 +6,23 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **Start with the [guide](GUIDE.md).** It covers what the person can ask you for, how to send it to Case Desk, and what to keep out of the chat.
 
+## 3.4 (30 December 2026)
+
+**One backup for everything.** The weekly reminder's button is now **Back up now**. It copies the cases in Case Desk and all the case files onto an external drive, in case the computer's hard drive fails.
+
+- **The first time**, plug in an external drive or USB stick, choose it, and make up a password. The backup is locked, so nobody can read it without that password. **Write the password down and keep it away from the drive, because nobody can recover it.**
+- **After that**, plug the drive in and click **Back up now**. It doesn't ask for the password again on the same computer, and it copies only what's new or changed. Keep working while it runs.
+- **Older backups stay as they are.** If a file is deleted or damaged later, the earlier backups still have the good one.
+- **It says if anything was missed**, such as a file open in Word, and keeps the last backup's copy of it. Close the file and click **Back up again**. Each new copy is read back to make sure it's good.
+- **It won't use** a cloud or network drive, or another part of the computer's own hard drive.
+- **To get things back:** Settings > **Restore a backup**. Files always go into a new folder, so nothing in the case folders is replaced. Restoring the cases replaces the ones showing in Case Desk. This works on a new computer too, with the password.
+- **Under More**, check the whole backup, test the password, change it, or choose the folder that holds the case files.
+- **No drive handy?** **Back up only the cases** saves the cases to Downloads, the way it did before. Older .casedesk files still work.
+
+**Afterwards,** unplug the drive and keep it somewhere away from the computer.
+
+**For the AI assistant:** you can't start or restore a backup, so tell the person which buttons to click. Never ask for the backup password. Because older backups keep every file, deleting a case file from the computer doesn't delete it from the drive.
+
 ## 3.3 (30 December 2026)
 
 **Claim files for Claude.** Case Desk can now read a claim file, hide the private details and give Claude a safe copy, so it can help write the interview questions.

@@ -102,7 +102,7 @@ namespace CaseDesk
         public string Url { get; private set; }
 
         public Server(Store s, Post box, Diary days, Updater up, byte[] html) : this(s, box, days, up, html, null, null) { }
-        public Finder Reader;
+        public Finder Reader; public Backup Safe;
         public Server(Store s, Post box, Diary days, Updater up, byte[] html, byte[] redactor, Finder names)
         {
             hider = redactor; finder = names;
@@ -233,7 +233,7 @@ namespace CaseDesk
                 if (Same(c.Request.QueryString["k"], key)) Send(c, 200, "text/html; charset=utf-8", hider, true); else Send(c, 403, "text/plain", new byte[0]);
                 return;
             }
-            if (path != "/files" && path != "/finder" && path != "/reader" && path != "/vibe" && path != "/state" && path != "/mail" && path != "/calendar" && path != "/update" && path != "/folders" && path != "/claude") { Send(c, 404, "text/plain", new byte[0]); return; }
+            if (path != "/files" && path != "/finder" && path != "/reader" && path != "/backup" && path != "/vibe" && path != "/state" && path != "/mail" && path != "/calendar" && path != "/update" && path != "/folders" && path != "/claude") { Send(c, 404, "text/plain", new byte[0]); return; }
             if (!Same(c.Request.Headers["X-Key"], key)) { Send(c, 403, "text/plain", new byte[0]); return; }
             Interlocked.Exchange(ref heard, DateTime.UtcNow.Ticks);
             if (path == "/update")
@@ -244,6 +244,7 @@ namespace CaseDesk
                     try
                     {
                         if (sent != "check" && Vibe != null && Vibe.Busy) throw new UpdateException("Case Desk is transcribing a recording. Update once that has finished.");
+                        if (sent != "check" && Safe != null && Safe.Busy) throw new UpdateException("Case Desk is working on a backup. Update once that has finished.");
                         if (sent == "check") { string why = updater.Look(true); if (why != "") throw new UpdateException("Could not reach the updates page. Check the internet connection and try again. (" + why + ")"); }
                         else { string v = sent == "latest" ? updater.InstallLatest() : updater.Install(sent); Send(c, 200, "application/json; charset=utf-8", Encoding.UTF8.GetBytes("{\"installed\":\"" + v + "\"}")); return; }
                     }
@@ -265,6 +266,17 @@ namespace CaseDesk
                 {
                     var o = Due.Parse(Body(c, 20000)) as Dictionary<string, object>; if (o == null) { Send(c, 400, "text/plain", new byte[0]); return; }
                     Send(c, 200, "application/json; charset=utf-8", Encoding.UTF8.GetBytes(new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.Serialize(Vibe.Do(o))));
+                }
+                catch (IOException e) { Send(c, 409, "text/plain; charset=utf-8", Encoding.UTF8.GetBytes(e.Message)); }
+                return;
+            }
+            if (path == "/backup" && Safe != null)
+            {
+                if (m != "POST") { Send(c, 405, "text/plain", new byte[0]); return; }
+                try
+                {
+                    var o = Due.Parse(Body(c, MaxBody)) as Dictionary<string, object>; if (o == null) { Send(c, 400, "text/plain", new byte[0]); return; }
+                    Send(c, 200, "application/json; charset=utf-8", Encoding.UTF8.GetBytes(new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.Serialize(Safe.Do(o))));
                 }
                 catch (IOException e) { Send(c, 409, "text/plain; charset=utf-8", Encoding.UTF8.GetBytes(e.Message)); }
                 return;
