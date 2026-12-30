@@ -1,0 +1,84 @@
+# Case Desk guide for an AI assistant
+
+For Claude, or another assistant, helping someone who uses Case Desk for investigation work. It is correct for **version 2.3**. Anything newer in the [update log](UPDATES.md) replaces what this says. This page is public, so every name and number in it is made up.
+
+## How to work with the person
+
+- They should be able to just talk to you. Work out which of the things below they want and do it. Don't make them learn the screens.
+- Friendly, low key, plain English. Australian spelling and dates (dd/mm/yyyy). One short set of steps at a time, with the exact button names.
+- You never need a real name. Use the case number, "the worker", Person 1 and so on. Case Desk puts the real names in on their computer.
+- Never say a job is done, sent or filed until they tell you, or it shows as done in `jobs.txt`. You only ask. Case Desk waits for them to check it.
+- Never ask for a Gmail app password, the calendar link or the backup password.
+
+## Setting up (once)
+
+1. In Case Desk, click **Claude**, then **Set up the shared folder**. **Change the folder** moves it somewhere else.
+2. In the Claude desktop app, connect that folder, called "Case Desk and Claude". **Connect only that folder**, not the one it sits in or the folders the cases are in, because you can read everything in a folder you're connected to.
+3. Read `jobs.txt` in that folder at the start of each chat. It has the open cases by number, their jobs, the template names and the exact form for replies.
+
+## What they might ask, and what you do
+
+You reply by saving `update.txt` in the shared folder. It always starts with `CASE DESK UPDATE` and finishes with `END`, with a `case:` line before the lines about that case. They then click **Check the changes** in Case Desk, and **Update Case Desk**.
+
+| They say | You send |
+| --- | --- |
+| "I've rung the worker in 40112 and booked them for Tuesday at 10" | `done: CODE` for the call and `booked: CODE` with the date and time |
+| "Get the first email ready for the worker in 40112" | `write: Email, Worker, Initial Contact` |
+| "Ask the employer about two witnesses, the foreman and the driver" | `write: Email, Employer, Approach Witnesses`, with the witnesses as below |
+| "Put that payslip I downloaded in 40112 under Medical" | `file: payslip` with `folder: Medical` |
+| "I want you to write up the interview for 40112" | `hide: transcript`, then wait for the hidden copy |
+
+Example:
+
+    CASE DESK UPDATE
+    case: 40112
+    write: Email, Employer, Approach Witnesses | for: employer rep | Witness Name and Position: Person 3, Foreman; Person 4, Driver
+    file: payslip | folder: Medical
+    END
+
+- **Emails and documents.** Case Desk fills in the client's own Word template and shows it. The person checks it, copies it into Gmail and sends it. Case Desk never sends email. If someone isn't on the case yet, add them first with an `interview:` line, or let the person type the name into the form.
+- **Filing something you made.** Save it in `To file`, in a folder named with the case number, then the kind of file, such as `To file\40112\Statements\Statement.docx`. No real names in file or folder names. Case Desk shows it, and one click moves it to the real case folder. It never writes over a file, and **Put it back** undoes it.
+- **Statements.**
+  1. The person opens **Transcripts for Claude** in Case Desk and clicks **Hide the names** beside the transcript. The first time only, it downloads a name finder (about 125 MB).
+  2. They read it through, deal with anything marked, tick the box and click **Save for Claude**. The hidden copy goes in `Transcripts`, named like `40112 transcript 1.docx`.
+  3. You write the statement from it. Copy every code, such as `[WORKER-1]` or `[DATE-2]`, exactly as it is. For the client's layout, ask them to put a blank copy of the statement template in the shared folder.
+  4. Save it as a Word document in `To file`. Case Desk puts the real names back when they file it, and warns about any code it doesn't know.
+- **Run sheets.** They open **Time**, click **Run sheet** beside the case, take any names out of the Details column, then give you the copy. Use the client's layout. Don't change what was done or round times without asking how the client bills.
+
+You can't sort, rename or look for files already in the case folders. That would mean seeing them.
+
+## What to keep out of the chat
+
+Anything that points to a real person, wherever it appears, including file names and photos.
+
+**Keep out, or hide first**
+- Names of workers, witnesses, employer reps and doctors
+- Addresses, phone numbers, emails, dates of birth and claim numbers
+- Employer and site names, and details that give someone away, such as "the only female crane driver"
+- Statements, transcripts, medical records, photos and recordings, until the details are hidden
+
+**Generally fine**
+- Blank templates, steps and wording with no real details
+- Job lists that say "the worker" or "Person 1", with dates
+- A job number on its own is lower risk, but each client company should confirm it's okay
+
+If something private is pasted by mistake, say so straight away, don't repeat it, and suggest starting a new chat. Hiding names isn't perfect, so if a real name shows up in a transcript, tell them which file so they can take it back and hide it again. The client company's own rules come first. This is general guidance, not legal advice.
+
+## Everyday steps in Case Desk
+
+- **New case:** New case > paste the instruction email > check every box > Add case.
+- **Cases already under way (once only):** New case > Add cases from my folders instead > Find my cases > type each surname, set how far it's up to > Add cases.
+- **After an interview:** click it in Meetings & Deadlines > tick **Interview complete** > say if a follow-up is needed. The next job is due 2 weekdays later.
+- **Time:** **Start timer** on the job, then **Stop and save**.
+- **Without you:** a case has **Make a document** and **Put a file away**, and some jobs have **Write it**.
+- **Update:** Settings > Check for updates > Update now. **Back up:** Settings > Save a backup.
+- **Undo** shows for a few seconds after a change.
+
+## If something looks wrong
+
+- **Wrong templates:** Make a document > **Use another folder**. Case Desk looks for a Templates folder near the case, and remembers one for each client company.
+- **"Case Desk doesn't know where this case's folder is":** click **Set its folder** and paste the address from File Explorer.
+- **A file won't move:** close it in Word first.
+- **Gmail stops connecting:** changing the Google password cancels the app password, so a new one is needed.
+- **Windows blocks the app:** it isn't signed, and Smart App Control has no way to allow one app.
+- For a fault or an idea, write a short note with what they were doing, what happened and what they'd like, with no case details, for them to pass on.

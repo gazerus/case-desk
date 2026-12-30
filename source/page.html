@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Case Desk</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'self'; frame-src 'self'; form-action 'none'; base-uri 'none'">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%231d6f86'/%3E%3Cpath d='M8 12h6l2 2h8v9H8z' fill='%23ffe08a'/%3E%3C/svg%3E">
 <style>
 :root{color-scheme:light;--bg:#eef7fc;--ink:#28324a;--soft:#56607a;--card:#fff;--plum:#1d6f86;--plum2:#155869;--line:#d9e4ee;
@@ -197,7 +197,7 @@ const ROLES=[['wrk','Worker/Claimant'],['rep','Employer rep'],['wit','Witness'],
 const TINT=['#ffc9d9','#ffd3b0','#ffe99a','#bfebc8','#b5e6ee','#bcd4ff','#dcc8ff'];
 const IVSTATE=['Not started','Initial interview done','Reclarifying','Complete'];
 const KINDSTAGE={Reading:0,'Phone call':1,Email:1,Documents:1,Questions:2,Interview:2,Statement:2,Travel:2,Report:3};
-const blank=()=>({v:1,sample:false,name:'',chaseDays:3,cases:[],items:[],ivs:[],time:[],timer:null,mail:{},backup:'',notified:{},skip:[],share:false,out:2});
+const blank=()=>({v:1,sample:false,name:'',chaseDays:3,cases:[],items:[],ivs:[],time:[],timer:null,mail:{},backup:'',notified:{},skip:[],share:false,ready:[],moves:[],tpl:{dirs:{},jobs:{}},fill:{},out:2});
 const newItem=(caseId,o)=>({id:uid(),caseId,title:'',kind:'Other',who:'me',stage:0,person:'',contact:'',after:'',since:'',chaseOn:'',due:'',chased:[],done:'',iv:'',k:'',allIv:false,...o});
 /* tasks for a whole case, then for one interview */
 function build(c){
@@ -258,8 +258,10 @@ function samples(){
 }
 function clean(d){ // accepts a backup or stored copy, throws if it isn't one
   if(!d||d.v!==1||!Array.isArray(d.cases)||!Array.isArray(d.items)||!Array.isArray(d.time))throw Error('Not a Case Desk file');
-  const str=v=>v==null?'':String(v),dt=v=>okDate(v)?v:'',o={...blank(),sample:!!d.sample,name:str(d.name),chaseDays:Math.min(30,Math.max(1,Math.round(+d.chaseDays)||3)),backup:dt(d.backup),notified:d.notified&&typeof d.notified==='object'?d.notified:{},skip:Array.isArray(d.skip)?d.skip.filter(p=>typeof p==='string'&&p):[],share:!!d.share};
-  o.cases=d.cases.map(c=>({id:str(c.id)||uid(),ref:str(c.ref),worker:str(c.worker),client:str(c.client),folder:str(c.folder),steps:SETS[c.steps]?c.steps:'std',solicitor:str(c.solicitor),employer:str(c.employer),employerContact:str(c.employerContact),state:str(c.state),type:str(c.type),got:dt(c.got),due:dt(c.due),notes:str(c.notes),closed:dt(c.closed),sample:!!c.sample,docs:Array.isArray(c.docs)?c.docs.filter(x=>x&&x.t).map(x=>({t:str(x.t),done:!!x.done})):[],senders:Array.isArray(c.senders)?c.senders.filter(a=>typeof a==='string'):[],stages:STAGES.map((_,n)=>!!(Array.isArray(c.stages)&&c.stages[n]))}));
+  const str=v=>v==null?'':String(v),dt=v=>okDate(v)?v:'',o={...blank(),sample:!!d.sample,name:str(d.name),chaseDays:Math.min(30,Math.max(1,Math.round(+d.chaseDays)||3)),backup:dt(d.backup),notified:d.notified&&typeof d.notified==='object'?d.notified:{},skip:Array.isArray(d.skip)?d.skip.filter(p=>typeof p==='string'&&p):[],share:!!d.share};const strs=x=>Object.fromEntries(Object.entries(x&&typeof x==='object'?x:{}).filter(([k,v])=>typeof v==='string'&&v));
+  o.ready=(Array.isArray(d.ready)?d.ready:[]).filter(r=>r&&o.cases.some(c=>c.id===r.caseId)&&['write','file','hide'].includes(r.kind)).map(r=>({id:str(r.id)||uid(),caseId:r.caseId,kind:r.kind,name:str(r.name),who:str(r.who),sub:str(r.sub),extra:(Array.isArray(r.extra)?r.extra:[]).filter(Array.isArray).map(e=>[str(e[0]),str(e[1])])}));
+  o.moves=(Array.isArray(d.moves)?d.moves:[]).filter(m=>m&&typeof m.from==='string'&&typeof m.to==='string').map(m=>({from:m.from,to:m.to,on:dt(m.on)||today()})).slice(0,20);o.tpl={dirs:strs(d.tpl?.dirs),jobs:strs(d.tpl?.jobs)};o.fill=strs(d.fill);
+  o.cases=d.cases.map(c=>({id:str(c.id)||uid(),ref:str(c.ref),worker:str(c.worker),client:str(c.client),folder:str(c.folder),steps:SETS[c.steps]?c.steps:'std',solicitor:str(c.solicitor),employer:str(c.employer),employerContact:str(c.employerContact),state:str(c.state),type:str(c.type),got:dt(c.got),due:dt(c.due),notes:str(c.notes),closed:dt(c.closed),sample:!!c.sample,red:(Array.isArray(c.red)?c.red:[]).filter(r=>r&&r.name).map(r=>({src:str(r.src),at:str(r.at),name:str(r.name),on:dt(r.on)||today()})),names:c.names&&c.names.app==='redactor'&&Array.isArray(c.names.rows)?c.names:null,docs:Array.isArray(c.docs)?c.docs.filter(x=>x&&x.t).map(x=>({t:str(x.t),done:!!x.done})):[],senders:Array.isArray(c.senders)?c.senders.filter(a=>typeof a==='string'):[],stages:STAGES.map((_,n)=>!!(Array.isArray(c.stages)&&c.stages[n]))}));
   const ok=new Set(o.cases.map(c=>c.id));
   if(d.mail&&typeof d.mail==='object')for(const [k,v] of Object.entries(d.mail))if(v&&typeof v==='object')o.mail[str(k)]={...(v.c===''||ok.has(v.c)?{c:v.c}:{}),done:dt(v.done),on:dt(v.on)||today()};
   o.items=d.items.filter(i=>ok.has(str(i.caseId))).map(i=>({id:str(i.id)||uid(),caseId:str(i.caseId),title:str(i.title),kind:str(i.kind),stage:Number.isInteger(i.stage)&&STAGES[i.stage]?i.stage:/^Send the report/.test(i.title)?6:KINDSTAGE[i.kind]??4,who:i.who==='other'?'other':'me',person:str(i.person),contact:str(i.contact),after:str(i.after),since:dt(i.since),chaseOn:dt(i.chaseOn),due:dt(i.due),chased:Array.isArray(i.chased)?i.chased.filter(okDate):[],done:dt(i.done),iv:str(i.iv),k:str(i.k),allIv:!!i.allIv}));
@@ -392,7 +394,7 @@ let U={version:'',latest:'',news:'',checked:''};
 const newer=()=>APP&&U.latest?`<div class="card upd"><div class="b"><b>Case Desk ${esc(U.latest)} is ready.</b> ${esc(U.news)}<div class="acts"><button class="main" data-act="upnow">Update now</button></div></div></div>`:'';
 let watchCal=0; // after opening a new event, look again each time the window is used again, for 10 minutes
 addEventListener('focus',async()=>{if(!APP||G.state==='off'||Date.now()-watchCal>6e5)return;try{await calDo({do:'check'});draw();const p=$('#p-cal');if(p&&D.open)pPrep(p.dataset.id)}catch(e){}});
-async function mailLook(){if(!APP)return;try{const now=()=>JSON.stringify([W.files,M.state,M.messages,G.state,G.events,U,view==='mail'&&M.at]),was=now();await Promise.all([mailDo(),calDo(),ask('/update').then(u=>U=u),shareLook()]);if(now()!==was)draw()}catch(e){}}
+async function mailLook(){if(!APP)return;try{const now=()=>JSON.stringify([W.files,W.put,M.state,M.messages,G.state,G.events,U,view==='mail'&&M.at]),was=now();await Promise.all([mailDo(),calDo(),ask('/update').then(u=>U=u),shareLook(),tplNames()]);if(now()!==was)draw()}catch(e){}}
 function setMark(m,o){snap();S.mail[m.id]={...(mark(m).on?mark(m):{on:today()}),...o};const old=plus(today(),-60);for(const k in S.mail)if((S.mail[k].on||today())<old)delete S.mail[k];save();draw()}
 function choose(m,id){ // remember who this sender belongs to, so their next email is picked up
   const was=mailCase(m);setMark(m,{c:id});
@@ -432,6 +434,8 @@ function caseCard(c){
 function banner(){
   if(bad)return `<div class="note" role="alert"><span><b>Your saved cases could not be read.</b> Nothing has been overwritten. Restore your last backup to carry on.</span><button class="main" data-act="settings">Open Settings</button></div>`;
   if(APP&&S.share&&W.files.length)return `<div class="note"><span><b>Claude has sent an update.</b> Nothing changes until you check it.</span><button class="main" data-act="cwait">Check the changes</button></div>`;
+  if(APP&&S.ready.length)return `<div class="note"><span><b>${plural(S.ready.length,'thing is','things are')} ready for you to check.</b></span><button class="main" data-act="ready">See ${S.ready.length===1?'it':'them'}</button></div>`;
+  if(APP&&S.share&&W.put)return `<div class="note"><span><b>Claude has saved ${plural(W.put,'file','files')} to put away.</b></span><button class="main" data-act="files">See ${W.put===1?'it':'them'}</button></div>`;
   if(S.sample)return `<div class="note"><span>The SAMPLE cases are made up, so click anything you like.</span><button data-act="fresh">Clear the made-up cases</button></div>`;
   if(S.cases.length&&(!S.backup||diff(today(),S.backup)>=7))return `<div class="note"><span>${S.backup?'Your last backup was '+when(S.backup)+'.':'You have not saved a backup yet.'} Your cases are only on this computer.</span><button data-act="backup">Save a backup</button></div>`;
   return '';
@@ -477,7 +481,7 @@ function nextRow(x){
     interview:()=>[`Interview ${esc(nm(v))}`,`Was booked for ${when(v.at)}. Did it go ahead?`,`${tBtn(i)}<button data-act="done" data-id="${id}">It's done</button><button data-act="book" data-id="${esc(v.id)}">Change time</button>`],
     prep:()=>[`Get ready to interview ${esc(nm(v))}`,`${cap(when(v.at))}${v.time?' at '+clock(v.time):''}. Still to do: ${esc(todoPrep(v).filter(p=>p.k!=='q').map(p=>p.short).join(', '))}`,`<button data-act="prep" data-id="${esc(v.id)}">Open checklist</button>`],
     reply:()=>[esc(i.title),`${esc(mail.name)} emailed ${when(mail.date)}`,`<button data-act="mopen" data-id="${esc(mail.id)}">Open in Gmail</button><button data-act="done" data-id="${id}">Got it</button><button data-act="mdone" data-id="${esc(mail.id)}">Not what I need</button>`],
-    task:()=>[esc(ttl(i)),x.own?(late?`Was due ${when(x.own)}`:`Do by ${when(x.own)}`):c.due?`Case ${c.due<t?'was due':'is due'} ${when(c.due)}`:'No date set',i.k==='ask'&&i.iv?`${tBtn(i)}<button data-act="book" data-id="${esc(i.iv)}">Pick a time</button>`:`${tBtn(i)}${fuBtn(i)}${nsBtn(i)}<button data-act="done" data-id="${id}" aria-label="Mark done: ${esc(ttl(i))}, ${esc(c.worker)}">Done</button>`],
+    task:()=>[esc(ttl(i)),x.own?(late?`Was due ${when(x.own)}`:`Do by ${when(x.own)}`):c.due?`Case ${c.due<t?'was due':'is due'} ${when(c.due)}`:'No date set',i.k==='ask'&&i.iv?`${tBtn(i)}<button data-act="book" data-id="${esc(i.iv)}">Pick a time</button>`:`${wBtn(i)}${tBtn(i)}${fuBtn(i)}${nsBtn(i)}<button data-act="done" data-id="${id}" aria-label="Mark done: ${esc(ttl(i))}, ${esc(c.worker)}">Done</button>`],
     chase:()=>[`Chase ${esc(i.person||'them')} for ${esc(lower(i.title))}`,x.now?`${i.since?`Asked ${when(i.since)}`:'No ask date'}${i.chased.length?`, chased ${plural(i.chased.length,'time','times')}`:''}`:`Chase ${when(i.chaseOn)}`,`${tBtn(i)}<button data-act="chase" data-id="${id}">Chase</button><button data-act="done" data-id="${id}">Got it</button>`],
     email:()=>[esc(mail.subject||'(no subject)'),`From ${esc(mail.name)}, ${when(mail.date)}`,`<button data-act="mopen" data-id="${esc(mail.id)}">Open in Gmail</button><button data-act="mdone" data-id="${esc(mail.id)}">Done</button>`],
   }[type]();
@@ -691,7 +695,7 @@ function settle(rows){ // tick what looks like a case; a second folder with the 
   return rows;
 }
 const refKey=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
-const leaf=p=>p.split('\\').pop();
+const leaf=p=>p.split(/[\\\/]/).pop();
 const already=r=>S.cases.some(c=>(c.folder&&c.folder===from+'\\'+r.path)||(r.ref&&refKey(c.ref)===refKey(r.ref)&&!(c.folder&&refKey(readName(leaf(c.folder)).code)!==refKey(r.code))));
 /* folders marked as never a case; anything inside one is left out too */
 const full=r=>(from+'\\'+r.path).toLowerCase(),skipped=r=>S.skip.some(p=>{p=p.toLowerCase();return full(r)===p||full(r).startsWith(p+'\\')}),gone=r=>already(r)||skipped(r);
@@ -751,14 +755,14 @@ document.addEventListener('toggle',e=>{const n=e.target.dataset?.n;if(n===undefi
 function pCase(id){
   const c=theCase(id);if(!c)return D.close();const top=stOpen.id===id&&D.open&&D.querySelector('details.stage')?D.scrollTop:0;if(stOpen.id!==id)stOpen={id,on:new Set()};
   const its=S.items.filter(i=>i.caseId===id),ts=S.time.filter(t=>t.caseId===id);
-  const row=i=>{const l=!i.done&&locked(i);return `<div class="step ${i.done?'done':''}"><button class="tick ${i.done?'on':''}" data-act="${i.done?'undone':'done'}" data-stay="1" data-id="${esc(i.id)}" aria-label="${i.done?'Mark not done':'Mark done'}: ${esc(ttl(i))}"></button><div class="b"><button class="t" data-act="item" data-id="${esc(i.id)}">${esc(ttl(i))}</button><div class="s">${optional(i)?'Optional. ':''}${i.done?'Done '+esc(nice(i.done)):l?'After: '+esc(after(i)):i.who==='me'?(i.due?(i.due<today()?'Was due ':'Do by ')+esc(when(i.due)):'Ready now'):(i.person?'From '+esc(i.person)+'. ':'')+(i.chaseOn?'Chase '+esc(when(i.chaseOn)):'No chase date')}</div>${tip(i)?`<div class="s">${esc(tip(i))}</div>`:''}</div>${nsBtn(i,1)}${i.done?'':!l&&i.who==='other'?`<button data-act="chase" data-id="${esc(i.id)}">Chase</button>`:`${l?'':tBtn(i,'case')+fuBtn(i,1)}<span class="who ${l?'l':''}">${l?'Not yet':'You'}</span>`}</div>`};
+  const row=i=>{const l=!i.done&&locked(i);return `<div class="step ${i.done?'done':''}"><button class="tick ${i.done?'on':''}" data-act="${i.done?'undone':'done'}" data-stay="1" data-id="${esc(i.id)}" aria-label="${i.done?'Mark not done':'Mark done'}: ${esc(ttl(i))}"></button><div class="b"><button class="t" data-act="item" data-id="${esc(i.id)}">${esc(ttl(i))}</button><div class="s">${optional(i)?'Optional. ':''}${i.done?'Done '+esc(nice(i.done)):l?'After: '+esc(after(i)):i.who==='me'?(i.due?(i.due<today()?'Was due ':'Do by ')+esc(when(i.due)):'Ready now'):(i.person?'From '+esc(i.person)+'. ':'')+(i.chaseOn?'Chase '+esc(when(i.chaseOn)):'No chase date')}</div>${tip(i)?`<div class="s">${esc(tip(i))}</div>`:''}</div>${nsBtn(i,1)}${i.done?'':!l&&i.who==='other'?`<button data-act="chase" data-id="${esc(i.id)}">Chase</button>`:`${l?'':wBtn(i)+tBtn(i,'case')+fuBtn(i,1)}<span class="who ${l?'l':''}">${l?'Not yet':'You'}</span>`}</div>`};
   const rows=a=>`${a.filter(i=>!i.done).map(row).join('')}${a.some(i=>i.done)?`<details class="old"><summary>${a.filter(i=>i.done).length} finished</summary>${a.filter(i=>i.done).map(row).join('')}</details>`:''}`;
   show(`<h2>${esc(c.worker||c.ref||'Unnamed case')}</h2><p class="s">${esc([c.ref,c.client&&'for '+c.client,c.type,c.employer,c.state].filter(Boolean).join(', '))}</p>${c.due?`<p>Final deadline <b>${esc(when(c.due))}</b>${aim(c)?`. Aim to finish interviews and documents by <b>${esc(nice(aim(c)))}</b>`:''}</p>`:''}${c.solicitor?`<p class="say">${esc(c.worker||'The worker')} has a solicitor. Contact only the solicitor: <b>${esc(c.solicitor)}</b></p>`:''}
   ${c.notes?`<p style="margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(c.notes)}</p>`:''}
   <h3>Stages</h3>${STAGES.map((sn,n)=>{const a=its.filter(i=>i.stage===n),d=c.stages[n],cur=n===nowStage(c);return `<details class="stage" data-n="${n}" ${cur||stOpen.id===id&&stOpen.on.has(n)?'open':''} style="--c:${TINT[n]}"><summary><span class="sn ${d?'on':cur?'cur':''}">${d?'✓':n+1}</span><span class="b">${sn}</span><span class="s">${d?'Complete':a.length?`${a.filter(i=>i.done).length} of ${a.length} done`:'No tasks'}</span></summary>${n===2?people(c,a,rows):n===1?outreach(c,a,rows):rows(a)}${n===6?docList(c):''}
   <div class="acts"><button class="quiet" data-act="stage" data-id="${esc(id)}" data-n="${n}">${d?'Reopen this stage':'Mark stage complete'}</button></div></details>`}).join('')}
-  <div class="acts"><button data-act="newitem" data-id="${esc(id)}">Add a task</button><button data-act="tfor" data-id="${esc(id)}">Start timer</button><button data-act="time" data-id="${esc(id)}">Add time</button>${c.closed?'':`<button data-act="claude" data-id="${esc(id)}">Update with Claude</button>`}${ts.length?`<button data-act="sheet" data-id="${esc(id)}">Run sheet</button>`:''}${APP&&c.folder?`<button data-act="cshow" data-id="${esc(id)}">Open its folder</button>`:''}${ts.length?`<span class="s" style="align-self:center">${hrs(ts.reduce((a,t)=>a+t.mins,0))} recorded</span>`:''}</div>
-  <details style="margin-top:18px"><summary>Edit case details</summary><form data-form="case" data-id="${esc(id)}">${caseFields(c)}<div class="end"><button class="main">Save changes</button></div></form></details>
+  <div class="acts"><button data-act="newitem" data-id="${esc(id)}">Add a task</button><button data-act="tfor" data-id="${esc(id)}">Start timer</button><button data-act="time" data-id="${esc(id)}">Add time</button>${c.closed?'':`<button data-act="claude" data-id="${esc(id)}">Update with Claude</button>`}${ts.length?`<button data-act="sheet" data-id="${esc(id)}">Run sheet</button>`:''}${APP&&c.folder?`<button data-act="cshow" data-id="${esc(id)}">Open its folder</button>`:''}${APP&&!c.sample?`<button data-act="tpl" data-id="${esc(id)}">Make a document</button><button data-act="files" data-id="${esc(id)}">Put a file away</button>`:''}${ts.length?`<span class="s" style="align-self:center">${hrs(ts.reduce((a,t)=>a+t.mins,0))} recorded</span>`:''}</div>
+  <details style="margin-top:18px"><summary>Edit case details</summary>${APP&&!c.sample?`<p class="s" style="overflow-wrap:anywhere">Its folder: ${c.folder?esc(c.folder):'not set'} <button class="quiet" data-act="cdir" data-id="${esc(id)}">${c.folder?'Change':'Set its folder'}</button></p>`:''}<form data-form="case" data-id="${esc(id)}">${caseFields(c)}<div class="end"><button class="main">Save changes</button></div></form></details>
   <div class="end">${c.closed?`<button data-act="reopen" data-id="${esc(id)}">Reopen case</button>`:`<button class="main" data-act="closecase" data-id="${esc(id)}">Close case</button>`}<button class="danger" data-act="delcase" data-id="${esc(id)}">Delete case</button></div>`);
   D.scrollTop=top;
 }
@@ -842,6 +846,240 @@ function pBackup(){show(`<h2>Save a backup</h2><p>Choose a password for this bac
 function pUnlock(){show(`<h2>Restore a backup</h2><p>Type the password you gave this backup. It will replace the cases showing now.</p><form data-form="unlock"><div class="f">${field('p1','Password','','type="password" required autocomplete="off"','w')}</div><div class="end"><button class="main">Restore</button></div></form>`)}
 function useBackup(d){snap();S=d;if(bad)force=true;bad=false;save();draw();shut();toast(`Restored ${plural(d.cases.length,'case','cases')}.`,undoBtn)}
 
+/* ---------- files (Windows app only): putting them away, filling in templates, and transcripts for Claude ----------
+   Files.cs does the reading, moving and saving. It never overwrites or deletes anything. */
+const FL=o=>ask('/files',o), CODES=/\[[A-Z]+-\d+(?:-[A-Z0-9]+)?\]/;
+const surnameOf=c=>{const n=(c.worker||'').trim();return n.includes(',')?n.split(',')[0].trim():n.split(/\s+/).pop()||''};
+const fullName=n=>{n=(n||'').trim().replace(/\s+/g,' ');return n.includes(',')?n.split(',').map(s=>s.trim()).reverse().join(' '):n};
+const givenName=n=>{const a=fullName(n).split(' ');return a.length>1?a[0]:''};
+const buf64=async b=>{b=new Uint8Array(b instanceof Blob?await b.arrayBuffer():b);let t='';for(let i=0;i<b.length;i+=8192)t+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(t)};
+const extOf=n=>(n.match(/\.[^.]+$/)||[''])[0].toLowerCase();
+/* folders inside a case, read when they are needed */
+let CD={};
+async function caseDir(c){const d=await FL({do:'list',dir:c.folder});CD[c.id]=d;return d}
+const subOpts=(c,v)=>{const dirs=(CD[c.id]?.dirs||[]),a=[['','The case folder itself'],...dirs.map(d=>[d,d])];if(v&&!dirs.includes(v))a.push([v,v+' (new folder)']);return opts(a,v)};
+function pDir(id,next=''){const c=theCase(id);show(`<h2>Where is the folder for ${esc(c.worker||c.ref)}?</h2><form data-form="cdir" data-id="${esc(id)}" data-next="${esc(next)}"><label>Folder address<input name="dir" id="f-dir" value="${esc(c.folder)}" placeholder="C:\\PIWORK\\Company\\Case folder" required autocomplete="off" spellcheck="false"></label><p class="s" style="margin-top:10px">Open the folder in File Explorer, click the address at the top, press Ctrl+C, then click here and press Ctrl+V.</p><div class="end"><button class="main">Use this folder</button><button type="button" data-act="case" data-id="${esc(id)}">Go back</button></div></form>`)}
+/* ---------- putting files away ---------- */
+let IN={claude:[],downloads:[]}, inId='';
+const theFile=p=>[...IN.claude,...IN.downloads].find(f=>f.path===p);
+function sortFile(f,own){ // which case and folder a file looks like it belongs to
+  const bits=own?f.in.split('\\').filter(Boolean):[],cs=openCases(),k=s=>refKey(s||'');
+  let c=bits.length&&cs.find(x=>k(caseRef(x))===k(bits[0]));const sub=c?bits.slice(1).join('\\'):'';
+  if(!c){const hits=cs.filter(x=>k(x.ref).length>3&&k(f.name).includes(k(x.ref)));c=hits.length===1&&hits[0]}
+  if(!c){const hits=cs.filter(x=>surnameOf(x).length>2&&new RegExp('(?<![\\p{L}])'+reEsc(surnameOf(x))+'(?![\\p{L}])','iu').test(f.name));c=hits.length===1&&hits[0]}
+  return {c:c||null,sub};
+}
+const nearDir=(c,sub)=>{const w=s=>s.toLowerCase().replace(/[^a-z0-9\\]/g,'').replace(/s(?=\\|$)/g,''),dirs=CD[c.id]?.dirs||[];return !sub?'':dirs.find(d=>w(d)===w(sub))||dirs.find(d=>w(d.split('\\').pop())===w(sub))||sub};
+async function pFile(id=''){inId=id;try{IN=await FL({do:'inbox'})}catch(e){return toast(e.message)}
+  for(const f of IN.claude){Object.assign(f,sortFile(f,true));if(f.c?.folder)try{if(!CD[f.c.id])await caseDir(f.c);f.sub=nearDir(f.c,f.sub)}catch(e){}}
+  for(const f of IN.downloads)Object.assign(f,sortFile(f));drawFile()}
+function drawFile(){
+  const own=f=>`<div class="fr"><b style="overflow-wrap:anywhere">${esc(f.name)}</b><p class="s">${f.c?`Goes to ${esc(label(f.c))}${f.sub?', '+esc(f.sub):''}`:'Case Desk can\'t tell which case this is for.'}</p><div class="acts">${f.c?.folder?`<button class="main" data-act="fput" data-id="${esc(f.path)}" aria-label="Put it there: ${esc(f.name)}">Put it there</button>`:''}<button data-act="fpick" data-id="${esc(f.path)}" aria-label="Choose where ${esc(f.name)} goes">${f.c?.folder?'Change':'Choose where it goes'}</button>${canOpen(f.name)?`<button class="quiet" data-act="fopenit" data-id="${esc(f.path)}" aria-label="Look at ${esc(f.name)}">Look at it</button>`:''}</div></div>`;
+  const down=f=>`<div class="step"><div class="b"><span style="overflow-wrap:anywhere">${esc(f.name)}</span><div class="s">${esc(cap(when(f.at.slice(0,10))))}${f.c?', looks like '+esc(label(f.c)):''}</div></div>${canOpen(f.name)?`<button class="quiet" data-act="fopenit" data-id="${esc(f.path)}" aria-label="Look at ${esc(f.name)}">Look at it</button>`:''}<button data-act="fpick" data-id="${esc(f.path)}" aria-label="Put away ${esc(f.name)}">Put away</button></div>`;
+  show(`<h2>Put files away</h2><p>Case Desk moves the file into the case's folder. It never writes over another file, and you can put it back.</p>
+  ${S.share||IN.claude.length?`<h3>From Claude</h3>${IN.claude.map(own).join('')||'<p class="s">Nothing waiting. Ask Claude to save a file for a case, and it shows here.</p>'}`:''}
+  <h3>From your Downloads folder</h3>${IN.downloads.map(down).join('')||'<p class="s">Your Downloads folder is empty.</p>'}
+  ${S.moves.length?`<details><summary>Put away lately</summary>${S.moves.map((m,n)=>`<div class="step"><div class="b"><span style="overflow-wrap:anywhere">${esc(leaf(m.to))}</span><div class="s">${esc(cap(when(m.on)))}, to ${esc(m.to.slice(0,-leaf(m.to).length-1))}</div></div><button data-act="fback" data-id="${n}" aria-label="Put back ${esc(leaf(m.to))}">Put back</button></div>`).join('')}</details>`:''}`);
+}
+const canOpen=n=>['.docx','.doc','.pdf','.txt','.rtf','.xlsx','.jpg','.jpeg','.png'].includes(extOf(n));
+async function pPut(path){
+  const f=theFile(path),cs=openCases();if(!f)return pFile(inId);if(!cs.length)return toast('Add a case first.');
+  const c=f.c||theCase(inId)||cs[0];if(c.folder)try{await caseDir(c)}catch(e){toast(e.message)}
+  show(`<h2>Put this file away</h2><p style="overflow-wrap:anywhere"><b>${esc(f.name)}</b></p><form data-form="put" data-id="${esc(path)}"><div class="f"><label class="w">Case<select name="caseId" id="put-c">${opts(cs.map(x=>[x.id,label(x)]),c.id)}</select></label><label class="w">Folder<select name="sub" id="put-s">${subOpts(c,f.sub||'')}</select></label>${field('name','File name',f.name,'required autocomplete="off" spellcheck="false"','w')}</div><p class="s" id="put-n">${c.folder?esc(c.folder):'This case has no folder yet. Case Desk will ask for it.'}</p><div class="end"><button class="main">Move it here</button><button type="button" data-act="files">Go back</button></div></form>`);
+}
+async function putAway(f,c,sub,name){
+  if(!c.folder){pDir(c.id,'files');return toast('Tell Case Desk where this case\'s folder is first.')}
+  if(IN.claude.includes(f)&&extOf(f.name)==='.docx'&&c.names)try{const d=await FL({do:'read',path:f.path});if(CODES.test(await docText(unb64(d.data).buffer)))return pBack(c,f,sub,name,d.data)}catch(e){return toast(e.message)}
+  if(extOf(name)!==extOf(f.name))name+=extOf(f.name);
+  try{const r=await FL({do:'move',from:f.path,dir:c.folder,sub,name});delete CD[c.id];S.moves=[{from:f.path,to:r.path,on:today()},...S.moves].slice(0,20);save();rDone();await pFile(inId);toast(`${r.name} is now in ${label(c)}${sub?', '+sub:''}.`,'<button data-act="fback" data-id="0">Put it back</button>')}catch(e){toast(e.message)}
+}
+/* ---------- Word files: read the words, fill in the blanks ---------- */
+const crcT=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})(), crcOf=b=>{let c=~0;for(let i=0;i<b.length;i++)c=crcT[(c^b[i])&255]^(c>>>8);return ~c>>>0};
+function unzip(b){const d=new DataView(b),u=new Uint8Array(b),f=[];let i=u.length-22;while(i>=0&&d.getUint32(i,true)!==0x06054b50)i--;if(i<0)throw Error('That doesn\'t look like a Word document.');const n=d.getUint16(i+10,true);let p=d.getUint32(i+16,true);
+  for(let k=0;k<n;k++){const cs=d.getUint32(p+20,true),nl=d.getUint16(p+28,true),xl=d.getUint16(p+30,true),cl=d.getUint16(p+32,true),lo=d.getUint32(p+42,true),ds=lo+30+d.getUint16(lo+26,true)+d.getUint16(lo+28,true);f.push({name:new TextDecoder().decode(u.subarray(p+46,p+46+nl)),m:d.getUint16(p+10,true),crc:d.getUint32(p+16,true),us:d.getUint32(p+24,true),raw:u.subarray(ds,ds+cs)});p+=46+nl+xl+cl}return f}
+const inflate=async f=>new TextDecoder().decode(f.m===0?f.raw:await new Response(new Blob([f.raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+const stored=(name,s)=>{const raw=new TextEncoder().encode(s);return {name,m:0,raw,us:raw.length,crc:crcOf(raw)}};
+function zip(files){const en=new TextEncoder(),a=[],z=[];let off=0,cs=0;for(const f of files){const n=en.encode(f.name),h=new DataView(new ArrayBuffer(30)),c=new DataView(new ArrayBuffer(46));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x800,true);h.setUint16(8,f.m,true);h.setUint16(12,33,true);h.setUint32(14,f.crc,true);h.setUint32(18,f.raw.length,true);h.setUint32(22,f.us,true);h.setUint16(26,n.length,true);
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x800,true);c.setUint16(10,f.m,true);c.setUint16(14,33,true);c.setUint32(16,f.crc,true);c.setUint32(20,f.raw.length,true);c.setUint32(24,f.us,true);c.setUint16(28,n.length,true);c.setUint32(42,off,true);
+    a.push(h.buffer,n,f.raw);z.push(c.buffer,n);off+=30+n.length+f.raw.length;cs+=46+n.length}
+  const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);return new Blob([...a,...z,e.buffer])}
+const WNS='http://schemas.openxmlformats.org/wordprocessingml/2006/main', WPARTS=/^word\/(?:document|header\d*|footer\d*|footnotes|endnotes)\.xml$/;
+const upTo=(n,l)=>{while(n&&n.localName!==l)n=n.parentNode;return n};
+const paraText=p=>{let s='';for(const n of p.getElementsByTagNameNS(WNS,'*'))if(/^(t|tab|br|cr|noBreakHyphen)$/.test(n.localName)&&n.parentNode.localName==='r'&&upTo(n,'p')===p)s+=n.localName==='t'?n.textContent:n.localName==='tab'?'\t':n.localName==='noBreakHyphen'?'-':'\n';return s};
+const paras=x=>[...x.getElementsByTagNameNS(WNS,'p')].filter(p=>!upTo(p,'Fallback'));
+async function docText(b){const o=[];for(const f of unzip(b))if(WPARTS.test(f.name))o.push(...paras(new DOMParser().parseFromString(await inflate(f),'application/xml')).map(paraText));return o.join('\n')}
+const BLANK=/\[([^\[\]\n]{1,80})\]|\{\{([^{}\n]{1,80})\}\}|«([^»\n]{1,80})»/g, blankOf=m=>(m[1]||m[2]||m[3]).trim();
+const isBlank=m=>!CODES.test(m[0])&&/[A-Za-z]/.test(blankOf(m)), bkey=s=>s.toLowerCase().replace(/[’']/g,"'").replace(/[–—-]/g,'-').replace(/\s+/g,' ');
+/* which blanks a template has. The same blank on lines of its own is a list, such as witnesses. */
+function readBlanks(docs){
+  const F=new Map();let email=false;
+  for(const x of docs)for(const p of paras(x)){const t=paraText(p);if(/^\s*email\s*$/i.test(t))email=true;for(const m of t.matchAll(BLANK)){if(!isBlank(m))continue;const k=bkey(blankOf(m)),f=F.get(k)||{k,label:blankOf(m),n:0,own:0,near:''};f.n++;if(t.trim()===m[0])f.own++;if(!f.near)f.near=t.slice(Math.max(0,m.index-30),m.index);F.set(k,f)}}
+  const a=[...F.values()];a.forEach(f=>f.list=f.own>1&&f.own>=f.n-1);return {fields:a,email};
+}
+/* what Case Desk already knows about a blank. '' means ask. */
+function known(f,c,v,email){
+  const l=f.k,name=v?(v.who===REP?c.employerContact:v.who):'',first=/first|given/.test(l),full=n=>first?givenName(n):fullName(n);
+  const inv=/investigator|^your /.test(l)||/^licen[cs]e/.test(l);
+  if(/^x{3,}$/.test(l))return /ref|number|no\b/i.test(f.near)?c.ref:'';
+  if(/xx:xx|am\/pm|^time$|interview time/.test(l))return email&&v?.time?clock(v.time):'';
+  if(/dd month|interview date/.test(l)||l==='date'&&email)return v?.at?day(v.at).toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):'';
+  if(/^(today|today's date|date today)$/.test(l))return day(today()).toLocaleDateString('en-AU',{day:'numeric',month:'long',year:'numeric'});
+  if(inv)return /phone|mobile|number/.test(l)?S.fill.phone||'':/email/.test(l)?S.fill.email||M.user||'':/licen[cs]e/.test(l)?S.fill.licence||'':S.name;
+  if(f.list||/position|answer|response|allegation|e\.g\./.test(l))return '';
+  if(/^client( name)?$/.test(l))return c.client;
+  if(/^(solicitor|lawyer)('s)?( name)?$/.test(l))return c.solicitor;
+  if(/^(injured )?(worker|claimant|worker\/claimant)('s)?( (full |first |given )?name)?$/.test(l))return full(c.worker);
+  if(/^employer( name)?$/.test(l))return c.employer;
+  if(/^employer (contact|rep)/.test(l))return full(c.employerContact)||(l.includes('/employer')?c.employer:'');
+  if(/^(witness|interviewee)( (full |first |given )?name)?$/.test(l))return v&&(l.startsWith('interviewee')||v.role==='wit')?full(name):'';
+  if(/^(first |given |full )?name$/.test(l))return full(name);
+  if(/^(telephone|phone|mobile)( number)?$/.test(l))return v?numberOf(v):'';
+  if(/^((our|seca|case|file) )*(ref|reference)( (no|number))?\.?$/.test(l)||/ reference$/.test(l)||/^(case|file) (no|number)\.?$/.test(l))return c.ref;
+  return '';
+}
+const meKey=l=>!/investigator|^your |^licen[cs]e/.test(l)?'':/phone|mobile|number/.test(l)?'phone':/email/.test(l)?'email':/licen[cs]e/.test(l)?'licence':'';
+let T=null; // the template being filled in
+const TJOB={wem:/worker.*initial contact|initial contact.*worker/i,eem:/employer.*initial contact|initial contact.*employer/i,wdet:/approach witnesses/i,conf:/confirm/i,ipd:/\bipd\b|participation declaration/i,draft:/draft statement/i};
+const wBtn=i=>APP&&!i.done&&i.who==='me'&&TJOB[i.k]?`<button class="quiet" data-act="tpl" data-item="${esc(i.id)}" data-id="${esc(i.caseId)}" aria-label="Write it: ${esc(ttl(i))}">Write it</button>`:'';
+async function tplList(c){
+  const k=(c.client||'').trim().toLowerCase();let dir=S.tpl.dirs[k];
+  if(!dir&&c.folder){dir=(await FL({do:'templates',near:c.folder,stop:apart(c)})).dir;if(dir){S.tpl.dirs[k]=dir;save()}}
+  if(!dir)return null;const d=await FL({do:'list',dir});return {dir,files:d.files.filter(f=>['.docx','.dotx'].includes(extOf(f.name))&&!/(^|\\)(backup|old|archived?)(\\|$)/i.test(f.in))};
+}
+/* the folder that holds this company's cases and another's: templates are not looked for from there up */
+function apart(c){const cut=p=>p.split(/[\\\/]/),a=cut(c.folder);let deep=0;for(const o of S.cases)if(o.folder&&(o.client||'').trim().toLowerCase()!==(c.client||'').trim().toLowerCase()){const b=cut(o.folder);let n=0;while(n<a.length-1&&n<b.length&&a[n].toLowerCase()===b[n].toLowerCase())n++;deep=Math.max(deep,n)}return deep?c.folder.slice(0,a.slice(0,deep).join('\\').length):''}
+const plain=n=>n.replace(/\.[^.]+$/,'');
+async function pTpl(id,itemId='',all){
+  const c=theCase(id);let l;try{l=await tplList(c)}catch(e){pTdir(id,itemId);return toast(e.message)}if(!l)return pTdir(id,itemId);
+  const i=item(itemId),job=i&&(i.k||i.title);
+  if(i&&!all){const was=S.tpl.jobs[(c.client||'').toLowerCase()+'|'+job],hit=l.files.find(f=>f.path===was)||l.files.filter(f=>TJOB[i.k]?.test(f.name)).sort((a,b)=>/email/i.test(b.name)-/email/i.test(a.name))[0];if(hit)return pFill(id,hit.path,itemId)}
+  const parts=f=>plain(f.name).split(/\s+[–—-]\s+/),lead=l.files.length>1&&l.files.every(f=>parts(f).length>1&&parts(f)[0]===parts(l.files[0])[0])?1:0,G={};
+  for(const f of l.files){const p=parts(f).slice(lead),g=p.length>1?p[0]:'Other';(G[g]=G[g]||[]).push([f,p.length>1?p.slice(1).join(', '):p[0]])}
+  show(`<h2>${i?esc(ttl(i)):'Make a document'}</h2><p>Choose a template. Case Desk fills in what it knows for <b>${esc(label(c))}</b> and asks you for the rest. The template itself never changes.</p>${Object.keys(G).sort().map(g=>`<h3>${esc(g)}</h3>${G[g].map(([f,t])=>`<div class="step"><button class="t b" data-act="tpick" data-id="${esc(id)}" data-item="${esc(itemId)}" data-path="${esc(f.path)}">${esc(t)}</button></div>`).join('')}`).join('')||'<p class="s">There are no Word templates in that folder.</p>'}
+  <p class="s" style="margin-top:14px;overflow-wrap:anywhere">From ${esc(l.dir)}</p><div class="end"><button data-act="tdir" data-id="${esc(id)}" data-item="${esc(itemId)}">Use another folder</button><button data-act="case" data-id="${esc(id)}">Go back</button></div>`);
+}
+function pTdir(id,itemId=''){const c=theCase(id);show(`<h2>Where are the templates${c.client?' for '+esc(c.client):''}?</h2><form data-form="tdir" data-id="${esc(id)}" data-item="${esc(itemId)}"><label>Folder address<input name="dir" id="f-tdir" value="${esc(S.tpl.dirs[(c.client||'').trim().toLowerCase()]||'')}" placeholder="C:\\PIWORK\\Company\\Resources\\Templates" required autocomplete="off" spellcheck="false"></label><p class="s" style="margin-top:10px">Case Desk remembers this for every ${c.client?esc(c.client)+' ':''}case. Each company can have its own.</p><div class="end"><button class="main">Use this folder</button><button type="button" data-act="case" data-id="${esc(id)}">Go back</button></div></form>`)}
+async function pFill(id,path,itemId=''){
+  const c=theCase(id),i=item(itemId);try{
+    const d=await FL({do:'read',path}),zipf=unzip(unb64(d.data).buffer),xml=[];for(const f of zipf)if(WPARTS.test(f.name))xml.push([f.name,await inflate(f)]);
+    const docs=xml.map(x=>new DOMParser().parseFromString(x[1],'application/xml'));if(!docs.length||docs.some(x=>x.querySelector('parsererror')))throw Error('Case Desk could not read that template.');
+    const vs=ivs(id).filter(v=>!v.follow),role=/worker|claimant/i.test(d.name)?'wrk':/witness/i.test(d.name)&&!/employer/i.test(d.name)?'wit':/employer/i.test(d.name)?'rep':'',v=(i?.iv&&theIv(i.iv))||vs.find(v=>v.role===role)||(role?null:vs[0]);
+    T={id,path,item:itemId,name:d.name,zipf,xml,who:v?v.id:'',vs,typed:{},...readBlanks(docs)};await caseDir(c).catch(()=>{});drawFill()
+  }catch(e){toast(e.message)}
+}
+const valOf=f=>f.k in T.typed?T.typed[f.k]:known(f,theCase(T.id),theIv(T.who),T.email);
+function drawFill(){
+  const c=theCase(T.id),i=item(T.item),box=(f,n)=>`<label class="${f.list?'w':''}">${esc(f.label)}${f.list?' (one on each line)':''}${f.list?`<textarea data-blank="${n}" id="b-${n}" rows="3">${esc(valOf(f))}</textarea>`:`<input data-blank="${n}" id="b-${n}" value="${esc(valOf(f))}" autocomplete="off">`}</label>`;
+  const all=T.fields.map((f,n)=>[f,n]),first=all.filter(([f])=>T.email||known(f,c,theIv(T.who),T.email)||meKey(f.k)||/^(dob|date of birth|address|phone|email|occupation|insurer|claim (no|number))$/.test(f.k)),rest=all.filter(x=>!first.includes(x));
+  const sur=surnameOf(c),base=plain(T.name).replace(/\btemplate\b/ig,'').replace(/\s+[–—-]\s*(v\d+)?\s*$/i,'').replace(/\s+/g,' ').trim();
+  show(`<h2>${esc(i?ttl(i):base)}</h2><p class="s">${esc(label(c))}. Template: ${esc(plain(T.name))} <button class="quiet" data-act="tall" data-id="${esc(T.id)}" data-item="${esc(T.item)}">Use another</button></p>
+  ${T.vs.length&&T.fields.some(f=>/interviewee|witness|^(first |full )?name$|telephone|xx:xx|dd month|^date$|^time$/.test(f.k))?`<label>Who is it for?<select id="t-who">${opts([['','Someone else'],...T.vs.map(v=>[v.id,nm(v)])],T.who)}</select></label>`:''}
+  ${first.length?`<div class="f">${first.map(x=>box(...x)).join('')}</div>`:T.fields.length?'':'<p>This template has no blanks in square brackets, so it will be saved as it is.</p>'}${rest.length?`<details><summary>${plural(rest.length,'other blank','other blanks')}, left as they are unless you fill them in</summary><div class="f">${rest.map(x=>box(...x)).join('')}</div></details>`:''}
+  ${T.odd?.length?`<p class="say">Claude also said: ${esc(T.odd.join('. '))}</p>`:''}${T.email?`<h3>The email</h3><div id="t-subw">${field('sub','Subject','','id="t-sub"').replace('id="f-sub" ','')}</div><label style="margin-top:10px">Check it before you send it<textarea id="t-out" rows="14"></textarea></label><p class="s" id="t-left" role="status"></p><div class="acts"><button class="main" data-act="tcopy">Copy the email</button><button data-act="tcopys">Copy the subject</button></div>`:'<p class="s" id="t-left" role="status"></p>'}
+  <${T.email?'details':'div'}>${T.email?'<summary>Save a copy as a Word document</summary>':'<h3>Save it</h3>'}<form data-form="tsave"><div class="f">${field('name','File name',base+(sur?' - '+sur:''),'required autocomplete="off" spellcheck="false"','w')}${c.folder?`<label class="w">Folder<select name="sub" id="t-dir">${subOpts(c,'')}</select></label>`:''}</div><div class="end"><button class="${T.email?'':'main'}">Save to the case folder</button></div></form></${T.email?'details':'div'}>
+  <div class="end"><button data-act="case" data-id="${esc(T.id)}">Back to the case</button></div>`);
+  fillOut();
+}
+/* puts the values into a fresh copy of the template's text */
+function fillXml(x){
+  const at={},hail='Good '+(new Date().getHours()<12?'morning':'afternoon');
+  for(const p of paras(x)){
+    const ts=[...p.getElementsByTagNameNS(WNS,'t')].filter(t=>upTo(t,'p')===p),full=ts.map(t=>t.textContent).join(''),marks=[];let gone=false;
+    for(const m of full.matchAll(BLANK)){if(!isBlank(m))continue;const f=T.fields.find(f=>f.k===bkey(blankOf(m)));if(!f)continue;let v=valOf(f).trim();
+      if(f.list){const l=v.split('\n').map(s=>s.trim()).filter(Boolean);if(!l.length)continue;if(full.trim()===m[0]){const n=at[f.k]=(at[f.k]??-1)+1;if(n>=l.length){gone=true;break}v=n===f.own-1?l.slice(n).join(', '):l[n]}else v=l.join(', ')}
+      if(!v)continue;const lab=blankOf(m);marks.push([m.index,m.index+m[0].length,/[A-Z]{3}/.test(lab)&&lab===lab.toUpperCase()&&!/^X+$/.test(lab)?v.toUpperCase():v])}
+    if(gone){const n=p.parentNode;if(n.localName!=='tc'||n.getElementsByTagNameNS(WNS,'p').length>1){n.removeChild(p);continue}marks.length=0;ts.forEach(t=>t.textContent='');continue}
+    for(const m of full.matchAll(/good morning\s*\/\s*afternoon/gi))marks.push([m.index,m.index+m[0].length,hail]);
+    if(!marks.length)continue;marks.sort((a,b)=>a[0]-b[0]);let pos=0;
+    for(const t of ts){const a=pos,b=pos+t.textContent.length;let o='',q=a;for(const [s,e,v] of marks){if(e<=a||s>=b)continue;if(s>q)o+=full.slice(q,s);if(s>=a)o+=v;q=Math.max(q,Math.min(e,b))}o+=full.slice(q,b);t.textContent=o;t.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');pos=b}
+  }
+  return x;
+}
+const filled=()=>T.xml.map(([n,s])=>[n,fillXml(new DOMParser().parseFromString(s,'application/xml'))]);
+function fillOut(){
+  let left=T.fields.filter(f=>!valOf(f).trim());
+  if(T.email){const x=filled().find(x=>x[0]==='word/document.xml')[1],l=paras(x).map(paraText),n=l.findIndex(t=>/^\s*email\s*$/i.test(t));let body=l.slice(n+1),sub='';
+    const s=body.findIndex(t=>/^\s*subject\s*:/i.test(t));if(s>=0&&s<3){sub=body[s].replace(/^\s*subject\s*:\s*/i,'');body.splice(0,s+1)}else{const h=l.slice(0,n).join('\n').match(/suggested subject:\s*(.+)/i);if(h)sub=h[1].trim()}
+    $('#t-sub').value=sub;$('#t-subw').style.display=sub?'':'none';$('#t-out').value=body.join('\n\n').replace(/\n{3,}/g,'\n\n').trim();left=left.filter(f=>(sub+$('#t-out').value).includes(f.label));
+    const note=/delete before sending/i.test($('#t-out').value);$('#t-left').textContent=(left.length?`Still blank: ${left.map(f=>f.label).join(', ')}. `:'Nothing is left blank. ')+(note?'There is a note to you inside it that needs deleting before you send it.':'');$('#t-left').className='s '+(left.length||note?'bad':'')}
+  else $('#t-left').textContent=left.length?`${plural(left.length,'blank','blanks')} will be left as they are in the document.`:'';
+}
+function keepMe(){for(const f of T.fields){const k=meKey(f.k),v=valOf(f).trim();if(k&&v&&f.k in T.typed)S.fill[k]=v}if(T.item){const c=theCase(T.id),i=item(T.item);if(i)S.tpl.jobs[(c.client||'').toLowerCase()+'|'+(i.k||i.title)]=T.path}save()}
+const jobDone=()=>{const i=item(T?.item);return i&&!i.done?`<button data-act="done" data-id="${esc(i.id)}">Mark the job done</button>`:''};
+document.addEventListener('input',e=>{const n=e.target.dataset?.blank;if(n===undefined||!T)return;T.typed[T.fields[+n].k]=e.target.value;fillOut()});
+document.addEventListener('change',e=>{if(e.target.id==='t-who'){T.who=e.target.value;drawFill()}if(e.target.id==='put-c'){const f=theFile(e.target.form.dataset.id),c=theCase(e.target.value);(c.folder?caseDir(c):Promise.resolve()).catch(x=>toast(x.message)).then(()=>{if(!$('#put-s'))return;$('#put-s').innerHTML=subOpts(c,'');$('#put-n').textContent=c.folder||'This case has no folder yet. Case Desk will ask for it.'})}});
+/* ---------- things Claude has been asked for that need Case Desk: an email or document, a file put away, a transcript hidden ----------
+   Claude sends a line in an update. Case Desk does the part with real names here, and it waits until someone has looked at it. */
+let TL={}, RID=''; // template names for each company, and the request that is open
+const tKey=c=>(c.client||'').trim().toLowerCase();
+const tParts=n=>plain(n).split(/\s+[–—-]\s+/), tShort=(f,files)=>{const p=tParts(f.name),lead=files.length>1&&files.every(x=>tParts(x.name).length>1&&tParts(x.name)[0]===tParts(files[0].name)[0]);return (lead?p.slice(1):p).join(', ')};
+async function tplNames(){if(!APP||!S.share)return;let got=false;for(const c of openCases()){const k=tKey(c);if(TL[k]||c.sample||!c.folder&&!S.tpl.dirs[k])continue;TL[k]=[];try{const l=await tplList(c);if(l){TL[k]=l.files.map(f=>({path:f.path,t:tShort(f,l.files)}));got=true}}catch(e){}}if(got)shareJobs()}
+const tplText=cs=>{const g={};for(const c of cs){const k=tKey(c);if(TL[k]?.length)(g[k]=g[k]||[]).push(caseRef(c))}const a=Object.entries(g);return a.length?'\n\n'+a.map(([k,r])=>`TEMPLATES for ${r.join(', ')}\n${TL[k].map(x=>x.t).join('\n')}`).join('\n\n'):''};
+const words=s=>s.toLowerCase().split(/[^a-z0-9]+/).filter(w=>w.length>1&&!['the','to','for','of','and','name','template'].includes(w));
+/* the closest name to what was asked for, or nothing if it's a toss-up */
+function closest(want,list,name){const w=words(want);if(!w.length)return null;const a=list.map(x=>{const n=words(name(x));return {x,s:w.filter(q=>n.some(m=>m===q||q.length>3&&m.startsWith(q)||m.length>3&&q.startsWith(m))).length/w.length-n.length/1000}}).sort((p,q)=>q.s-p.s);return a[0]&&a[0].s>.6&&!(a[1]&&words(name(a[1].x)).join()!==words(name(a[0].x)).join()&&a[1].s===a[0].s)?a[0].x:null}
+const RSAY={write:'Check and copy or save',file:'Put a file away',hide:'Hide the names and check'};
+function readyLine(r){const c=theCase(r.caseId);return `<div class="step"><div class="b"><b>${esc(r.name)}</b><div class="s">${esc(label(c))}. ${RSAY[r.kind]}</div></div><button class="main" data-act="rdo" data-id="${esc(r.id)}" aria-label="Open: ${esc(r.name)}">Open</button><button class="quiet" data-act="rno" data-id="${esc(r.id)}" aria-label="Not needed: ${esc(r.name)}">Not needed</button></div>`}
+function pReady(){show(`<h2>Ready for you to check</h2><p>You asked Claude for these. Case Desk puts in the real details on this computer.</p>${S.ready.map(readyLine).join('')||'<p class="s">Nothing waiting.</p>'}`)}
+function rDone(){if(!RID)return;S.ready=S.ready.filter(r=>r.id!==RID);RID='';save();draw()}
+async function rOpen(r){
+  const c=theCase(r.caseId);RID='';
+  if(r.kind==='write'){let l;try{l=await tplList(c)}catch(e){return toast(e.message)}if(!l)return pTdir(c.id);const f=closest(r.name,l.files,f=>tShort(f,l.files));if(!f){await pTpl(c.id,'',true);RID=r.id;return toast('Choose the template for "'+r.name+'".')}
+    await pFill(c.id,f.path,'');if(!T)return;RID=r.id;
+    const who=T.vs.find(v=>nm(v).toLowerCase()===r.who.toLowerCase())||T.vs.find(v=>r.who&&v.role&&{wrk:/worker|claimant/i,rep:/employer|rep\b/i,wit:/witness/i}[v.role].test(r.who));if(who)T.who=who.id;
+    const odd=[];for(const [k,v] of r.extra){const w=words(k),b=T.fields.filter(b=>w.length&&(w.every(x=>b.k.includes(x))||words(b.k).length&&words(b.k).every(x=>w.includes(x))));if(b.length)b.forEach(b=>T.typed[b.k]=b.list?v.split(/\s*;\s*/).join('\n'):v);else odd.push(k+': '+v)}
+    T.odd=odd;drawFill();return}
+  if(r.kind==='hide'){await pRed();RID=r.id;return}
+  await pFile(c.id);const f=closest(r.name,IN.downloads,f=>f.name);RID=r.id;if(!f)return toast(`Choose the file for "${r.name}" from your Downloads folder.`);
+  f.c=c;f.sub='';if(c.folder)try{if(!CD[c.id])await caseDir(c);f.sub=nearDir(c,r.sub)}catch(e){}pPut(f.path);
+}
+/* ---------- transcripts for Claude: hidden here, checked by a person, then put in the shared folder ---------- */
+const isScript=f=>/\.(docx|txt|vtt|srt)$/i.test(f.name)&&/transcri/i.test(f.in+'\\'+f.name);
+const SC={}; // files in each open case
+async function pRed(){
+  if(!S.share){show('<h2>Transcripts for Claude</h2><p>Case Desk can hide the names in a transcript, let you check it, then put the hidden copy in the folder it shares with Claude. Set that folder up first.</p><div class="end"><button class="main" data-act="con">Set up the shared folder</button></div>');return}
+  show('<h2>Transcripts for Claude</h2><p>Looking in your case folders...</p>');let there=[];
+  try{there=(await FL({do:'shared'})).names}catch(e){}
+  const cs=openCases().filter(c=>!c.sample);await Promise.all(cs.map(async c=>{SC[c.id]=[];if(c.folder)try{SC[c.id]=(await caseDir(c)).files}catch(e){SC[c.id]=null}}));
+  const row=(c,f)=>{const r=c.red.filter(r=>r.src===f.path).pop(),on=r&&there.includes(r.name),old=on&&r.at!==f.at;
+    return `<div class="step"><div class="b"><span style="overflow-wrap:anywhere">${esc(f.name)}</span><div class="s">${on?old?'<span class="lateT">Changed since the copy Claude has</span>':`Claude has ${esc(r.name)}, checked ${esc(when(r.on))}`:'Claude can\'t see this'}</div></div>${on?`<button class="quiet" data-act="rtake" data-id="${esc(c.id)}" data-n="${esc(r.name)}" aria-label="Take back ${esc(r.name)}">Take it back</button>`:''}<button ${on&&!old?'class="quiet"':''} data-act="rhide" data-id="${esc(c.id)}" data-path="${esc(f.path)}" aria-label="Hide the names in ${esc(f.name)}">${on?'Do it again':'Hide the names'}</button></div>`};
+  show(`<h2>Transcripts for Claude</h2><p>Case Desk hides the names on this computer. You check each one, and only the hidden copy goes in the folder Claude can see.</p>${cs.map(c=>{const a=(SC[c.id]||[]).filter(isScript);return `<h3>${esc(label(c))}</h3>${!c.folder?`<p class="s">Case Desk doesn't know where this case's folder is. <button data-act="cdir" data-id="${esc(c.id)}">Set its folder</button></p>`:SC[c.id]===null?`<p class="s">Its folder can't be found. <button data-act="cdir" data-id="${esc(c.id)}">Set its folder</button></p>`:`${a.map(f=>row(c,f)).join('')||'<p class="s">No file with "transcript" in its name.</p>'}<div class="acts"><button class="quiet" data-act="rany" data-id="${esc(c.id)}">Choose another file</button></div>`}`}).join('')||'<p>You have no open cases.</p>'}`);
+}
+function pAny(id){const c=theCase(id),a=(SC[id]||[]).filter(f=>/\.(docx|txt|vtt|srt)$/i.test(f.name));show(`<h2>Which file is the transcript?</h2>${a.map(f=>`<div class="step"><div class="b"><span style="overflow-wrap:anywhere">${esc(f.name)}</span><div class="s">${esc(f.in||'In the case folder')}</div></div><button data-act="rhide" data-id="${esc(id)}" data-path="${esc(f.path)}" aria-label="Use ${esc(f.name)}">Use this</button></div>`).join('')||'<p>There are no Word or text files in this case\'s folder.</p>'}<div class="end"><button data-act="red">Go back</button></div>`)}
+/* the people and businesses Case Desk knows in this case, so the hider looks for them by name */
+function redRows(c){
+  const o=[],add=(type,value)=>{value=fullName(value);if(value&&value!==REP&&!o.some(r=>r.value.toLowerCase()===value.toLowerCase()))o.push({type,value})};
+  add('WORKER',c.worker);ivs(c.id).forEach(v=>add(v.role==='wit'?'WITNESS':v.role==='wrk'?'WORKER':'PERSON',v.who));add('PERSON',c.employerContact);add('EMPLOYER',c.employer);add('EMPLOYER',c.client);add('PERSON',c.solicitor);add('INVESTIGATOR',S.name);if(/\d/.test(c.ref))add('NUMBER',c.ref);
+  S.items.filter(i=>i.caseId===c.id&&!['Employer','Client'].includes(i.person)).forEach(i=>add('PERSON',i.person));return o;
+}
+let R=null; // the hider that is open: {f: its frame, ...}
+const frame=()=>`<iframe id="r-f" title="Hide and check details" src="/redactor?k=${esc(PASS)}" style="width:100%;height:calc(100dvh - 170px);border:0;display:block"></iframe>`;
+async function getFinder(next){ // the one-time download
+  let s;try{s=await ask('/finder')}catch(e){toast(e.message);return false}if(s.ready)return true;
+  const draw=()=>show(`<h2>One download first</h2><p>To find names, Case Desk needs a name finder that runs on this computer. It is ${Math.round(s.total/1e6)} MB and only has to be downloaded once. Nothing from your cases is sent.</p>${s.busy?`<progress id="r-p" max="${s.total}" value="${s.got}" style="width:100%" aria-label="Download"></progress><p class="s" id="r-s" role="status">${Math.round(s.got/1e6)} of ${Math.round(s.total/1e6)} MB. You can close this and keep working.</p>`:`${s.error?`<p class="say bad">${esc(s.error)}</p>`:''}<div class="end"><button class="main" data-act="rget">Download it</button></div>`}`);
+  NEXT=next;draw();
+  const tick=async()=>{if(!$('#r-p'))return;try{s=await ask('/finder')}catch(e){}if(!$('#r-p'))return;if(s.ready)return NEXT();if(!s.busy)return draw();$('#r-p').value=s.got;$('#r-s').textContent=`${Math.round(s.got/1e6)} of ${Math.round(s.total/1e6)} MB. You can close this and keep working.`;setTimeout(tick,1000)};if(s.busy)setTimeout(tick,1000);return false;
+}
+let NEXT=()=>{};
+async function pHide(id,path){
+  if(!await getFinder(()=>pHide(id,path)))return;const c=theCase(id);let d;try{d=await FL({do:'read',path})}catch(e){return toast(e.message)}
+  const f=(SC[id]||[]).find(f=>f.path===path);
+  show(`<h2>Hide the names</h2><p class="s">${esc(label(c))}, ${esc(d.name)}</p>${frame()}`,'wide');
+  R={mode:'hide',c,path,at:f?.at||'',busy:false,start:{mode:'hide',name:d.name,data:unb64(d.data).buffer,rows:redRows(c),names:c.names,where:`When it is finished, save the statement as a Word document (.docx) in this folder: To file\\${caseRef(c)}\\Statements. The "To file" folder sits beside the "Transcripts" folder this came from. Leave the codes in it, and use no real names in the file name.`}};
+}
+function pBack(c,f,sub,name,data){
+  show(`<h2>Put the names back</h2><p class="s">${esc(label(c))}, ${esc(f.name)}. Claude wrote this with codes in place of names.</p>${frame()}`,'wide');
+  R={mode:'back',c,file:f,sub,name,busy:false,start:{mode:'back',name:f.name,data:unb64(data).buffer,rows:[],names:c.names}};
+}
+if(APP)addEventListener('message',async e=>{
+  const fr=$('#r-f');if(!fr||!R||e.source!==fr.contentWindow||e.origin!==location.origin)return;const d=e.data,r=R,c=theCase(r.c.id),tell=(m,t=[])=>fr.contentWindow?.postMessage(m,location.origin,t);
+  if(d.ready){const s=r.start;tell({start:s},s.data?[s.data]:[]);if(r.mode==='hide')try{const a=await fetch('/finder?data=1',{headers:{'X-Key':PASS}});if(!a.ok)throw 0;const b=await a.arrayBuffer();tell({finder:b},[b])}catch(x){tell({noFinder:'could not be read'})}return}
+  if(d.busy)r.busy=true;
+  if(d.names&&c){c.names=d.names;save()}
+  if(d.hidden)try{let n=1;const used=c.red.map(x=>x.name);while(used.includes(`${caseRef(c)} transcript ${n}.docx`))n++;const o=await FL({do:'share',name:`${caseRef(c)} transcript ${n}.docx`,data:await buf64(d.hidden)});c.red.push({src:r.path,at:r.at,name:o.name,on:today()});R=null;save();rDone();await pRed();toast(`Claude can now see ${o.name}. Ask it to write the statement from that file.`)}catch(x){toast(x.message)}
+  if(d.restored)try{let n=r.name;if(extOf(n)!=='.docx')n+='.docx';const o=await FL({do:'save',dir:c.folder,sub:r.sub,name:n,data:await buf64(d.restored)});await FL({do:'retire',from:r.file.path}).catch(()=>{});R=null;delete CD[c.id];await pFile(inId);toast(`${o.name} is in ${label(c)}${r.sub?', '+r.sub:''}, with the real names in it.${d.left?' Some codes need fixing by hand.':''}`)}catch(x){toast(x.message)}
+});
 /* ---------- working with Claude: a case's jobs go out with no names, and a short list of changes comes back to be checked ---------- */
 const HOWTO=`HOW TO REPLY
 When I tell you where this case is at, answer with one block in exactly this form, one change to a line. Leave out any line that isn't needed.
@@ -867,6 +1105,17 @@ END
 - Use Person 1, Contact 1 and so on for people, never real names. Case Desk puts the names back.
 - Don't add a job that's already on the list. Only include what I told you. If something isn't clear, ask me first.
 - Don't include hours worked. The timer records those.`;
+const ASKS=`
+
+I may also ask you in plain words for something that needs real names or my own files, such as "get the first email ready for the worker in 40112". You don't have those, and Case Desk does. Send one of these lines in the same kind of block, under the right "case" line, and Case Desk makes it on my computer for me to check:
+write: TEMPLATE | for: Person 2 | Blank in the template: what goes in it
+file: words from the file's name | folder: Statements
+hide: transcript
+
+- "write" makes an email or document. Use a name from the TEMPLATES list above. "for" is who it goes to. Only add a blank if I told you what goes in it, such as "Witness Name and Position: Person 3, Foreman; Person 4, Driver", with a semicolon between each one. Case Desk already knows names, the case number, phone numbers and interview times.
+- "file" puts something from my Downloads folder in the case's folder.
+- "hide" opens the case's transcripts so I can hide the names and check them. After that the hidden copy is in the "Transcripts" folder for you.
+- Case Desk never sends an email. I do that.`;
 const jobCode=i=>{const all=S.items.filter(x=>x.caseId===i.caseId);let n=4;while(n<36&&all.some(x=>x!==i&&x.id.slice(0,n)===i.id.slice(0,n)))n++;return i.id.slice(0,n).toUpperCase()};
 /* who is who in a case: [name, what Claude sees] */
 function cast(c){
@@ -893,18 +1142,21 @@ function jobsFor(c){
 const SHARED=`If you are reading this as jobs.txt in the folder Case Desk shares with you:
 - Read this file again each time, because Case Desk keeps it up to date.
 - Save your answer in the same folder as update.txt, instead of showing it for copying. If update.txt is already there, it hasn't been checked yet, so use update 2.txt, and so on.
+- The "Transcripts" folder holds interview transcripts with the names swapped for codes such as [WORKER-1]. Keep every code exactly as written. If I ask for a statement, start from the transcript with that case's number.
+- To give me any other file for a case, save it in "To file", inside a folder named with the case number, then the kind of file, such as To file\\40112\\Statements. Use no real names in file or folder names. Case Desk puts it in the right case folder on my computer once I say so, and puts the real names back in a Word document that has codes.
+- You can't see my case folders, and don't need to. Don't ask me to connect them.
 - Don't change jobs.txt or anything in the "used" folder.
 - Then tell me what you put in it and that it's ready to check. Case Desk doesn't change anything until I do.`;
 let W={dir:'',files:[]},shT;
 const shareJobs=()=>{if(!APP||!S.share)return;clearTimeout(shT);shT=setTimeout(()=>ask('/claude',{do:'jobs',text:claudeText(openCases())+'\n\n'+SHARED}).catch(()=>{}),700)};
 async function shareLook(any){if(APP&&(S.share||any)){W=await ask('/claude');if(!S.share)W.files=[]}}
 function pMove(){show(`<h2>Where should the shared folder go?</h2><form data-form="cmove"><label>Folder address<input name="to" id="f-to" value="${esc(W.dir)}" placeholder="C:\\PIWORK\\Case Desk and Claude" required autocomplete="off" spellcheck="false"></label><p class="s" style="margin-top:10px">The files already in it move across. If you choose a folder that has other things in it, Case Desk makes a "Case Desk and Claude" folder inside it, so Claude never sees the rest.</p><p>${S.share?'Afterwards, connect the new folder in Claude. ':''}Connect only that folder, not the one it sits in.</p><div class="end"><button class="main">${S.share?'Move it here':'Use this folder'}</button><button type="button" data-act="claude">Go back</button></div></form>`);$('#f-to').select()}
-const claudeText=cs=>`My Case Desk jobs on ${auDate(today())}. Names have been taken out.\n\n${cs.map(jobsFor).join('\n\n')}\n\n${HOWTO}`;
+const claudeText=cs=>`My Case Desk jobs on ${auDate(today())}. Names have been taken out.\n\n${cs.map(jobsFor).join('\n\n')}${APP&&S.share?tplText(cs):''}\n\n${HOWTO}${APP&&S.share?ASKS:''}`;
 let cIds=[];
 function pClaude(id){
   const cs=openCases();if(!cs.length){pNew();return toast('Add a case first.')}
   cIds=id?[id]:cs.map(c=>c.id);
-  const box=!APP?'':S.share?`<h3>Shared folder</h3><p>Claude's desktop app can read your job list and send updates back through this folder:<br><b style="overflow-wrap:anywhere">${esc(W.dir)}</b></p><p class="s">In Claude, choose this folder to work in, say where a case is at, and ask it to update Case Desk. You check the changes here before anything is done. Connect only this folder, not the one it sits in, because Claude can read everything in a folder you connect.</p><div class="acts"><button data-act="copen">Open the folder</button><button data-act="cmove">Change the folder</button><button class="quiet" data-act="coff">Stop sharing</button></div><h3>Or copy and paste</h3>`:`<h3>Use Claude's desktop app</h3><p>Case Desk can share a folder with it, so there's nothing to copy or paste. It keeps a job list there with case numbers, jobs and dates. Names it knows are taken out, but a name you typed only in a job would show.</p><div class="acts"><button class="main" data-act="con">Set up the shared folder</button><button data-act="cmove">Choose where it goes</button></div>${W.dir?`<p class="s" style="overflow-wrap:anywhere">It will be ${esc(W.dir)}</p>`:''}<h3>Or copy and paste</h3>`;
+  const box=!APP?'':S.share?`<h3>Shared folder</h3><p>Claude's desktop app can read your job list and send updates back through this folder:<br><b style="overflow-wrap:anywhere">${esc(W.dir)}</b></p><p class="s">In Claude, choose this folder to work in, then just tell it what you need: where a case is at, an email to get ready, a file to put away or a statement to write. You check everything here before it's done. Connect only this folder, not the one it sits in, because Claude can read everything in a folder you connect.</p><div class="acts"><button class="main" data-act="red">Transcripts for Claude</button><button data-act="files">Put files away</button><button data-act="copen">Open the folder</button><button data-act="cmove">Change the folder</button><button class="quiet" data-act="coff">Stop sharing</button></div><h3>Or copy and paste</h3>`:`<h3>Use Claude's desktop app</h3><p>Case Desk can share a folder with it, so there's nothing to copy or paste. It keeps a job list there with case numbers, jobs and dates. Names it knows are taken out, but a name you typed only in a job would show.</p><div class="acts"><button class="main" data-act="con">Set up the shared folder</button><button data-act="cmove">Choose where it goes</button></div>${W.dir?`<p class="s" style="overflow-wrap:anywhere">It will be ${esc(W.dir)}</p>`:''}<h3>Or copy and paste</h3>`;
   show(`<h2>Update with Claude</h2>${box}<h3>1. Give Claude the job list</h3><label>Which case?<select id="c-case">${opts([['','All open cases'],...cs.map(c=>[c.id,label(c)])],id||'')}</select></label>
   <label style="margin-top:10px">What Claude will see<textarea id="c-out" rows="7">${esc(claudeText(cIds.map(theCase)))}</textarea></label><p class="s">Names that Case Desk knows are swapped for Person 1, Contact 1 and so on. Read it before you copy it, and take out anything else that's private.</p>
   <div class="acts"><button class="main" data-act="ccopy">Copy for Claude</button></div>
@@ -921,7 +1173,7 @@ function readClaude(text){
   let c=null;const out=[],seen=new Set();text=text.slice(0,60000);const at=text.search(/CASE DESK UPDATE/i);if(at>=0)text=text.slice(at).replace(/^.*(\n|$)/,'');
   for(let raw of text.split(/\r?\n/)){
     const l=raw.replace(/^[\s>*•`-]+|[\s*`]+$/g,'').replace(/\*\*/g,'');if(/^end\b[.:]?$/i.test(l)){if(at>=0)break;continue}if(!l)continue;
-    const bad=why=>out.push({c,line:l,say:why,bad:true}),m=l.match(/^(case|done|follow-?\s?up|booked|due|to-?\s?do|waiting|interview|no\s?statement|note)\s*:\s*(.*)$/i);
+    const bad=why=>out.push({c,line:l,say:why,bad:true}),m=l.match(/^(case|done|follow-?\s?up|booked|due|to-?\s?do|waiting|interview|no\s?statement|note|write|file|hide)\s*:\s*(.*)$/i);
     if(!m){if(at>=0)bad("Case Desk couldn't read this line");continue}
     const verb=m[1].toLowerCase().replace(/[-\s]/g,''),parts=m[2].split('|').map(s=>s.trim()),v=parts[0];
     if(verb==='case'){const k=refKey(v),hit=k?openCases().filter(x=>refKey(caseRef(x))===k):[];c=hit.length===1?hit[0]:null;if(!c)bad(hit.length?'More than one open case has this number':'No open case has this number');continue}
@@ -941,6 +1193,9 @@ function readClaude(text){
     }
     const t=showNames(kase,v).trim();if(!t){bad('This line is empty');continue}
     const lost=(t+' '+showNames(kase,opt('from'))).match(/\b(person|contact) \d+\b/i);if(lost){bad(lost[0]+' is not on this case');continue}
+    if(['write','file','hide'].includes(verb)){if(!APP){bad('This only works in the Windows app');continue}
+      const extra=verb==='write'?parts.slice(1).filter(p=>!/^for\b/i.test(p)).map(p=>p.match(/^([^:]+):\s*(.+)$/)).filter(Boolean).map(m=>[m[1].trim(),showNames(kase,m[2])]):[],who=showNames(kase,opt('for')),sub=opt('folder'),gone=extra.map(e=>e[1]).join(' ').match(/\b(person|contact) \d+\b/i);if(gone){bad(gone[0]+' is not on this case');continue}
+      const name=verb==='hide'?'Transcript':t;add(verb==='write'?`Get "${t}" ready for you to check${who?', for '+who:''}`:verb==='file'?`Put "${t}" away${sub?' in '+sub:''}, once you've checked it`:'Open the transcripts, so you can hide the names',()=>S.ready.push({id:uid(),caseId:kase.id,kind:verb,name,who,sub,extra}));continue}
     if(verb==='note'){add('Add to the case notes: '+t,()=>{const x=theCase(kase.id);x.notes=(x.notes?x.notes+'\n':'')+nice(today())+': '+t});continue}
     if(verb==='interview'){const there=ivs(kase.id).some(x=>x.who.toLowerCase()===t.toLowerCase());const r=(parts[1]||'').toLowerCase(),role=/worker|claimant/.test(r)?'wrk':/rep\b|employer/.test(r)?'rep':/witness/.test(r)?'wit':'';add('Add an interview with '+t+(role?` (${lower(roleName(role))})`:'')+(there?', who already has one':''),()=>{const [x,a]=buildIv(kase,t,'','',role);S.ivs.push(x);S.items.push(...a);a.forEach(startWait)},there);continue}
     const there=S.items.some(i=>i.caseId===kase.id&&!i.done&&[i.title,ttl(i)].some(n=>n.toLowerCase()===t.toLowerCase())),stage=Math.max(0,nowStage(kase)),ds=opt('due'),cs=opt('chase'),d=askDate(ds),ch=askDate(cs);
@@ -971,7 +1226,7 @@ function toast(t,extra=''){const el=$('#toast');clearTimeout(toastT);if(el.match
 function hideToast(){const el=$('#toast');if(el.matches(':popover-open'))el.hidePopover();el.hidden=true}
 const undoBtn='<button data-act="undo">Undo</button>';
 function freeToast(){const el=$('#toast');if(D.contains(el)){hideToast();document.body.append(el)}} // the dialog is redrawn, so the toast must not be inside it
-function shut(){stOpen={id:'',on:new Set()};freeToast();if(D.open)D.close()}
+function shut(){if(R&&R.busy&&$('#r-f')){R.busy=false;return toast('This isn\'t saved yet. Close it again if you want to leave it.')}R=null;T=null;RID='';stOpen={id:'',on:new Set()};freeToast();if(D.open)D.close()}
 function startWait(i){if(i.who==='other'&&!i.done&&!locked(i)){i.since=today();i.chaseOn=addWork(today(),S.chaseDays)}}
 const syncAll=(c,n)=>{syncStage(c,n);if(n!==2)syncStage(c,2)};
 /* an interview's colour follows its tasks */
@@ -1012,9 +1267,17 @@ function ics(i){
   download('reminder.ics',['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Case Desk//EN','BEGIN:VEVENT','UID:'+i.id+'@casedesk','DTSTAMP:'+stamp,`DTSTART:${d}T090000`,`DTEND:${d}T091500`,'SUMMARY:'+e(`${i.who==='other'?'Chase':'Do'}: ${i.title}${c.ref?' ('+c.ref+')':''}`),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Reminder','TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR',''].join('\r\n'),'text/calendar');
 }
 const act={
+  ready(){pReady()}, rdo(id){const r=S.ready.find(r=>r.id===id);if(r)rOpen(r)}, rno(id){snap();S.ready=S.ready.filter(r=>r.id!==id);save();draw();pReady();toast('Taken off the list.',undoBtn)},
+  files(id){pFile(id||'')}, fpick(id){pPut(id)}, fput(id){const f=theFile(id);putAway(f,f.c,f.sub,f.name)},
+  async fopenit(id){try{await FL({do:'open',path:id})}catch(e){toast(e.message)}},
+  async fback(id){const m=S.moves[+id];if(!m)return;const cut=m.from.length-leaf(m.from).length-1;try{const x=await FL({do:'move',from:m.to,dir:m.from.slice(0,cut),name:leaf(m.from)});CD={};S.moves.splice(+id,1);save();await pFile(inId);toast(x.name+' is back where it was.')}catch(e){toast(e.message)}},
+  cdir(id){pDir(id,'case')}, tpl(id,b){pTpl(id,b.dataset.item||'')}, tall(id,b){pTpl(id,b.dataset.item||'',true)}, tpick(id,b){pFill(id,b.dataset.path,b.dataset.item||'')}, tdir(id,b){pTdir(id,b.dataset.item||'')},
+  async tcopy(){keepMe();const yes=await copy($('#t-out').value);if(yes)rDone();toast(yes?'Copied. Paste it into a new email in Gmail.':'Could not copy.',jobDone())}, async tcopys(){toast(await copy($('#t-sub').value)?'Subject copied.':'Could not copy.')},
+  red(){pRed()}, rany(id){pAny(id)}, rhide(id,b){pHide(id,b.dataset.path)}, async rget(){try{await fetch('/finder',{method:'POST',headers:{'X-Key':PASS}})}catch(e){}if(await getFinder(NEXT))NEXT()},
+  async rtake(id,b){const n=b.dataset.n;try{await FL({do:'unshare',name:n})}catch(e){return toast(e.message)}await pRed();toast(n+' is out of Claude\'s folder.')},
   view(id){view=id;draw();scrollTo(0,0)}, close(){shut()}, closed(){showClosed=!showClosed;draw()},
   async claude(id){try{await shareLook(true)}catch(e){}pClaude(id)},
-  async con(){try{W=await ask('/claude',{do:'on'});S.share=true;save();pClaude(cIds.length===1?cIds[0]:'');toast('Shared folder ready.')}catch(e){toast(e.message)}},
+  async con(){try{W=await ask('/claude',{do:'on'});S.share=true;save();tplNames();pClaude(cIds.length===1?cIds[0]:'');toast('Shared folder ready.')}catch(e){toast(e.message)}},
   cmove(){pMove()},
   async copen(){try{await ask('/claude',{do:'open'})}catch(e){toast(e.message)}},
   async coff(){S.share=false;clearTimeout(shT);W.files=[];save();draw();try{await ask('/claude',{do:'off'})}catch(e){}pClaude('');toast('Stopped. The job list has been removed from the folder.')},
@@ -1102,14 +1365,20 @@ const act={
   delcase(id){sure('Delete this case, its tasks and its time?','Delete case','delcase2',id)},
   delcase2(id){snap();S.cases=S.cases.filter(c=>c.id!==id);S.items=S.items.filter(i=>i.caseId!==id);S.ivs=S.ivs.filter(v=>v.caseId!==id);S.time=S.time.filter(t=>t.caseId!==id);if(S.timer?.caseId===id)S.timer=null;save();draw();shut();toast('Case deleted.',undoBtn)},
   fresh(){sure(S.sample?'Clear the made-up cases? Any you added yourself will stay.':'Clear every case on this computer?','Clear','fresh2')},
-  fresh2(){snap();const keep=S.sample?S.cases.filter(c=>!c.sample):[],mineIds=new Set(keep.map(c=>c.id)),own=x=>mineIds.has(x.caseId);S={...blank(),name:S.name,chaseDays:S.chaseDays,skip:S.skip,share:S.share,cases:keep,items:S.items.filter(own),ivs:S.ivs.filter(own),time:S.time.filter(own)};if(bad)force=true;bad=false;save();draw();shut();toast('Cleared.',undoBtn)},
+  fresh2(){snap();const keep=S.sample?S.cases.filter(c=>!c.sample):[],mineIds=new Set(keep.map(c=>c.id)),own=x=>mineIds.has(x.caseId);S={...blank(),name:S.name,chaseDays:S.chaseDays,skip:S.skip,share:S.share,moves:S.moves,tpl:S.tpl,fill:S.fill,cases:keep,items:S.items.filter(own),ivs:S.ivs.filter(own),time:S.time.filter(own)};if(bad)force=true;bad=false;save();draw();shut();toast('Cleared.',undoBtn)},
   demo(){if(!S.cases.some(c=>!c.sample))act.demo2();else sure('Replace your cases with the made-up ones? Save a backup first.','Replace','demo2')},
-  demo2(){snap();S={...samples(),skip:S.skip,share:S.share};if(bad)force=true;bad=false;save();draw();shut();toast('Made-up cases loaded.',undoBtn)},
+  demo2(){snap();S={...samples(),skip:S.skip,share:S.share,moves:S.moves,tpl:S.tpl,fill:S.fill};if(bad)force=true;bad=false;save();draw();shut();toast('Made-up cases loaded.',undoBtn)},
   backup(){if(bad)return toast('Restore a backup first.');pBackup()},
   restore(){const f=document.createElement('input');f.type='file';f.accept='.json,.casedesk';f.onchange=async()=>{try{const d=JSON.parse(await f.files[0].text());if(d.caseDeskBackup===1){locked_=d;pUnlock()}else useBackup(clean(d))}catch(e){toast('That is not a Case Desk backup. Nothing was changed.')}};f.click()},
   async notify(){await Notification.requestPermission();pSettings();remind()},
 };
 const forms={
+  async cdir(o,id,f){const c=theCase(id),dir=o.dir.trim().replace(/^"|"$/g,'').replace(/(.)[\\\/]+$/,'$1');try{CD[id]=await FL({do:'list',dir})}catch(e){return toast(e.message)}snap();c.folder=dir;if(!TL[tKey(c)]?.length)delete TL[tKey(c)];save();tplNames();f.dataset.next==='files'?await pFile(id):pCase(id);toast('Folder saved.',undoBtn)},
+  async tdir(o,id,f){const c=theCase(id),dir=o.dir.trim().replace(/^"|"$/g,'');try{await FL({do:'list',dir})}catch(e){return toast(e.message)}S.tpl.dirs[tKey(c)]=dir;delete TL[tKey(c)];save();tplNames();pTpl(id,f.dataset.item)},
+  put(o,path){const f=theFile(path);if(f)putAway(f,theCase(o.caseId),o.sub,o.name)},
+  async tsave(o){const c=theCase(T.id);if(!c.folder){pDir(c.id,'case');return toast('Tell Case Desk where this case\'s folder is first.')}keepMe();
+    try{const out=new Map(filled().map(([n,x])=>[n,new XMLSerializer().serializeToString(x)])),z=[];for(const f of T.zipf)z.push(out.has(f.name)?stored(f.name,out.get(f.name)):f.name==='[Content_Types].xml'?stored(f.name,(await inflate(f)).replace(/wordprocessingml\.template\.main/g,'wordprocessingml.document.main')):f);
+      const r=await FL({do:'save',dir:c.folder,sub:o.sub||'',name:/\.docx$/i.test(o.name)?o.name:o.name+'.docx',data:await buf64(zip(z))});delete CD[c.id];rDone();toast(`${r.name} is saved in the case folder.`,`<button data-act="fopenit" data-id="${esc(r.path)}">Open it</button>${jobDone()}`)}catch(e){toast(e.message)}},
   async cal(o){const b=$('#cgo');b.disabled=true;b.textContent='Connecting...';try{await calDo({do:'connect',link:o.link});shut();draw();toast('Google Calendar connected.')}catch(e){toast(e.message);b.disabled=false;b.textContent='Connect'}},
   extra(o,id){snap();theIv(id).extra.push({t:o.t.trim(),done:false});save();draw();pPrep(id);$('#f-t').focus()},
   link(o,id,f){let l=o.link.trim();if(l&&!/^[a-z]+:/i.test(l))l='https://'+l;if(l&&!okLink(l))return toast('That doesn\'t look like a link. It should start with https://');snap();theIv(id).link=l;if(l)setPrep(theIv(id),'link',true);save();draw();f.dataset.back==='confirm'?pConfirm(id):pPrep(id);toast(l?'Link saved.':'Link removed.',undoBtn)},
@@ -1125,9 +1394,9 @@ const forms={
     const [v,a]=buildIv(c,name,contact,'',o.role);S.ivs.push(v);S.items.push(...a);a.forEach(startWait);syncStage(id,1);syncStage(id,2);save();draw();pCase(id);toast(o.role==='wit'?'Witness added.':'Interview added.',undoBtn)},
   async flook(o,_,f){const b=f.querySelector('button.main');b.disabled=true;b.textContent='Looking...';try{const d=await fLook(o.path);pFound(d.cut)}catch(e){toast(e.message);b.disabled=false;b.textContent='Find my cases'}},
   fadd(){fKeep();const pick=F.filter(r=>r.on&&!gone(r)),bare=pick.find(r=>!r.worker.trim());if(bare){const el=D.querySelector(`[data-f="${F.indexOf(bare)}"][name=worker]`),d=el.closest('details');if(d)d.open=true;el.focus();return toast(`Type the worker's surname for ${bare.name}, or untick it. The name is how you'll find the case.`)}
-    snap();for(const r of pick){const c={id:uid(),closed:'',senders:[],stages:STAGES.map(()=>false),...caseVals(r),folder:from+'\\'+r.path},[v,a]=buildCase(c);a.forEach(i=>{if(i.due<today())i.due=''});S.cases.push(c);S.items.push(...a);S.ivs.push(...v);atStage(c,+r.upto)}
+    snap();for(const r of pick){const c={id:uid(),closed:'',red:[],names:null,senders:[],stages:STAGES.map(()=>false),...caseVals(r),folder:from+'\\'+r.path},[v,a]=buildCase(c);a.forEach(i=>{if(i.due<today())i.due=''});S.cases.push(c);S.items.push(...a);S.ivs.push(...v);atStage(c,+r.upto)}
     save();view='cases';draw();shut();toast(`${plural(pick.length,'case','cases')} added.`,undoBtn)},
-  newcase(o){snap();const c={id:uid(),closed:'',senders:[],stages:STAGES.map(()=>false),...caseVals(o)};S.cases.push(c);if(o.steps){const [v,a]=buildCase(c);S.items.push(...a);S.ivs.push(...v)}save();draw();pCase(c.id);toast('Case added.',undoBtn)},
+  newcase(o){snap();const c={id:uid(),closed:'',red:[],names:null,senders:[],stages:STAGES.map(()=>false),...caseVals(o)};S.cases.push(c);if(o.steps){const [v,a]=buildCase(c);S.items.push(...a);S.ivs.push(...v)}save();draw();pCase(c.id);toast('Case added.',undoBtn)},
   case(o,id){snap();const c=theCase(id),v=caseVals(o),was={...c};Object.assign(c,v);if(c.got&&was.got&&c.got!==was.got)for(const i of S.items)if(i.caseId===id&&!i.done&&HRS48.includes(i.k)&&i.due===plus(was.got,2))i.due=plus(c.got,2);if(c.state!==was.state)change(()=>ivs(id).forEach(x=>contactJobs(x,c,S.items)));for(const x of ivs(id))if(x.who===was.worker)renameIv(x,c.worker);else if(x.role==='rep'&&x.who===(was.employerContact||REP))renameIv(x,c.employerContact||REP);for(const i of S.items)if(i.caseId===id&&!i.done&&i.person){if(i.person===was.worker)i.person=c.worker;else if(i.person===(was.employerContact||was.employer||'Employer'))i.person=c.employerContact||c.employer||'Employer';else if(i.person===(was.client||'Client'))i.person=c.client||'Client'}save();draw();pCase(id);toast('Saved.',undoBtn)},
   item(o,id){snap();const v={title:o.title.trim(),kind:o.kind,who:o.who,person:o.person.trim(),contact:o.contact.trim(),since:o.since,chaseOn:o.chaseOn,due:o.due,after:o.after,allIv:!!o.allIv,stage:+o.stage},was=id?item(id).stage:v.stage,cid=id?item(id).caseId:o.caseId;
     if(id){Object.assign(item(id),v);const x=item(id);if(x.k==='int'&&theIv(x.iv))theIv(x.iv).at=x.due}else S.items.push(newItem(o.caseId,v));syncStage(cid,v.stage);if(was!==v.stage)syncStage(cid,was);save();draw();shut();toast('Saved.',undoBtn)},
@@ -1139,7 +1408,7 @@ const forms={
   tstart(o){if(!theCase(o.caseId))return toast('Choose the case first.');snap();const n=Date.now();S.timer={caseId:o.caseId,kind:o.kind,note:o.note.trim(),began:n,start:n,held:0,paused:false};tPick={caseId:o.caseId,kind:o.kind,note:''};save();draw()},
   tend(o){endTimer(Math.round(+o.mins))},
   cread(o){CF=[];CH=readClaude(o.text);pChanges()},
-  cdo(o){const go=CH.filter((x,n)=>!x.bad&&o['n'+n]);if(!go.length)return toast('Nothing is ticked.');snap();for(const x of go)x.run();const ids=[...new Set(go.map(x=>x.c.id))];ids.forEach(id=>STAGES.forEach((_,n)=>{if(go.some(x=>x.c.id===id)&&!(theCase(id).stages[n]&&inStage(theCase(id),n).every(i=>i.done)))syncStage(id,n)}));CH=[];if(CF.length)clearShared().then(draw);save();draw();if(ids.length===1)pCase(ids[0]);else shut();toast(`${plural(go.length,'change','changes')} made.`,undoBtn)},
+  cdo(o){const go=CH.filter((x,n)=>!x.bad&&o['n'+n]);if(!go.length)return toast('Nothing is ticked.');snap();for(const x of go)x.run();const ids=[...new Set(go.map(x=>x.c.id))];ids.forEach(id=>STAGES.forEach((_,n)=>{if(go.some(x=>x.c.id===id)&&!(theCase(id).stages[n]&&inStage(theCase(id),n).every(i=>i.done)))syncStage(id,n)}));CH=[];if(CF.length)clearShared().then(draw);save();draw();if(go.some(x=>/^(Get "|Put "|Open the tr)/.test(x.say)))return S.ready.length===1?rOpen(S.ready[0]):pReady();if(ids.length===1)pCase(ids[0]);else shut();toast(`${plural(go.length,'change','changes')} made.`,undoBtn)},
   time(o){snap();S.time.push({id:uid(),caseId:o.caseId,date:o.date,kind:o.kind,mins:+o.mins,note:o.note.trim()});save();draw();shut();toast(`${hrs(+o.mins)} saved.`,undoBtn)},
   async backup(o){if(o.p1!==o.p2)return toast('Those two passwords are different.');const text=await lock(JSON.stringify({...S,backup:today()}),o.p1);S.backup=today();save();download(`Case Desk backup ${today()}.casedesk`,text,'application/octet-stream');draw();shut();toast('Backup sent to your Downloads folder. Copy it somewhere other than this computer.')},
   async unlock(o){let d;try{d=clean(JSON.parse(await unlock(locked_,o.p1)))}catch(e){return toast('That password did not work, or the file is damaged. Nothing was changed.')}locked_=null;useBackup(d)},
@@ -1176,7 +1445,7 @@ function remind(){
   try{new Notification('Case Desk',{body:[c&&plural(c,'person','people')+' to chase',m&&plural(m,'task','tasks')+' due'].filter(Boolean).join(', ')+' today.'})}catch(e){}
 }
 draw();remind();setInterval(remind,60000);
-if(APP){mailLook();shareJobs();setInterval(mailLook,30000);addEventListener('focus',mailLook)}
+if(APP){mailLook();shareJobs();tplNames();setInterval(mailLook,30000);addEventListener('focus',mailLook)}
 }
 </script>
 </body>

@@ -1,0 +1,271 @@
+// Case Desk files: putting files away in case folders, reading and saving documents, and the one-time download of the name finder.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Net;
+using System.Net.Security;
+using System.Security.Cryptography;
+using System.Text;
+using System.Threading;
+using System.Web.Script.Serialization;
+
+namespace CaseDesk
+{
+    /// Everything here happens because a button was clicked. Nothing is ever overwritten or deleted.
+    public static class Files
+    {
+        const int Most = 3000; const long Biggest = 30 * 1024 * 1024;
+        public static string Downloads = FindDownloads();
+
+        static string FindDownloads() // people can move this folder, and Windows notes where in the registry
+        {
+            string home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+            try { var v = Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Shell Folders", "{374DE290-123F-4565-9164-39C4925E467B}", null) as string; if (!string.IsNullOrEmpty(v) && Directory.Exists(v)) return v; }
+            catch (System.Security.SecurityException) { } catch (IOException) { }
+            return home;
+        }
+
+        static string Full(string p)
+        {
+            p = (p ?? "").Trim().Trim('"');
+            if (p == "" || p.StartsWith("\\\\") || p.StartsWith("//") || p.IndexOfAny(Path.GetInvalidPathChars()) >= 0 || !Path.IsPathRooted(p)) throw new IOException("That isn't a folder or file on this computer.");
+            try { return Path.GetFullPath(p); } catch (ArgumentException) { throw new IOException("That address isn't one Windows can use."); } catch (NotSupportedException) { throw new IOException("That address isn't one Windows can use."); }
+        }
+        static string Folder(string p) { p = Full(p); if (!Directory.Exists(p)) throw new IOException("There is no folder called " + p + " on this computer."); return p; }
+        static string Existing(string p) { p = Full(p); if (!File.Exists(p)) throw new IOException(Path.GetFileName(p) + " isn't there any more."); return p; }
+
+        /// A file name Windows will take, with no folders in it.
+        public static string Tidy(string name)
+        {
+            var b = new StringBuilder();
+            foreach (char ch in name ?? "") b.Append(ch < 32 || "<>:\"/\\|?*".IndexOf(ch) >= 0 ? ' ' : ch);
+            string n = System.Text.RegularExpressions.Regex.Replace(b.ToString(), " +", " ").Trim(' ', '.');
+            if (n.Length > 150) { string e = Path.GetExtension(n); n = n.Substring(0, 150 - e.Length).Trim(' ', '.') + e; }
+            if (n == "") throw new IOException("Type a name for the file.");
+            if (System.Text.RegularExpressions.Regex.IsMatch(n, @"^(con|prn|aux|nul|com\d|lpt\d)(\.|$)", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) n = "_" + n;
+            return n;
+        }
+        static string Free(string dir, string name)
+        {
+            name = Tidy(name); string at = Path.Combine(dir, name);
+            for (int n = 2; File.Exists(at) || Directory.Exists(at); n++) at = Path.Combine(dir, Path.GetFileNameWithoutExtension(name) + " (" + n + ")" + Path.GetExtension(name));
+            return at;
+        }
+        static bool Skip(FileSystemInfo f)
+        {
+            if ((f.Attributes & (FileAttributes.Hidden | FileAttributes.System)) != 0) return true;
+            string n = f.Name.ToLowerInvariant();
+            return n.StartsWith("~$") || n.StartsWith(".") || n.EndsWith(".crdownload") || n.EndsWith(".partial") || n.EndsWith(".part") || n.EndsWith(".tmp") || n.EndsWith(".download") || n == "desktop.ini";
+        }
+        static bool Link(FileSystemInfo f) { return (f.Attributes & FileAttributes.ReparsePoint) != 0 && f is DirectoryInfo; }
+
+        static Dictionary<string, object> One(FileInfo f, string root)
+        {
+            string rel = f.FullName.Substring(root.TrimEnd('\\', '/').Length + 1);
+            return new Dictionary<string, object> { { "path", f.FullName }, { "name", f.Name }, { "in", (Path.GetDirectoryName(rel) ?? "").Replace('/', '\\') }, { "size", f.Length }, { "at", f.LastWriteTime.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture) } };
+        }
+
+        /// The files and folders under a folder, leaving out the one shared with Claude.
+        static void Walk(DirectoryInfo at, string root, int deep, List<object> files, List<string> dirs, ref int left)
+        {
+            FileSystemInfo[] all;
+            try { all = at.GetFileSystemInfos(); } catch (UnauthorizedAccessException) { return; } catch (IOException) { return; }
+            Array.Sort(all, (a, b) => string.Compare(a.Name, b.Name, StringComparison.CurrentCultureIgnoreCase));
+            foreach (var x in all)
+            {
+                if (Skip(x)) continue;
+                if (--left < 0) return;
+                var d = x as DirectoryInfo;
+                if (d == null) { files.Add(One((FileInfo)x, root)); continue; }
+                if (Share.Same(d.FullName) || Link(d)) continue;
+                dirs.Add(d.FullName.Substring(root.TrimEnd('\\', '/').Length + 1).Replace('/', '\\'));
+                if (deep > 1) Walk(d, root, deep - 1, files, dirs, ref left);
+            }
+        }
+
+        static string Under(string dir, string sub) // a folder inside the case folder, never above it
+        {
+            dir = Folder(dir); sub = (sub ?? "").Trim(); if (sub == "") return dir;
+            string to = dir;
+            foreach (string part in sub.Split('\\', '/')) { if (part.Trim() == "") continue; if (part.Trim() == "..") throw new IOException("Choose a folder inside the case folder."); to = Path.Combine(to, Tidy(part)); }
+            Directory.CreateDirectory(to); return to;
+        }
+
+        /// Looks for a Templates folder near the case: in its own folder, then the ones around it, up to the client company's.
+        public static string Templates(string near, string stop)
+        {
+            if (near == "" || !Directory.Exists(near)) return "";
+            int left = Most;
+            for (var at = new DirectoryInfo(Full(near)); at != null && at.Parent != null && at.Parent.Parent != null && !(stop != "" && string.Equals(at.FullName.TrimEnd('\\', '/'), stop.TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase)); at = at.Parent) // stops below the folder that holds every company
+            {
+                var level = new List<DirectoryInfo> { at };
+                for (int deep = 0; deep < 3; deep++)
+                {
+                    var next = new List<DirectoryInfo>();
+                    foreach (var d in level)
+                    {
+                        DirectoryInfo[] all; try { all = d.GetDirectories(); } catch (UnauthorizedAccessException) { continue; } catch (IOException) { continue; }
+                        foreach (var x in all)
+                        {
+                            if (Skip(x) || Link(x) || Share.Same(x.FullName)) continue;
+                            if (System.Text.RegularExpressions.Regex.IsMatch(x.Name, @"\btemplates?\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) return x.FullName;
+                            if (--left < 0) return "";
+                            next.Add(x);
+                        }
+                    }
+                    level = next;
+                }
+            }
+            return "";
+        }
+
+        public static object Do(Dictionary<string, object> o, Action<string> open)
+        {
+            string what = Due.S(o, "do"); var r = new Dictionary<string, object>();
+            switch (what)
+            {
+                case "list":
+                {
+                    string dir = Folder(Due.S(o, "dir")); var files = new List<object>(); var dirs = new List<string>(); int left = Most;
+                    Walk(new DirectoryInfo(dir), dir, 5, files, dirs, ref left);
+                    r["files"] = files; r["dirs"] = dirs; r["cut"] = left < 0; break;
+                }
+                case "read":
+                {
+                    string p = Existing(Due.S(o, "path")); if (new FileInfo(p).Length > Biggest) throw new IOException("That file is too big for Case Desk to open.");
+                    try { using (var f = new FileStream(p, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) using (var m = new MemoryStream()) { f.CopyTo(m); r["data"] = Convert.ToBase64String(m.ToArray()); } }
+                    catch (IOException) { throw new IOException(Path.GetFileName(p) + " is open in another program. Close it and try again."); }
+                    r["name"] = Path.GetFileName(p); break;
+                }
+                case "save":
+                {
+                    byte[] data; try { data = Convert.FromBase64String(Due.S(o, "data")); } catch (FormatException) { throw new IOException("Nothing was saved."); }
+                    string dir = Under(Due.S(o, "dir"), Due.S(o, "sub")), at = Free(dir, Due.S(o, "name"));
+                    using (var f = new FileStream(at, FileMode.CreateNew, FileAccess.Write)) f.Write(data, 0, data.Length);
+                    r["path"] = at; r["name"] = Path.GetFileName(at); break;
+                }
+                case "move":
+                {
+                    string from = Existing(Due.S(o, "from")), dir = Under(Due.S(o, "dir"), Due.S(o, "sub")), at = Free(dir, Due.S(o, "name"));
+                    try { File.Move(from, at); } catch (IOException) { throw new IOException(Path.GetFileName(from) + " could not be moved. It may be open in another program. Close it and try again."); }
+                    r["path"] = at; r["name"] = Path.GetFileName(at); break;
+                }
+                case "inbox":
+                {
+                    var mine = new List<object>(); foreach (var f in Share.ToFile()) mine.Add(One(f, Share.Outbox));
+                    var down = new List<FileInfo>();
+                    if (Directory.Exists(Downloads)) foreach (var f in new DirectoryInfo(Downloads).GetFiles()) if (!Skip(f)) down.Add(f);
+                    down.Sort((a, b) => b.LastWriteTimeUtc.CompareTo(a.LastWriteTimeUtc));
+                    r["claude"] = mine; r["downloads"] = down.GetRange(0, Math.Min(30, down.Count)).ConvertAll(f => (object)One(f, Downloads)); break;
+                }
+                case "share": // a transcript with the details hidden, checked and sent by the person using Case Desk
+                {
+                    byte[] data; try { data = Convert.FromBase64String(Due.S(o, "data")); } catch (FormatException) { throw new IOException("Nothing was saved."); }
+                    string dir = Share.Scripts; Directory.CreateDirectory(dir); string at = Free(dir, Due.S(o, "name"));
+                    using (var f = new FileStream(at, FileMode.CreateNew, FileAccess.Write)) f.Write(data, 0, data.Length);
+                    r["name"] = Path.GetFileName(at); break;
+                }
+                case "shared":
+                {
+                    var names = new List<string>(); if (Directory.Exists(Share.Scripts)) foreach (var f in new DirectoryInfo(Share.Scripts).GetFiles()) if (!Skip(f)) names.Add(f.Name);
+                    r["names"] = names; break;
+                }
+                case "unshare": // takes a transcript back out of Claude's reach, into Case Desk's own folder
+                {
+                    string from = Path.Combine(Share.Scripts, Tidy(Due.S(o, "name")));
+                    if (File.Exists(from)) { string dir = Share.Kept; Directory.CreateDirectory(dir); File.Move(from, Free(dir, Path.GetFileName(from))); }
+                    break;
+                }
+                case "retire": // Claude's version of a finished statement, once the one with real names is in the case folder
+                {
+                    string from = Existing(Due.S(o, "from")), dir = Path.Combine(Share.Dir, "used"); Directory.CreateDirectory(dir); File.Move(from, Free(dir, Path.GetFileName(from))); break;
+                }
+                case "templates": r["dir"] = Templates(Due.S(o, "near"), Due.S(o, "stop")); break;
+                case "open":
+                {
+                    string p = Existing(Due.S(o, "path")), e = Path.GetExtension(p).ToLowerInvariant();
+                    if (Array.IndexOf(new[] { ".docx", ".doc", ".pdf", ".txt", ".rtf", ".xlsx", ".jpg", ".jpeg", ".png" }, e) < 0) throw new IOException("Open that one from its folder.");
+                    if (open != null) open(p); break;
+                }
+                default: throw new IOException("Case Desk could not do that.");
+            }
+            return r;
+        }
+    }
+
+    /// The AI that finds names in transcripts. It is too big to go in every update, so it is downloaded once and checked against the fingerprints below.
+    public class Finder
+    {
+        const string Site = "https://raw.githubusercontent.com/gazerus/case-desk/name-finder/";
+        public static readonly string[] Prints = { "3e662f37b5bca7de55f729400c8a6071268d326de3f5ea5bae5db13e26e7eace", "5db2924d06e494d60ff3c70af6b2ddb7a4b1fbaa41d66dd24e9d4c29c51d0267", "35fe4f5b6423581ecd396fdfa6edc018afe332be2343fc20a077924d208aa7db" };
+        public static readonly long[] Sizes = { 45000000, 45000000, 33741755 };
+        readonly string dir, site; readonly string[] prints; readonly long[] sizes; readonly RemoteCertificateValidationCallback check; readonly object gate = new object();
+        long got; bool busy, good; string error = "";
+
+        public Finder(string home) : this(home, Site, Prints, Sizes, null) { }
+        public Finder(string home, string from, string[] p, long[] s, RemoteCertificateValidationCallback c) { dir = Path.Combine(home, "name finder"); site = from; prints = p; sizes = s; check = c; }
+
+        long Total { get { long t = 0; foreach (long s in sizes) t += s; return t; } }
+        string Part(int n) { return Path.Combine(dir, "part" + (n + 1) + ".bin"); }
+        static string Print(string file) { using (var h = SHA256.Create()) using (var f = File.OpenRead(file)) return BitConverter.ToString(h.ComputeHash(f)).Replace("-", "").ToLowerInvariant(); }
+        bool Fine(int n) { var f = new FileInfo(Part(n)); return f.Exists && f.Length == sizes[n] && Print(f.FullName) == prints[n]; }
+
+        public bool Ready { get { lock (gate) { if (good) return true; if (busy) return false; for (int n = 0; n < prints.Length; n++) if (!Fine(n)) return false; good = prints.Length > 0; return good; } } }
+
+        public string Json()
+        {
+            bool r = Ready;
+            return new JavaScriptSerializer().Serialize(new Dictionary<string, object> { { "ready", r }, { "busy", busy }, { "got", Interlocked.Read(ref got) }, { "total", Total }, { "error", error } });
+        }
+
+        public void Get()
+        {
+            lock (gate) { if (busy || good) return; busy = true; error = ""; Interlocked.Exchange(ref got, 0); }
+            var t = new Thread(delegate()
+            {
+                string why = "";
+                try
+                {
+                    Directory.CreateDirectory(dir);
+                    for (int n = 0; n < prints.Length; n++)
+                    {
+                        if (Fine(n)) { Interlocked.Add(ref got, sizes[n]); continue; } // a download that was cut off carries on from here
+                        for (int go = 1; ; go++)
+                        {
+                            long before = Interlocked.Read(ref got);
+                            try { Fetch(n); if (!Fine(n)) throw new IOException("the download was damaged"); break; }
+                            catch (IOException) { Interlocked.Exchange(ref got, before); if (go >= 3) throw; Thread.Sleep(2000); }
+                        }
+                    }
+                }
+                catch (IOException e) { why = e.Message; } catch (UnauthorizedAccessException e) { why = e.Message; }
+                lock (gate) { busy = false; good = why == ""; error = why == "" ? "" : "The name finder could not be downloaded. Check the internet connection and try again. (" + why + ")"; }
+            });
+            t.IsBackground = true; t.Start();
+        }
+
+        void Fetch(int n)
+        {
+            var r = (HttpWebRequest)WebRequest.Create(site + "part" + (n + 1) + ".bin");
+            r.AllowAutoRedirect = false; r.Timeout = 30000; r.ReadWriteTimeout = 60000; r.UserAgent = "CaseDesk"; if (check != null) r.ServerCertificateValidationCallback = check;
+            try
+            {
+                using (var a = (HttpWebResponse)r.GetResponse()) using (var s = a.GetResponseStream()) using (var f = new FileStream(Part(n), FileMode.Create, FileAccess.Write))
+                {
+                    if (a.StatusCode != HttpStatusCode.OK) throw new IOException("unexpected answer");
+                    var b = new byte[65536]; int k; long all = 0;
+                    while ((k = s.Read(b, 0, b.Length)) > 0) { all += k; if (all > sizes[n]) throw new IOException("the download was too big"); f.Write(b, 0, k); Interlocked.Add(ref got, k); }
+                }
+            }
+            catch (WebException e) { if (e.Response != null) e.Response.Close(); throw new IOException(e.Message); }
+        }
+
+        /// Sends the parts as one piece, to the Case Desk window only.
+        public void Pour(HttpListenerResponse r)
+        {
+            r.ContentLength64 = Total;
+            for (int n = 0; n < prints.Length; n++) using (var f = File.OpenRead(Part(n))) f.CopyTo(r.OutputStream, 65536);
+            r.Close();
+        }
+    }
+}

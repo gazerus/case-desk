@@ -12,7 +12,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Case Desk")]
 [assembly: AssemblyProduct("Case Desk")]
-[assembly: AssemblyVersion("2.2.0.0")]
+[assembly: AssemblyVersion("2.3.0.0")]
 
 namespace CaseDesk
 {
@@ -76,9 +76,10 @@ namespace CaseDesk
             diary = new Diary(Path.Combine(home, "data"));
             updater = new Updater(home, Application.ExecutablePath, Assembly.GetExecutingAssembly().GetName().Version);
             updater.Swapped = delegate { ui.BeginInvoke((Action)HandOver); };
-            server = new Server(store, mail, diary, updater, page);
+            server = new Server(store, mail, diary, updater, page, Page("redactor.html"), new Finder(home));
             server.OpenLink = delegate(string link) { ui.BeginInvoke((Action)delegate { Browse(link); }); };
             server.OpenFolder = delegate(string dir) { ui.BeginInvoke((Action)delegate { Process.Start(new ProcessStartInfo("explorer.exe", "\"" + dir.TrimEnd('\\') + "\"") { UseShellExecute = false }); }); };
+            server.OpenFile = delegate(string file) { ui.BeginInvoke((Action)delegate { try { Process.Start(new ProcessStartInfo(file) { UseShellExecute = true }); } catch (System.ComponentModel.Win32Exception) { } }); };
             mail.Arrived = delegate(List<CaseDesk.Message> got) { ui.BeginInvoke((Action)delegate { Sift(got); Remind(); }); };
 
             var menu = new ContextMenuStrip();
@@ -103,9 +104,10 @@ namespace CaseDesk
             if (show) Open(); else Remind();
         }
 
-        internal static byte[] Page()
+        internal static byte[] Page() { return Page("page.html"); }
+        internal static byte[] Page(string name)
         {
-            using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("page.html"))
+            using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream(name))
             using (var m = new MemoryStream()) { s.CopyTo(m); return m.ToArray(); }
         }
 

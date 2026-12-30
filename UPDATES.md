@@ -4,6 +4,32 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **For an AI assistant helping someone use Case Desk:** ask which version they have, then read every entry up to that version. A newer entry replaces what an older one says. This page is public, so it never holds case details.
 
+**Start with the [guide](GUIDE.md).** It covers what the person can ask you for, how to send it to Case Desk, and what to keep out of the chat.
+
+## 2.3 (30 December 2026)
+
+**Just ask Claude.** Say what you need in plain words, such as "get the first email ready for the worker in 40112". Claude passes it to Case Desk without needing any names, Case Desk puts the real details in on your computer, and you check it. The new buttons do the same jobs without Claude.
+
+- **Emails and documents from the client's own templates.** Case Desk finds the Templates folder near the case, fills in the blanks in square brackets that it knows, and asks for the rest. Emails are ready to check and copy into Gmail. Documents save to the case folder. The templates never change, and each client company can have its own folder. Buttons: **Write it** on some jobs, and **Make a document** on the case.
+- **Putting files away.** Files Claude makes, and files in Downloads, can be moved into the right case folder. Nothing moves until you click, nothing is written over, and **Put it back** undoes it. Button: **Put a file away** on the case.
+- **Transcripts for Claude.** Case Desk hides the names in a transcript on your computer. You read and check it, and only the hidden copy goes in the folder Claude can see. When the finished statement comes back, Case Desk puts the real names in and files it. Button: **Claude**, then **Transcripts for Claude**.
+- **One download.** The first time you hide names, Case Desk downloads a name finder of about 125 MB. It runs on your computer, and later updates stay small.
+- It can miss things, especially details that point to someone without naming them, so always read a transcript through before saving it for Claude.
+
+**For the AI assistant:** `jobs.txt` now lists the template names and has the exact form for three new lines. Made-up examples:
+
+    CASE DESK UPDATE
+    case: 40112
+    write: Email, Employer, Approach Witnesses | for: employer rep | Witness Name and Position: Person 3, Foreman; Person 4, Driver
+    file: payslip | folder: Medical
+    hide: transcript
+    END
+
+- `write` gets an email or document ready, `file` puts something from Downloads in the case's folder, and `hide` opens the transcripts so names can be hidden.
+- The shared folder has two new folders. `Transcripts` holds hidden transcripts for you to read. `To file` is where you save files for a case, such as `To file\40112\Statements\Statement.docx`, with no real names in the file name.
+- Keep every code in a transcript, such as `[WORKER-1]`, exactly as written.
+- You still can't see the case folders. Don't ask to be connected to them.
+
 ## 2.2 (30 December 2026)
 
 - **Choose where the shared Claude folder goes.** Click **Claude**, then **Change the folder**, type the address, such as `C:\PIWORK\Case Desk and Claude`, and click **Move it here**. It can be changed at any time, or chosen before the folder is first set up.

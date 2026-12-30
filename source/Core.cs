@@ -85,7 +85,8 @@ namespace CaseDesk
         readonly HttpListener http = new HttpListener();
         readonly Store store; readonly byte[] page; readonly string key;
         readonly Mailbox mail; readonly Diary diary; readonly Updater updater; public Action<string> OpenLink;
-        public Action<string> OpenFolder;
+        public Action<string> OpenFolder, OpenFile;
+        readonly Finder finder; readonly byte[] hider;
         string wanted = ""; long heard;
         /// Asks the open window to show a screen when it next comes to the front.
         public void Want(string view) { Interlocked.Exchange(ref wanted, view); }
@@ -93,8 +94,10 @@ namespace CaseDesk
         public bool HasWindow { get { return DateTime.UtcNow.Ticks - Interlocked.Read(ref heard) < TimeSpan.FromSeconds(90).Ticks; } }
         public string Url { get; private set; }
 
-        public Server(Store s, Mailbox box, Diary days, Updater up, byte[] html)
+        public Server(Store s, Mailbox box, Diary days, Updater up, byte[] html) : this(s, box, days, up, html, null, null) { }
+        public Server(Store s, Mailbox box, Diary days, Updater up, byte[] html, byte[] redactor, Finder names)
         {
+            hider = redactor; finder = names;
             store = s; mail = box; diary = days; updater = up; page = html;
             byte[] k = new byte[24];
             using (var r = RandomNumberGenerator.Create()) r.GetBytes(k);
@@ -212,7 +215,12 @@ namespace CaseDesk
                 else Send(c, 403, "text/plain", Encoding.UTF8.GetBytes("Open Case Desk from its icon."));
                 return;
             }
-            if (path != "/state" && path != "/mail" && path != "/calendar" && path != "/update" && path != "/folders" && path != "/claude") { Send(c, 404, "text/plain", new byte[0]); return; }
+            if (path == "/redactor" && m == "GET" && hider != null)
+            {
+                if (Same(c.Request.QueryString["k"], key)) Send(c, 200, "text/html; charset=utf-8", hider, true); else Send(c, 403, "text/plain", new byte[0]);
+                return;
+            }
+            if (path != "/files" && path != "/finder" && path != "/state" && path != "/mail" && path != "/calendar" && path != "/update" && path != "/folders" && path != "/claude") { Send(c, 404, "text/plain", new byte[0]); return; }
             if (!Same(c.Request.Headers["X-Key"], key)) { Send(c, 403, "text/plain", new byte[0]); return; }
             Interlocked.Exchange(ref heard, DateTime.UtcNow.Ticks);
             if (path == "/update")
@@ -228,6 +236,24 @@ namespace CaseDesk
                     catch (UpdateException e) { Send(c, 409, "text/plain; charset=utf-8", Encoding.UTF8.GetBytes(e.Message)); return; }
                 }
                 Send(c, 200, "application/json; charset=utf-8", Encoding.UTF8.GetBytes(updater.Json())); return;
+            }
+            if (path == "/finder" && finder != null)
+            {
+                if (c.Request.QueryString["data"] == "1") { if (!finder.Ready) { Send(c, 409, "text/plain", new byte[0]); return; } c.Response.ContentType = "application/octet-stream"; c.Response.Headers["Cache-Control"] = "no-store"; finder.Pour(c.Response); return; }
+                if (m == "POST") finder.Get();
+                Send(c, 200, "application/json; charset=utf-8", Encoding.UTF8.GetBytes(finder.Json())); return;
+            }
+            if (path == "/files")
+            {
+                if (m != "POST") { Send(c, 405, "text/plain", new byte[0]); return; }
+                try
+                {
+                    var o = Due.Parse(Body(c, MaxBody)) as Dictionary<string, object>; if (o == null) { Send(c, 400, "text/plain", new byte[0]); return; }
+                    Send(c, 200, "application/json; charset=utf-8", Encoding.UTF8.GetBytes(new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.Serialize(Files.Do(o, OpenFile))));
+                }
+                catch (IOException e) { Send(c, 409, "text/plain; charset=utf-8", Encoding.UTF8.GetBytes(e.Message)); }
+                catch (UnauthorizedAccessException) { Send(c, 409, "text/plain; charset=utf-8", Encoding.UTF8.GetBytes("Windows would not let Case Desk do that in this folder.")); }
+                return;
             }
             if (path == "/claude")
             {
@@ -270,12 +296,13 @@ namespace CaseDesk
             Send(c, ok ? 200 : 409, "text/plain", new byte[0]);
         }
 
-        void Send(HttpListenerContext c, int code, string type, byte[] body)
+        void Send(HttpListenerContext c, int code, string type, byte[] body) { Send(c, code, type, body, false); }
+        void Send(HttpListenerContext c, int code, string type, byte[] body, bool inside)
         {
             var r = c.Response;
             r.StatusCode = code; r.ContentType = type; r.ContentLength64 = body.Length;
             r.Headers["Cache-Control"] = "no-store"; r.Headers["X-Rev"] = store.Rev.ToString();
-            r.Headers["X-Content-Type-Options"] = "nosniff"; r.Headers["Referrer-Policy"] = "no-referrer"; r.Headers["X-Frame-Options"] = "DENY";
+            r.Headers["X-Content-Type-Options"] = "nosniff"; r.Headers["Referrer-Policy"] = "no-referrer"; r.Headers["X-Frame-Options"] = inside ? "SAMEORIGIN" : "DENY";
             r.OutputStream.Write(body, 0, body.Length); r.Close();
         }
 
@@ -467,7 +494,24 @@ namespace CaseDesk
             return stuck;
         }
 
-        public static void On() { Directory.CreateDirectory(Dir); }
+        public static string Outbox { get { return Path.Combine(Dir, "To file"); } }
+        public static string Scripts { get { return Path.Combine(Dir, "Transcripts"); } }
+        public static string Kept { get { return own == "" ? Path.Combine(Path.GetTempPath(), "Case Desk transcripts") : Path.Combine(own, "old redacted transcripts"); } }
+        public static void On() { Directory.CreateDirectory(Dir); Directory.CreateDirectory(Outbox); Directory.CreateDirectory(Scripts); }
+        /// Files Claude has saved to be put away in a case folder, once they have finished being written.
+        public static List<FileInfo> ToFile()
+        {
+            var list = new List<FileInfo>(); if (Directory.Exists(Outbox)) Gather(new DirectoryInfo(Outbox), 5, list); return list;
+        }
+        static void Gather(DirectoryInfo at, int deep, List<FileInfo> list)
+        {
+            try
+            {
+                foreach (var f in at.GetFiles()) if (list.Count < 200 && !f.Name.StartsWith("~$") && !f.Name.StartsWith(".") && (f.Attributes & (FileAttributes.Hidden | FileAttributes.ReparsePoint)) == 0 && DateTime.UtcNow - f.LastWriteTimeUtc > TimeSpan.FromSeconds(2)) list.Add(f);
+                if (deep > 1) foreach (var d in at.GetDirectories()) if ((d.Attributes & FileAttributes.ReparsePoint) == 0) Gather(d, deep - 1, list);
+            }
+            catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
         public static void Off() { File.Delete(Path.Combine(Dir, "jobs.txt")); }
         public static void Jobs(string text)
         {
@@ -496,7 +540,7 @@ namespace CaseDesk
         {
             var files = new List<object>();
             foreach (var f in Waiting()) try { files.Add(new Dictionary<string, object> { { "name", f.Name }, { "text", File.ReadAllText(f.FullName) } }); } catch (IOException) { } // still being written: next time
-            return new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.Serialize(new Dictionary<string, object> { { "dir", Dir }, { "files", files } });
+            return new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.Serialize(new Dictionary<string, object> { { "dir", Dir }, { "files", files }, { "put", ToFile().Count } });
         }
 
         /// Moves updates that have been dealt with into "used", so they are not offered again but can still be looked at.
@@ -511,7 +555,9 @@ namespace CaseDesk
         {
             bool any = false;
             foreach (var f in Waiting()) { string k = "claude@" + f.Name + "@" + f.LastWriteTimeUtc.Ticks; if (!seen.Contains(k)) { seen.Add(k); any = true; } }
-            return any ? "Claude has sent an update. Open Case Desk to check it." : "";
+            bool put = false;
+            foreach (var f in ToFile()) { string k = "file@" + f.FullName + "@" + f.LastWriteTimeUtc.Ticks; if (!seen.Contains(k)) { seen.Add(k); put = true; } }
+            return any && put ? "Claude has sent an update and a file to put away. Open Case Desk to check them." : any ? "Claude has sent an update. Open Case Desk to check it." : put ? "Claude has saved a file to put away. Open Case Desk to check it." : "";
         }
     }
 
