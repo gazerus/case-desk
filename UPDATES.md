@@ -6,6 +6,13 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **Start with the [guide](GUIDE.md).** It covers what the person can ask you for, how to send it to Case Desk, and what to keep out of the chat.
 
+## 3.12 (30 December 2026)
+
+**Each attachment can go to its own folder.** When you read an email, every ticked file has a folder beside it.
+
+- **Folder for all the files** at the top sets them all. Then change the folder beside any file that belongs somewhere else, such as a report or a statement. Changing the top one again sets them all again.
+- **One click still saves everything.** The button lists how many files go to each folder, and afterwards Case Desk says where each one went.
+
 ## 3.11 (30 December 2026)
 
 **Saved attachments always keep their original file names.** The option to take the worker's name out of a file name is gone. A file still gets a number if a different one with the same name is already there, and nothing is ever replaced.

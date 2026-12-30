@@ -1,1 +1,1 @@
-{"version": "3.11", "news": "Saved attachments now always keep their original file names."}
+{"version": "3.12", "news": "When saving attachments, each file can go to its own folder."}
