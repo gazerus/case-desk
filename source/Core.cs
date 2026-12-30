@@ -91,7 +91,7 @@ namespace CaseDesk
         const int MaxBody = 50 * 1024 * 1024;
         readonly HttpListener http = new HttpListener();
         readonly Store store; readonly byte[] page; readonly string key;
-        readonly Mailbox mail; readonly Diary diary; readonly Updater updater; public Action<string> OpenLink;
+        readonly Post mail; readonly Diary diary; readonly Updater updater; public Action<string> OpenLink;
         public Action<string> OpenFolder, OpenFile; public Scribe Vibe;
         readonly Finder finder; readonly byte[] hider;
         string wanted = ""; long heard;
@@ -101,8 +101,8 @@ namespace CaseDesk
         public bool HasWindow { get { return DateTime.UtcNow.Ticks - Interlocked.Read(ref heard) < TimeSpan.FromSeconds(90).Ticks; } }
         public string Url { get; private set; }
 
-        public Server(Store s, Mailbox box, Diary days, Updater up, byte[] html) : this(s, box, days, up, html, null, null) { }
-        public Server(Store s, Mailbox box, Diary days, Updater up, byte[] html, byte[] redactor, Finder names)
+        public Server(Store s, Post box, Diary days, Updater up, byte[] html) : this(s, box, days, up, html, null, null) { }
+        public Server(Store s, Post box, Diary days, Updater up, byte[] html, byte[] redactor, Finder names)
         {
             hider = redactor; finder = names;
             store = s; mail = box; diary = days; updater = up; page = html;
@@ -189,9 +189,14 @@ namespace CaseDesk
                 switch (Str(d, "do"))
                 {
                     case "connect": error = mail.Connect(Str(d, "user"), Str(d, "pass")); break;
-                    case "disconnect": mail.Disconnect(); break;
+                    case "disconnect": mail.Disconnect(Str(d, "user")); break;
+                    case "find": mail.Outlook.Look(); break;
+                    case "outlook":
+                        object want; var use = new List<string>(); if (d.TryGetValue("use", out want) && want is System.Collections.IEnumerable) foreach (object a in (System.Collections.IEnumerable)want) if (a is string && ((string)a).Contains("@")) use.Add((string)a);
+                        mail.Outlook.Use(use); if (use.Count > 0) mail.Outlook.Look(); break;
                     case "check": mail.Check(); break;
-                    case "open": string link = mail.Link(Str(d, "id")); if (link != null && OpenLink != null) OpenLink(link); else error = "That email is no longer in the recent list."; break;
+                    case "open": if (Str(d, "id").StartsWith("o:")) { if (!mail.Outlook.Show(Str(d, "id"))) error = "Outlook couldn't open that email. Check that Outlook is open. The email may have been moved."; break; }
+                        string link = mail.Link(Str(d, "id")); if (link != null && OpenLink != null) OpenLink(link); else error = "That email is no longer in the recent list."; break;
                     default: Send(c, 400, "text/plain", new byte[0]); return;
                 }
             }

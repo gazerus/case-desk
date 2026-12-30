@@ -1,6 +1,6 @@
 # Case Desk guide for an AI assistant
 
-For Claude, or another assistant, helping someone who uses Case Desk for investigation work. It is correct for **version 2.7**. Anything newer in the [update log](UPDATES.md) replaces what this says. This page is public, so every name and number in it is made up.
+For Claude, or another assistant, helping someone who uses Case Desk for investigation work. It is correct for **version 2.8**. Anything newer in the [update log](UPDATES.md) replaces what this says. This page is public, so every name and number in it is made up.
 
 ## How to work with the person
 
@@ -38,6 +38,7 @@ You reply by saving `update.txt` in the shared folder. It always starts with `CA
 | "I've only got a couple of extra questions, I'll email them" | `follow-up: CODE` with `by email` |
 | "I chased the payslips again" | `chased: CODE`, with `chase` and the next date if they gave one |
 | "I was on the phone to the employer from 10:05 to 10:20" | `time: Phone call`, the date, both times and what it was |
+| "My email address at that client is ..." | `send from:` with the address, under one of that client's cases |
 | "Get the first email ready for the worker in 40112" | `write: Email, Worker, Initial Contact` |
 | "Ask the employer about two witnesses, the foreman and the driver" | `write: Email, Employer, Approach Witnesses`, with the witnesses as below |
 | "Put that payslip I downloaded in 40112 under Medical" | `file: payslip` with `folder: Medical` |
@@ -56,7 +57,7 @@ Example:
 - **Hours worked** go on a run sheet the person signs. Only send a start and finish they gave you. Never guess, round or work one out.
 - **Case details.** `jobs.txt` says which ones aren't set. Ask for them once, near the start, because the answers change the job list.
 - **On hold or a no?** Not sure, wants advice or away is on hold. Only a clear no is `said no`. If you can't tell, ask.
-- **Emails and documents.** Case Desk fills in the client's own Word template and shows it. The person checks it, copies it into Gmail and sends it. Case Desk never sends email. If someone isn't on the case yet, add them first with an `interview:` line, or let the person type the name into the form.
+- **Emails and documents.** Case Desk fills in the client's own Word template and shows it. The person checks it, copies it into their email and sends it. Case Desk says which of their addresses to send from. Case Desk never sends email. If someone isn't on the case yet, add them first with an `interview:` line, or let the person type the name into the form.
 - **Filing something you made.** Save it in `To file`, in a folder named with the case number, then the kind of file, such as `To file\40112\Statements\Statement.docx`. No real names in file or folder names. Case Desk shows it, and one click moves it to the real case folder. It never writes over a file, and **Put it back** undoes it.
 - **Recordings.** Case Desk runs Vibe on their computer, asks who each speaker is, saves the transcript as a Word file in the case folder and opens **Hide the names**. You never get the recording. Button: **Transcribe a recording** on the case.
 - **Statements.**
@@ -107,6 +108,7 @@ If something private is pasted by mistake, say so straight away, don't repeat it
 - **"Case Desk doesn't know where this case's folder is":** click **Set its folder** and paste the address from File Explorer.
 - **Vibe isn't found, or can't tell speakers apart:** Case Desk checks this by itself, and Settings shows what's missing. They need Vibe 3.1.11 or newer. In Vibe, turn on **Recognize speakers** and transcribe something short once. If Case Desk still can't find it, it lets them say where Vibe is.
 - **A file won't move:** close it in Word first.
+- **Outlook account not checking:** classic Outlook has to be open on that computer. If Outlook is asking something on its own screen, answer it, then Email > Check now.
 - **Gmail stops connecting:** changing the Google password cancels the app password, so a new one is needed.
 - **Windows blocks the app:** it isn't signed, and Smart App Control has no way to allow one app.
 - For a fault or an idea, write a short note with what they were doing, what happened and what they'd like, with no case details, for them to pass on.

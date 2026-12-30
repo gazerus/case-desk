@@ -12,7 +12,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Case Desk")]
 [assembly: AssemblyProduct("Case Desk")]
-[assembly: AssemblyVersion("2.7.0.0")]
+[assembly: AssemblyVersion("2.8.0.0")]
 
 namespace CaseDesk
 {
@@ -64,7 +64,7 @@ namespace CaseDesk
         readonly NotifyIcon icon = new NotifyIcon();
         readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
         readonly Control ui = new Control();
-        readonly Store store; readonly Server server; readonly Mailbox mail; readonly Diary diary; readonly Updater updater; readonly System.Threading.Timer mailTimer; readonly List<string> newReplies = new List<string>(), newOther = new List<string>(); // surnames, one for each email
+        readonly Store store; readonly Server server; readonly Post mail; readonly Diary diary; readonly Updater updater; readonly System.Threading.Timer mailTimer; readonly List<string> newReplies = new List<string>(), newOther = new List<string>(); // surnames, one for each email
         readonly RegisteredWaitHandle w1, w2;
 
         public Tray(EventWaitHandle open, EventWaitHandle quit, bool show)
@@ -72,7 +72,7 @@ namespace CaseDesk
             IntPtr make = ui.Handle; // ties `ui` to this thread
             store = new Store(Path.Combine(home, "data")); Share.Load(Path.Combine(home, "data"));
             byte[] page = Page();
-            mail = new Mailbox(Path.Combine(home, "data"));
+            mail = new Post(Path.Combine(home, "data"));
             diary = new Diary(Path.Combine(home, "data"));
             updater = new Updater(home, Application.ExecutablePath, Assembly.GetExecutingAssembly().GetName().Version);
             updater.Swapped = delegate { ui.BeginInvoke((Action)HandOver); };

@@ -6,6 +6,22 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **Start with the [guide](GUIDE.md).** It covers what the person can ask you for, how to send it to Case Desk, and what to keep out of the chat.
 
+## 2.8 (30 December 2026)
+
+**More than one email account.** If a client company gives you your own address there, add it under **Settings > Email** and choose the company. You can keep several.
+
+- **Outlook:** click **Use Outlook** and pick the account. It needs no password. It works with classic Outlook, on the same computer, while Outlook is open. The new Outlook can't be read by other programs.
+- **Gmail:** each Gmail account needs its own app password, as before. The one you already have stays connected.
+- **Just add an address** is for an account Case Desk can't check. It still tells you when to send from it.
+
+Case Desk only looks at who sent each email, the subject and the time. It doesn't read or send emails. Outlook may ask whether to allow it.
+
+**Send from the right address.** Chase messages, interview confirmations and template emails now say which address to use for that client, and templates put it in the investigator's email blank. **Open in email** still opens your usual email program, so check the From line before sending.
+
+**Emails find their case more often.** If an email could be about cases for two companies, the account it came to settles it. **Open in Outlook** or **Open in Gmail** goes to the right place.
+
+**For the AI assistant:** `send from: name@company.example`, under a `case` line, sets the person's own address for that case's client. Only send one they gave you. `jobs.txt` says **Send emails from: my address at that client** on cases that have one, without showing the address. Remind them of it when you write an email.
+
 ## 2.7 (30 December 2026)
 
 **Case questions.** A case now asks its state, physical or mental health, cross-border or not, and employee, contractor or sole trader. The answers add the right jobs and reminders, and you can change them later under **Edit case details**. Finished jobs stay ticked.
