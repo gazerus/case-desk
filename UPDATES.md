@@ -6,6 +6,16 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **Start with the [guide](GUIDE.md).** It covers what the person can ask you for, how to send it to Case Desk, and what to keep out of the chat.
 
+## 2.5 (30 December 2026)
+
+**Version checks happen by themselves.**
+
+- **Case Desk:** it looks for a new version when it starts and every 3 hours. When there is one, a message pops up near the clock once a day in working hours, and **Update now** shows at the top of every page. Nothing installs until that's clicked.
+- **Vibe:** Case Desk checks that Vibe is new enough and set up to tell speakers apart. If something's missing, it says what to do before a recording is waiting. **Not now** hides the message. Settings shows how things stand.
+- It can only check while its icon is showing near the clock.
+
+**For the AI assistant:** they no longer need to check for updates by hand. This version still has to be installed the old way: **Settings > Check for updates > Update now**.
+
 ## 2.4 (30 December 2026)
 
 **Transcribe a recording with Vibe.** Click **Transcribe a recording** on the case, pick the recording, and Case Desk gets Vibe to type it up. Or just ask Claude.

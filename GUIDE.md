@@ -1,6 +1,6 @@
 # Case Desk guide for an AI assistant
 
-For Claude, or another assistant, helping someone who uses Case Desk for investigation work. It is correct for **version 2.4**. Anything newer in the [update log](UPDATES.md) replaces what this says. This page is public, so every name and number in it is made up.
+For Claude, or another assistant, helping someone who uses Case Desk for investigation work. It is correct for **version 2.5**. Anything newer in the [update log](UPDATES.md) replaces what this says. This page is public, so every name and number in it is made up.
 
 ## How to work with the person
 
@@ -75,14 +75,14 @@ If something private is pasted by mistake, say so straight away, don't repeat it
 - **After an interview:** click it in Meetings & Deadlines > tick **Interview complete** > say if a follow-up is needed. The next job is due 2 weekdays later.
 - **Time:** **Start timer** on the job, then **Stop and save**.
 - **Without you:** a case has **Make a document** and **Put a file away**, and some jobs have **Write it**.
-- **Update:** Settings > Check for updates > Update now. **Back up:** Settings > Save a backup.
+- **Update:** Case Desk looks for new versions by itself. Click **Update now** when it appears at the top of the page. To look straight away: Settings > Check for updates. **Back up:** Settings > Save a backup.
 - **Undo** shows for a few seconds after a change.
 
 ## If something looks wrong
 
 - **Wrong templates:** Make a document > **Use another folder**. Case Desk looks for a Templates folder near the case, and remembers one for each client company.
 - **"Case Desk doesn't know where this case's folder is":** click **Set its folder** and paste the address from File Explorer.
-- **Vibe isn't found, or can't tell speakers apart:** they need Vibe 3.1.11 or newer. In Vibe, turn on **Recognize speakers** and transcribe something short once. If Case Desk still can't find it, it lets them say where Vibe is.
+- **Vibe isn't found, or can't tell speakers apart:** Case Desk checks this by itself, and Settings shows what's missing. They need Vibe 3.1.11 or newer. In Vibe, turn on **Recognize speakers** and transcribe something short once. If Case Desk still can't find it, it lets them say where Vibe is.
 - **A file won't move:** close it in Word first.
 - **Gmail stops connecting:** changing the Google password cancels the app password, so a new one is needed.
 - **Windows blocks the app:** it isn't signed, and Smart App Control has no way to allow one app.

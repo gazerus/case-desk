@@ -52,6 +52,42 @@ namespace CaseDesk
 
         void Sweep() { try { if (Directory.Exists(scratch)) Directory.Delete(scratch, true); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
 
+        class Unready : IOException { public readonly string What; public Unready(string what, string why) : base(why) { What = what; } }
+        class Kit { public string exe, folder, model, voices; public Dictionary<string, object> set; }
+
+        /// Everything Vibe needs before it can type up an interview, or what is missing. Only looks at what is on this computer.
+        Kit Ready(string told)
+        {
+            var k = new Kit { exe = Find(told), set = Settings() };
+            k.folder = Due.S(k.set, "models_folder"); if (k.folder == "" || !Directory.Exists(k.folder)) k.folder = models;
+            k.model = Due.S(k.set, "model.path"); if (k.model == "") k.model = Due.S(k.set, "prefs_model_path");
+            if (k.model == "" || !File.Exists(k.model)) throw new Unready("model", "Vibe hasn't been set up yet. Open Vibe, transcribe something short once so it has what it needs, then try again.");
+            string now = Path.Combine(k.folder, "nemotron-3-diarization-Q8_0.gguf"), before = Path.Combine(k.folder, "diar_streaming_sortformer_4spk-v2.q8_0.gguf"); k.voices = File.Exists(now) ? now : File.Exists(before) ? before : "";
+            if (k.voices == "") throw new Unready("voices", "Vibe isn't set up to tell speakers apart yet. Open Vibe, turn on Recognize speakers, transcribe something short once, then try again.");
+            return k;
+        }
+
+        static Version Number(string exe)
+        {
+            try { var v = FileVersionInfo.GetVersionInfo(Path.Combine(Path.GetDirectoryName(exe), "vibe.exe")); if (v.FileMajorPart > 0) return new Version(v.FileMajorPart, v.FileMinorPart, v.FileBuildPart); }
+            catch (IOException) { } catch (ArgumentException) { }
+            return null;
+        }
+
+        /// Looked at by itself, so a problem shows up before a recording is waiting. "what" is ok, none, old, model or voices.
+        Dictionary<string, object> Check(string told)
+        {
+            var r = new Dictionary<string, object> { { "what", "ok" }, { "why", "" }, { "version", "" } };
+            try
+            {
+                var v = Number(Find(told)); if (v != null) r["version"] = v.ToString();
+                if (Path.GetFileName(Ready(told).voices).StartsWith("diar_") && v != null && v >= new Version(3, 3, 4)) throw new Unready("voices", Again);
+            }
+            catch (Unready e) { r["what"] = e.What; r["why"] = e.Message; }
+            return r;
+        }
+        const string Again = "Vibe has been updated and needs one more download to tell speakers apart. Open Vibe, transcribe something short once with Recognize speakers on, then try again.";
+
         string Find(string told)
         {
             bool old = false; var look = new List<string>(); told = (told ?? "").Trim().Trim('"');
@@ -63,7 +99,7 @@ namespace CaseDesk
                 string at = Path.Combine(d, Exe); if (File.Exists(at)) return at;
                 if (File.Exists(Path.Combine(d, "vibe.exe"))) old = true;
             }
-            throw new IOException(old ? "This Vibe is an older version that Case Desk can't use. Open Vibe, update it, then try again." : "Case Desk can't find Vibe on this computer.");
+            throw new Unready(old ? "old" : "none", old ? "This Vibe is an older version that Case Desk can't use. Open Vibe, update it, then try again." : "Case Desk can't find Vibe on this computer.");
         }
 
         Dictionary<string, object> Settings()
@@ -78,6 +114,7 @@ namespace CaseDesk
             switch (Due.S(o, "do"))
             {
                 case "state": break;
+                case "check": return Check(Due.S(o, "vibe"));
                 case "start": Start(Due.S(o, "path"), Due.S(o, "caseId"), Due.S(o, "name"), Due.S(o, "vibe")); break;
                 case "lines": lock (gate) { if (job == null || Due.S(job, "state") != "done") throw new IOException("That transcript isn't ready."); return new Dictionary<string, object>(job); }
                 case "stop":
@@ -99,12 +136,7 @@ namespace CaseDesk
             path = (path ?? "").Trim().Trim('"');
             if (path == "" || path.StartsWith("\\\\") || path.StartsWith("//") || path.IndexOfAny(Path.GetInvalidPathChars()) >= 0 || !Path.IsPathRooted(path) || !File.Exists(path)) throw new IOException("That recording isn't on this computer.");
             if (Array.IndexOf(Kinds, Path.GetExtension(path).ToLowerInvariant()) < 0) throw new IOException("That isn't a sound or video recording.");
-            string exe = Find(told); var set = Settings();
-            string folder = Due.S(set, "models_folder"); if (folder == "" || !Directory.Exists(folder)) folder = models;
-            string model = Due.S(set, "model.path"); if (model == "") model = Due.S(set, "prefs_model_path");
-            if (model == "" || !File.Exists(model)) throw new IOException("Vibe hasn't been set up yet. Open Vibe, transcribe something short once so it has what it needs, then try again.");
-            string now = Path.Combine(folder, "nemotron-3-diarization-Q8_0.gguf"), before = Path.Combine(folder, "diar_streaming_sortformer_4spk-v2.q8_0.gguf"), voices = File.Exists(now) ? now : File.Exists(before) ? before : "";
-            if (voices == "") throw new IOException("Vibe isn't set up to tell speakers apart yet. Open Vibe, turn on Recognize speakers, transcribe something short once, then try again.");
+            var k = Ready(told);
             lock (gate)
             {
                 if (job != null && Due.S(job, "state") == "busy") throw new IOException("Case Desk is already transcribing a recording. Wait for it to finish, or stop it first.");
@@ -112,7 +144,7 @@ namespace CaseDesk
                 var f = new FileInfo(path);
                 job = new Dictionary<string, object> { { "state", "busy" }, { "stage", "starting" }, { "progress", 0 }, { "path", path }, { "file", f.Name }, { "caseId", caseId }, { "name", name }, { "error", "" } };
             }
-            var mine = job; var t = new Thread(delegate() { Work(mine, exe, set, folder, model, voices); }); t.IsBackground = true; t.Start();
+            var mine = job; var t = new Thread(delegate() { Work(mine, k.exe, k.set, k.folder, k.model, k.voices); }); t.IsBackground = true; t.Start();
         }
 
         class Trouble : Exception { public readonly string Code; public Trouble(string code, string why) : base(why) { Code = code; } }
@@ -207,7 +239,7 @@ namespace CaseDesk
                 try
                 {
                     ready.WaitOne(60000); if (port <= 0) throw new Trouble("gone", "Vibe didn't start. Open Vibe to check it works, then try again.");
-                    if (Path.GetFileName(voices).StartsWith("diar_") && Newer(version)) throw new Trouble("", "Vibe has been updated and needs one more download to tell speakers apart. Open Vibe, transcribe something short once with Recognize speakers on, then try again.");
+                    if (Path.GetFileName(voices).StartsWith("diar_") && Newer(version)) throw new Trouble("", Again);
                     string root = "http://127.0.0.1:" + port;
                     bool vad = model.EndsWith(".gguf", StringComparison.OrdinalIgnoreCase); // Vibe's newer kinds of model need a second small one, which finds the speech
                     try { var m = Post(root + "/v1/models/metadata", new Dictionary<string, object> { { "path", model } }); object cap; if (m != null && m.TryGetValue("capabilities", out cap) && cap is Dictionary<string, object>) vad = Is((Dictionary<string, object>)cap, "requires_vad"); } catch (Trouble e) { if (e.Code == "gone") throw; }

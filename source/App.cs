@@ -12,7 +12,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Case Desk")]
 [assembly: AssemblyProduct("Case Desk")]
-[assembly: AssemblyVersion("2.4.0.0")]
+[assembly: AssemblyVersion("2.5.0.0")]
 
 namespace CaseDesk
 {
@@ -217,6 +217,12 @@ namespace CaseDesk
                 icon.ShowBalloonTip(15000, "Case Desk", MailText(newReplies, newOther), ToolTipIcon.None);
                 newReplies.Clear(); newOther.Clear(); return; // anything due is mentioned a minute later
             }
+            try
+            {
+                var told = Told(file, day); string fresh = updater.Notice(told);
+                if (fresh != "") { File.WriteAllLines(file, told.ToArray()); icon.ShowBalloonTip(20000, "Case Desk", fresh, ToolTipIcon.None); return; }
+            }
+            catch (IOException) { } catch (UnauthorizedAccessException) { }
             try
             {
                 Due due = Due.Find(store.Read(), now);

@@ -22,7 +22,7 @@ namespace CaseDesk
         // Where new versions are published. The check asks for one small file and sends nothing about the cases or the person.
         const string Site = "https://raw.githubusercontent.com/gazerus/case-desk/main/";
         const int MaxSize = 20 * 1024 * 1024;
-        readonly string site; readonly RemoteCertificateValidationCallback check; DateTime looked = DateTime.MinValue;
+        readonly string site; readonly RemoteCertificateValidationCallback check; DateTime looked = DateTime.MinValue; bool missed;
         volatile string latest = "", news = "";
         /// Called once the new version is in place, to hand over to it.
         public Action Swapped;
@@ -31,22 +31,29 @@ namespace CaseDesk
         public Updater(string homeFolder, string exePath, Version now) : this(homeFolder, exePath, now, Path.Combine(System.Runtime.InteropServices.RuntimeEnvironment.GetRuntimeDirectory(), "csc.exe"), "", Modulus, Site, null) { }
         public Updater(string homeFolder, string exePath, Version now, string csc, string run, string key, string from, RemoteCertificateValidationCallback c) { home = homeFolder; exe = exePath; current = now; compiler = csc; runner = run; modulus = key; site = from; check = c; }
 
-        public string Json() { return new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(new Dictionary<string, object> { { "version", Current }, { "latest", latest }, { "news", news }, { "checked", looked == DateTime.MinValue ? "" : looked.ToLocalTime().ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) } }); }
+        public string Json() { return new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(new Dictionary<string, object> { { "version", Current }, { "latest", latest }, { "news", news }, { "missed", missed }, { "checked", looked == DateTime.MinValue ? "" : looked.ToLocalTime().ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) } }); }
 
-        /// Looks for a newer version, twice a day at most unless asked. Returns "" or why it could not find out.
+        /// Looks for a newer version when the app starts and every 3 hours after that, or when asked. Returns "" or why it could not find out.
         public string Look(bool now)
         {
-            if (!now && (DateTime.UtcNow - looked).TotalHours < 12) return "";
+            if (!now && (DateTime.UtcNow - looked).TotalHours < 3) return "";
             try
             {
                 var o = Due.Parse(Get("latest.json", 10000)) as Dictionary<string, object>; Version v; object n;
-                if (o == null || !o.ContainsKey("version") || !Version.TryParse(o["version"] as string, out v)) return "The answer from GitHub was not readable.";
-                looked = DateTime.UtcNow;
+                if (o == null || !o.ContainsKey("version") || !Version.TryParse(o["version"] as string, out v)) { missed = true; return "The answer from GitHub was not readable."; }
+                looked = DateTime.UtcNow; missed = false;
                 bool newer = v.CompareTo(new Version(current.Major, current.Minor)) > 0;
                 news = newer && o.TryGetValue("news", out n) ? n as string ?? "" : ""; latest = newer ? v.ToString(2) : "";
                 return "";
             }
-            catch (IOException e) { return e.Message; }
+            catch (IOException e) { missed = true; return e.Message; }
+        }
+
+        /// The pop-up for a new version, or "" if there isn't one or it has been mentioned today.
+        public string Notice(ICollection<string> told)
+        {
+            string v = latest; if (v == "" || told.Contains("version " + v)) return "";
+            told.Add("version " + v); return "Case Desk " + v + " is ready. Click here, then Update now.";
         }
 
         public string InstallLatest()
