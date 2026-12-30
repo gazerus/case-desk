@@ -251,7 +251,11 @@ const after=i=>{const a=item(i.after);return a&&!a.done?ttl(a):'All interviews c
 const nm=v=>v.who+(v.follow?' (follow-up)':'');
 const ttl=i=>{const v=i.iv&&theIv(i.iv);return v&&v.who!==i.person?`${i.title}: ${v.who}`:i.title};
 /* makes a change, then starts the clock on anything it has just freed up. Returns what became ready. */
-function change(fn){const held=S.items.filter(i=>!i.done&&locked(i));fn();const free=held.filter(i=>S.items.includes(i)&&!i.done&&!locked(i));free.forEach(startWait);return free}
+function change(fn){const held=S.items.filter(i=>!i.done&&locked(i));fn();const free=held.filter(i=>S.items.includes(i)&&!i.done&&!locked(i));free.forEach(startWait);free.forEach(i=>{const a=item(i.after);if(i.k==='st'&&a?.k==='int'&&!i.due)i.due=soonAfter(theIv(a.iv))});return free}
+/* what comes after an interview is due 2 weekdays later, counted from the day it was held; public holidays count as weekdays here */
+const soonAfter=v=>{const held=S.items.some(i=>i.iv===v.id&&i.k==='int'&&i.done);let d=v.at&&(!held||v.at<=today())?v.at:today();for(let n=2;n;){d=plus(d,1);if(day(d).getDay()%6)n--}return d};
+/* the interview is open again or has a follow-up, so its automatic date goes; one typed in stays */
+const dropSoon=(i,v)=>{if(i&&!i.done&&i.due===soonAfter(v))i.due=''};
 const hit=c=>!q||[c.ref,c.worker,c.client,c.employer,c.employerContact,c.type,...S.items.filter(i=>i.caseId===c.id).map(i=>i.person)].join(' ').toLowerCase().includes(q);
 const byDate=k=>(a,b)=>(a[k]||'9').localeCompare(b[k]||'9')||(theCase(a.caseId).due||'9').localeCompare(theCase(b.caseId).due||'9');
 const mine=()=>S.items.filter(i=>isOpen(i)&&i.who==='me'&&!locked(i)).sort(byDate('due'));
@@ -727,6 +731,7 @@ function ivFollows(i){
 function setIv(id,n){
   const v=theIv(id),a=S.items.filter(i=>i.iv===id),c=theCase(v.caseId);snap();
   change(()=>{
+    if(!n)dropSoon(a.find(i=>i.k==='st'),v);
     const upto={0:-1,1:2,2:2,3:4}[n];
     for(const i of a){const z=IVSTEPS.findIndex(s=>s[0]===i.k);if(z<0){if(n!==2&&!i.done)i.done=today()}else if(z<=upto){if(!i.done)i.done=today()}else if(n<2&&i.done&&z>=2)i.done=''}
     if(n===2&&!a.some(i=>i.k==='again'&&!i.done))S.items.push(newItem(c.id,{title:'Reclarify a few points',kind:'Phone call',k:'again',iv:id,stage:2}));
@@ -751,16 +756,16 @@ const act={
   view(id){view=id;draw();scrollTo(0,0)}, close(){shut()}, closed(){showClosed=!showClosed;draw()},
   newcase(){pNew()}, newitem(id){pItem('',id)}, case(id){pCase(id)}, item(id){pItem(id)}, chase(id){pChase(id)}, settings(){pSettings()},
   done(id,el){const i=item(id);finish(id,el.dataset.stay);if(i.k==='int'&&i.iv&&theIv(i.iv)&&!el.dataset.stay)pPrep(i.iv)},
-  nofollow(id){const v=theIv(id),i=S.items.find(i=>i.iv===id&&i.k==='st'&&!i.done&&!locked(i))||S.items.find(i=>i.iv===v.from&&i.k==='st'&&!i.done&&!locked(i));shut();toast(i?`"${ttl(i)}" is now on the to-do list for this case.`:'No follow-up needed.',`<button data-act="case" data-id="${esc(v.caseId)}">Open case</button>`)},
+  nofollow(id){const v=theIv(id),i=S.items.find(i=>i.iv===id&&i.k==='st'&&!i.done&&!locked(i))||S.items.find(i=>i.iv===v.from&&i.k==='st'&&!i.done&&!locked(i));shut();toast(i?`"${ttl(i)}" is now on the to-do list for this case${i.due?', due '+when(i.due):''}.`:'No follow-up needed.',`<button data-act="case" data-id="${esc(v.caseId)}">Open case</button>`)},
   follow(id){
     const old=theIv(id),c=theCase(old.caseId),find=k=>S.items.find(i=>i.iv===id&&i.k===k),st=find('st'),sign=find('sign');snap();
     const [v,all]=buildIv(c,old.who,S.items.find(i=>i.iv===id&&i.contact)?.contact||''),by=k=>all.find(i=>i.k===k);v.follow=true;v.from=id;v.how=old.how;
     const NEW={ask:'Schedule the follow-up interview',q:'Write the follow-up questions',int:'Hold the follow-up interview',st:'Update the statement',sign:'Signed updated statement'};
     // a statement that is still to be written or signed waits for the follow-up; one already finished gets an update step
-    const keep=['ask','q','int',...(!st||st.done?['st']:[]),...((!st||st.done)&&(!sign||sign.done)?['sign']:[])],add=all.filter(i=>keep.includes(i.k));add.forEach(i=>i.title=NEW[i.k]);Object.assign(by('ask'),{who:'me',person:''}); // hers to schedule, so it is a to-do and not something to chase
+    const keep=['ask','q','int',...(!st||st.done?['st']:[]),...((!st||st.done)&&(!sign||sign.done)?['sign']:[])],add=all.filter(i=>keep.includes(i.k));add.forEach(i=>i.title=NEW[i.k]);Object.assign(by('ask'),{who:'me',person:'',due:soonAfter(old)});dropSoon(st,old); // hers to schedule, so it is a to-do and not something to chase
     change(()=>{S.ivs.push(v);S.items.push(...add);if(st&&!st.done)st.after=by('int').id;else if(sign&&!sign.done)sign.after=by('st').id});
-    syncStage(c.id,1);syncStage(c.id,2);save();draw();shut();toast('Scheduling the follow-up is now on the to-do list for this case.',undoBtn)},
-  undone(id){const i=item(id);snap();i.done='';ivFollows(i);syncAll(i.caseId,i.stage);save();draw();pCase(i.caseId);toast('Back on the list.',undoBtn)},
+    syncStage(c.id,1);syncStage(c.id,2);save();draw();shut();toast(`Scheduling the follow-up is now on the to-do list for this case, due ${when(by('ask').due)}.`,undoBtn)},
+  undone(id){const i=item(id);snap();if(i.k==='int'&&i.iv)dropSoon(S.items.find(x=>x.after===i.id&&x.k==='st'),theIv(i.iv));i.done='';ivFollows(i);syncAll(i.caseId,i.stage);save();draw();pCase(i.caseId);toast('Back on the list.',undoBtn)},
   stage(id,el){const c=theCase(id),n=+el.dataset.n,open=inStage(c,n).filter(i=>!i.done).length;
     if(c.stages[n]){snap();c.stages[n]=false;save();draw();pCase(id);toast('Stage reopened.',undoBtn)}else if(open)askStage(c,n,open);else act.stage2(id,el)},
   stage2(id,el){const c=theCase(id),n=+el.dataset.n;snap();change(()=>{const a=inStage(c,n).filter(i=>!i.done);a.forEach(i=>i.done=today());a.forEach(ivFollows);if(n===2)ivs(id).forEach(v=>v.state=3)});if(n!==2)syncStage(id,2);c.stages[n]=true;save();draw();pCase(id);toast(`${STAGES[n]} complete.`,undoBtn)},
