@@ -6,7 +6,7 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **Start with the [guide](GUIDE.md).** It covers what the person can ask you for, how to send it to Case Desk, and what to keep out of the chat.
 
-## 3.29 (1 January 2027)
+## 3.29 (2 January 2027)
 
 **A short note on what each file is.** Open a case > **Case files**. Each file now has a note under its name, such as "Questions the insurer wants answered". The file itself is never renamed.
 
