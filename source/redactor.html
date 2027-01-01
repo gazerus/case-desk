@@ -29198,7 +29198,7 @@ const sameLast=(a,b)=>{a=letters(a);b=letters(b);return!!a&&!!b&&(a===b||a.lengt
 // Names that might be one person said two ways. The person using the tool answers.
 function suggest(items,state){const cho=state.choice,out=[],T=[];
   for(const e of state.entities)if(e.kind==='person'){const p=e.forms[0].v.replace(/^(?:mr|mrs|ms|miss|dr)\.?\s+/i,'').split(' ');T.push({link:'#'+e.id,label:e.forms[0].v,first:p[0],last:p.length>1?p[p.length-1]:'',alts:e.forms.filter(f=>/^ALT/.test(f.suf)).map(f=>f.v)})}
-  const seen=new Set(),ks=[];for(const x of items){if(!x.hide||x.ent||x.near&&!(cho[x.key]||{}).notsame||x.auto||seen.has(x.key))continue;const w=x.key.split(' ');if(!(x.ty==='PERSON'||x.ty==='WITNESS'||x.ty==='SUPERVISOR'||x.ty==='OTHER'&&w.length===1&&NICKS.has(w[0]))||w.length>3)continue;seen.add(x.key);ks.push({key:x.key,v:x.v,w})}
+  const seen=new Set(),ks=[];for(const x of items){if(!x.hide||x.ent||x.near&&!(cho[x.key]||{}).notsame||x.auto||seen.has(x.key))continue;const w=x.key.split(' ');if(!(x.ty==='PERSON'||x.ty==='WITNESS'||x.ty==='REP'||x.ty==='STAFF'||x.ty==='SUPERVISOR'||x.ty==='OTHER'&&w.length===1&&NICKS.has(w[0]))||w.length>3)continue;seen.add(x.key);ks.push({key:x.key,v:x.v,w})}
   ks.sort((a,b)=>(b.w.length>1)-(a.w.length>1));
   for(const k of ks){const c=cho[k.key]||{};const one=k.w.length===1,f=k.w[0],l=one?'':k.w[k.w.length-1];
     if(!c.link&&!c.same&&!c.notlink){const cands=T.filter(t=>t.link!==k.key&&(one?(sameFirst(f,t.first)||sameLast(f,t.last)||t.alts.some(a=>sameFirst(f,a))):t.last?sameFirst(f,t.first)&&sameLast(l,t.last):sameFirst(f,t.first)));if(cands.length)out.push({key:k.key,v:k.v,cands:cands.slice(0,4).map(t=>({link:t.link,label:t.label}))});if(cands.length)continue}
@@ -29336,7 +29336,7 @@ function parse(text,ai,sheet,opts){opts=opts||{};
     if(/^(?:PERSON|PLACE)$/.test(x.type)&&!text.slice(s,e).split(' ').some(w=>ORGW.has(norm(w))||/^(?:PTY|LTD|P\/L|MOUNT|MT|NORTH|SOUTH|EAST|WEST|PORT|LAKE|POINT)$/.test(w)))continue;
     out.splice(0,out.length,...out.filter(y=>y===x||y.e<=s||y.s>=e));Object.assign(x,{s,e,type:/^(?:PLACE|PERSON|OTHER)$/.test(x.type)?'ORG':x.type});x.key=norm(text.slice(s,e)).replace(/\s+/g,' ');i=out.indexOf(x)}
   // whose title it is, where the words beside it say so plainly. Anything less than plain is asked about
-  {const per=out.filter(x=>x.ent?x.ent.kind==='person':/^(?:PERSON|WITNESS|SUPERVISOR)$/.test(x.type)),row=t=>{const a=sheet.entities.filter(e=>e.type===t);return a.length===1?a[0]:null};
+  {const per=out.filter(x=>x.ent?x.ent.kind==='person':/^(?:PERSON|WITNESS|REP|STAFF|SUPERVISOR)$/.test(x.type)),row=t=>{const a=sheet.entities.filter(e=>e.type===t);return a.length===1?a[0]:null};
    for(const x of out)if(x.type==='JOB'){const ref=p=>p.ent?'#'+p.ent.id:p.key,q=/^[^.?!\n]*\?/.test(text.slice(x.e)),own=/^['’]s\b/.test(text.slice(x.e,x.e+3));if(own)continue;
      const n=per.find(p=>p.s>=x.e&&p.s-x.e<50),b=per.filter(p=>p.e<=x.s&&x.s-p.e<40).pop();
      if(n){const g=text.slice(x.e,n.s),tail=text.slice(n.e,n.e+3);if(!/^['’]s/.test(tail)){if(!q&&/^(?: | (?:is|was|named|called|was called|is called|was named) (?:a (?:bloke|guy|man|woman|lady) (?:named|called) )?)(?:(?:Mr|Mrs|Ms|Miss|Dr|Doctor)\.? )?$/.test(g))x.of=ref(n);else if(/^(?:, ?| (?:is|was|named|called) | )(?:(?:Mr|Mrs|Ms|Miss|Dr|Doctor)\.? )?$/.test(g))x.may=ref(n)}}
@@ -29350,7 +29350,7 @@ const isPlain=s=>s.split(/[^A-Za-z0-9']+/).filter(Boolean).every(w=>/^[a-z]/.tes
 const MULTI=new RegExp(`(?<![A-Za-z])(?:${L.multi.split('|').sort((a,b)=>b.length-a.length).join('|')})(?![A-Za-z])`,'gi');
 
 // People sheet -> entities with forms
-function entity(row,id){const kind=['WORKER','WITNESS','SUPERVISOR','INVESTIGATOR','DOCTOR','FAMILY','PERSON'].includes(row.type)?'person':'thing';
+function entity(row,id){const kind=['WORKER','WITNESS','REP','STAFF','SUPERVISOR','INVESTIGATOR','DOCTOR','FAMILY','PERSON'].includes(row.type)?'person':'thing';
   const full=row.value.trim().replace(/\s+/g,' ');const forms=[{suf:'',v:full}];const has=v=>forms.some(f=>norm(f.v)===norm(v));
   if(kind==='person'){const p=full.replace(/^(?:mr|mrs|ms|miss|dr)\.?\s+/i,'').split(' ');if(p.length>1){if(p.length>2){const s=p[0]+' '+p[p.length-1];if(!has(s))forms.push({suf:'SHORT',v:s})}
       if(!has(p[0]))forms.push({suf:'FIRST',v:p[0],weak:1});if(!has(p[p.length-1]))forms.push({suf:'LAST',v:p[p.length-1],weak:1});p.slice(1,-1).forEach((x,i)=>{if(x.length>1&&!has(x))forms.push({suf:'MIDDLE'+(i||''),v:x,weak:1})});
@@ -29369,7 +29369,7 @@ function build(text,parsed,state){ // state: {entities,choice:{key:{hide,type,sa
   // one type per wording: most common wins
   const votes={};for(const x of sp)if(!x.ent){const v=votes[x.key]=votes[x.key]||{};const w=x.type==='OTHER'?.1:1;v[x.type]=(v[x.type]||0)+w}
   const people=[];const splitName=k=>k.split(' ');
-  for(const k in votes){const c=cho[k]||{};const ty=c.type||Object.entries(votes[k]).sort((a,b)=>b[1]-a[1])[0][0];votes[k].t=ty;if(ty==='PERSON'&&/ /.test(k)&&c.hide!==false&&!c.same)people.push(k)}
+  for(const k in votes){const c=cho[k]||{};const ty=c.type||Object.entries(votes[k]).sort((a,b)=>b[1]-a[1])[0][0];votes[k].t=ty;if(/^(?:PERSON|WITNESS|REP|STAFF|SUPERVISOR)$/.test(ty)&&/ /.test(k)&&c.hide!==false&&!c.same)people.push(k)}
   for(const e of ents)if(e.kind==='person')e.forms.forEach(f=>{});
   // Who a title belongs to: an answer for this one, what the words say, an answer for all of them, or someone with no name who gets a code of their own
   const own=can=>'job:'+(state.src||'')+'|'+can,jobs=state.jobs||{},jobOwner=x=>{const at=(state.jobAt||{})[x.s+'|'+x.key];return at||x.of||jobs[x.grp]||''};
@@ -29392,7 +29392,7 @@ function build(text,parsed,state){ // state: {entities,choice:{key:{hide,type,sa
     const code=disp(`[${id}${suf}]`);const v=text.slice(x.s,x.e);if(!state.key[code]||(!cap(state.key[code])&&cap(v)))state.key[code]=ty==='PERSON'?asName(v):v;return code};
   const idFor=(k,T)=>{let id=state.codes[k];if(!id||(cho[k]||{}).type&&!id.startsWith(cho[k].type+'-')){state.counts[T]=(state.counts[T]||0)+1;id=state.codes[k]=`${T}-${state.counts[T]}`}return id};
   state.nicks=state.nicks||{};
-  const codeOf=(e,f)=>{if(ROLE[e.type])return roleCode('#'+e.id,e.type,f.v);let id=state.codes['#'+e.id];if(!id){state.counts[e.type]=(state.counts[e.type]||0)+1;id=state.codes['#'+e.id]=`${e.type}-${state.counts[e.type]}`}const code=`[${id}${f.suf?'-'+f.suf:''}]`;state.key[code]=f.v;return code};
+  const codeOf=(e,f)=>{if(ROLE[e.type])return roleCode('#'+e.id,e.type,f.v);let id=state.codes['#'+e.id];if(!id||id.split('-')[0]!==e.type){state.counts[e.type]=(state.counts[e.type]||0)+1;id=state.codes['#'+e.id]=`${e.type}-${state.counts[e.type]}`}const code=`[${id}${f.suf?'-'+f.suf:''}]`;state.key[code]=f.v;return code};
   let out='',pos=0;const items=[];
   for(const x of sp){if(x.e<=pos)continue;if(x.s<pos){x.s=pos;x.ent=null;x.form=null;x.key=norm(text.slice(x.s,x.e))}const c=cho[x.key]||{},isT=!x.ent&&votes[x.key]&&votes[x.key].t==='JOB';if(isT){x.job=1;x.can=jobOf(x.key);x.grp=x.can+(x.may?'@'+x.may:'')}const o=state.once[x.s+'|'+x.key];const hide=o!==undefined?o:(c.hide!==undefined?c.hide:!(isT&&jobOwner(x)==='leave'));
     x.hide=hide;x.code=hide?codeFor(x):null;x.v=text.slice(x.s,x.e);items.push(x);out+=text.slice(pos,x.s)+(hide?x.code:x.v);pos=x.e}
@@ -29421,7 +29421,7 @@ if(typeof module!=='undefined')module.exports={makeEngine};
 </script>
 <script>const $=s=>document.querySelector(s),el=(t,p={},...c)=>{const e=document.createElement(t);for(const k in p)k==='class'?e.className=p[k]:k.startsWith('on')?e.addEventListener(k.slice(2),p[k]):e[k]=p[k];e.append(...c);return e};
 const E=makeEngine(JSON.parse($('#lists').textContent));
-const TYPES={WORKER:'Worker (claimant)',WITNESS:'Witness',SUPERVISOR:'Supervisor or boss',FAMILY:'Family member',DOCTOR:'Doctor or treater',INVESTIGATOR:'Investigator',PERSON:'Other person',EMPLOYER:'Employer or business',PICO:'PI company',INSURER:'Insurance company',LAWFIRM:'Law firm',CLINIC:'Medical clinic or hospital',PLACE:'Place',NUMBER:'Claim or other number',OTHER:'Something else'};
+const TYPES={WORKER:'Worker (claimant)',WITNESS:'Witness',REP:'Employer Rep',STAFF:'PI Company Staff',SUPERVISOR:'Supervisor or boss',FAMILY:'Family member',DOCTOR:'Doctor or treater',INVESTIGATOR:'Investigator',PERSON:'Other person',EMPLOYER:'Employer or business',PICO:'PI company',INSURER:'Insurance company',LAWFIRM:'Law firm',CLINIC:'Medical clinic or hospital',PLACE:'Place',NUMBER:'Claim or other number',OTHER:'Something else'};
 const LABEL={PI:'PI company',INSURANCE:'Insurance company',LAW:'Law firm',MEDICAL:'Medical clinic',JOB:'Job title',ORG:'Business',ADDRESS:'Address',DATE:'Date',TIME:'Time',AGE:'Age',AMOUNT:'Money',EMAIL:'Email',WEB:'Web',CODE:'Code / rego / spelling',PERSON:'Person',PLACE:'Place',NUMBER:'Number',OTHER:'Not sure',DETAIL:'Clue'};
 const fresh=()=>({entities:[],choice:{},once:{},manual:{},clue:{},codes:{},counts:{},key:{},ok:{},nicks:{},jobs:{},jobAt:{},src:''});
 let st=fresh(),text='',parsed=null,built=null,aiReady=false,dirty=false,idSeq=1;
@@ -29551,7 +29551,7 @@ const refreshGo=()=>$('#go').disabled=!aiReady||!$('#src').value.trim();
 async function go(){text=$('#src').value.replace(/\r\n?/g,'\n').normalize('NFC');$('#go').disabled=true;const bar=$('#bar');bar.hidden=false;bar.value=0;try{
   st.entities=rows().map(r=>E.entity(r,r.id));st.once={};st.jobAt={};const v=E.variant(text);const ai=await readAll(text,v,p=>bar.value=p);
   parsed=E.parse(text,ai,{entities:st.entities},{doc:claim});$('#read').checked=false;dirty=true;$('#check').hidden=false;render();$('#check').scrollIntoView({behavior:'smooth'})}catch(x){say('Something went wrong, nothing was hidden: '+x.message,1);$('#check').hidden=true}bar.hidden=true;refreshGo()}
-const owners=()=>{const o=st.entities.filter(e=>e.kind==='person').map(e=>['#'+e.id,e.forms[0].v]),seen=new Set();for(const i of built.items)if(!i.ent&&!i.linked&&!i.auto&&!i.job&&i.hide&&/^(?:PERSON|WITNESS|SUPERVISOR)$/.test(i.ty)&&!(st.choice[i.key]||{}).same&&!seen.has(i.key)){seen.add(i.key);o.push([i.key,i.v])}return o};
+const owners=()=>{const o=st.entities.filter(e=>e.kind==='person').map(e=>['#'+e.id,e.forms[0].v]),seen=new Set();for(const i of built.items)if(!i.ent&&!i.linked&&!i.auto&&!i.job&&i.hide&&/^(?:PERSON|WITNESS|REP|STAFF|SUPERVISOR)$/.test(i.ty)&&!(st.choice[i.key]||{}).same&&!seen.has(i.key)){seen.add(i.key);o.push([i.key,i.v])}return o};
 const setC=(k,o)=>{st.choice[k]=Object.assign({},st.choice[k],o);render()};
 function render(){built=E.build(text,parsed,st);const v=$('#view');v.replaceChildren();const safe=$('#safe').checked;
  if(safe){let p=0;for(const m of built.out.matchAll(E.CODE)){v.append(built.out.slice(p,m.index),el('span',{class:'code',textContent:m[0]}));p=m.index+m[0].length}v.append(built.out.slice(p))}
@@ -29585,7 +29585,7 @@ function pop(ev,x){ev.stopPropagation();const p=$('#pop');p.replaceChildren();co
  if(x.job){const s=el('select',{ariaLabel:'Just this one belongs to',onchange:()=>{p.hidden=true;if(s.value)st.jobAt[x.s+'|'+x.key]=s.value;render()}},el('option',{value:'',textContent:'Just this one belongs to…'}),...owners().map(w=>el('option',{value:w[0],textContent:w[1]})),el('option',{value:'own',textContent:'Someone not named'}));p.append(s)}
  if(x.hide&&!x.ent&&!x.linked&&!x.job){const seen=new Set(),q=el('select',{ariaLabel:'Same person as',onchange:()=>{p.hidden=true;if(q.value)setC(x.key,{link:q.value,same:undefined})}},el('option',{value:'',textContent:'Same person as…'}));for(const e of st.entities)if(e.kind==='person')q.append(el('option',{value:'#'+e.id,textContent:e.forms[0].v}));for(const i of built.items)if(i.hide&&!i.ent&&!i.linked&&!i.auto&&i.ty==='PERSON'&&i.key!==x.key&&!seen.has(i.key)){seen.add(i.key);q.append(el('option',{value:i.key,textContent:i.v}))}if(q.options.length>1&&!x.auto)p.append(q)}
  if(x.hide&&!x.ent){const s=el('select',{ariaLabel:'Misspelling of',onchange:()=>{p.hidden=true;setC(x.key,{same:s.value||undefined,link:undefined})}},el('option',{value:'',textContent:'Misspelling of…'}));for(const e of st.entities)for(const f of e.forms)if(!f.ci)s.append(el('option',{value:e.id+'|'+f.suf,textContent:f.v,selected:(st.choice[x.key]||{}).same===e.id+'|'+f.suf}));if(st.entities.length)p.append(s);
-  const t=el('select',{ariaLabel:'What it is',onchange:()=>{p.hidden=true;setC(x.key,{type:t.value})}},el('option',{value:'',textContent:'This is a…'}),...['PERSON','WITNESS','SUPERVISOR','JOB','ORG','PICO','INSURER','LAWFIRM','CLINIC','PLACE','NUMBER','OTHER'].map(k=>el('option',{value:k,textContent:LABEL[k]||TYPES[k]})));p.append(t)}
+  const t=el('select',{ariaLabel:'What it is',onchange:()=>{p.hidden=true;setC(x.key,{type:t.value})}},el('option',{value:'',textContent:'This is a…'}),...['PERSON','WITNESS','REP','STAFF','SUPERVISOR','JOB','ORG','PICO','INSURER','LAWFIRM','CLINIC','PLACE','NUMBER','OTHER'].map(k=>el('option',{value:k,textContent:LABEL[k]||TYPES[k]})));p.append(t)}
  place(p,ev.target.getBoundingClientRect())}
 const place=(p,r)=>{p.hidden=false;p.style.left=Math.max(8,Math.min(r.left,innerWidth-p.offsetWidth-12))+scrollX+'px';p.style.top=(r.bottom+p.offsetHeight+8>innerHeight?r.top-p.offsetHeight-6:r.bottom+6)+scrollY+'px'};
 document.addEventListener('mouseup',e=>{if(e.target.closest('#pop'))return;setTimeout(()=>{const s=getSelection(),t=s.toString().trim();if(!t||t.length>200||!$('#view').contains(s.anchorNode)||$('#safe').checked)return;const p=$('#pop');p.replaceChildren(el('button',{textContent:'Hide “'+(t.length>30?t.slice(0,30)+'…':t)+'” everywhere',onclick:()=>{const k=E.norm(t).replace(/\s+/g,' ');st.manual[k]='OTHER';if(st.choice[k])delete st.choice[k].hide;p.hidden=true;s.removeAllRanges();render()}}));place(p,s.getRangeAt(0).getBoundingClientRect())},0)});
@@ -29594,7 +29594,7 @@ const PROMPT=`Please turn the interview transcript below into a witness statemen
 
 Names, job titles, places, dates and numbers have been swapped for codes in square brackets, like [WORKER-1] or [DATE-2]. Rules for the codes:
 - Copy every code exactly as written, brackets included. Don't change, merge, translate or invent codes.
-- Codes that start the same are the same person: [PERSON-1] is the full name, [PERSON-1-FIRST] the first name, [PERSON-1-LAST] the last name, and [PERSON-1-NICK1] or [PERSON-1-ALT1] another name they go by.
+- Codes that start the same are the same person: [PERSON-1] is the full name, [PERSON-1-FIRST] the first name, [PERSON-1-LAST] the last name, and [PERSON-1-NICK1] or [PERSON-1-ALT1] another name they go by. [REP-1] is the employer's representative, and [STAFF-1] is someone who works for the PI company.
 - For the person giving the statement, use the full name code first, then "I". For anyone else, use the code that fits, and keep nicknames inside quotes of what someone said.
 - A person's job title carries their code: [JOB TITLE - WITNESS 1] is the job title of [WITNESS-1], and [JOB TITLE 2 - WITNESS 1] is another title of theirs, or another way it was said. [JOB TITLE - PERSON 3] with no [PERSON-3] means nobody named them. Never swap one for another. Titles that are written out are general ones, not about one person.
 - Don't guess what is behind a code. If it isn't clear who a job title belongs to, or how that person relates to the one giving the statement, and it matters to the statement, ask me before you write it. Ask for the relationship, such as "the worker's supervisor", never for the real title or name.
@@ -29610,7 +29610,7 @@ const CPROMPT=`Below is a claim file for one of my cases, with the private detai
 
 Names, companies, job titles, places, dates and numbers have been swapped for codes in square brackets, like [WORKER-1] or [DATE-2]. Rules for the codes:
 - Copy every code exactly as written, brackets included. Don't change, merge or invent codes.
-- Codes that start the same are the same person: [PERSON-1] is the full name, [PERSON-1-FIRST] the first name and [PERSON-1-LAST] the last name.
+- Codes that start the same are the same person: [PERSON-1] is the full name, [PERSON-1-FIRST] the first name and [PERSON-1-LAST] the last name. [REP-1] is the employer's representative, and [STAFF-1] is someone who works for the PI company.
 - Companies are named by what they are: [PI COMPANY], [INSURANCE COMPANY], [LAW FIRM] and [MEDICAL CLINIC]. A number, such as [INSURANCE COMPANY 2], means a different company. [INSURANCE COMPANY - ALT1] is the same company with its name written another way.
 - [JOB TITLE - WITNESS 1] is the job title of [WITNESS-1].
 - Don't guess what is behind a code. If it matters, ask me.
@@ -29628,7 +29628,7 @@ When I ask for interview questions:
 CLAIM FILE
 `;
 const caseFile=()=>({app:'redactor',v:1,rows:rows(),choice:st.choice,manual:st.manual,codes:st.codes,counts:st.counts,key:st.key,ok:st.ok,nicks:st.nicks,clue:st.clue});
-function loadCase(j,more){st=Object.assign(fresh(),j?{choice:j.choice||{},manual:j.manual||{},codes:j.codes||{},counts:j.counts||{},key:j.key||{},ok:j.ok||{},nicks:j.nicks||{},clue:j.clue||{}}:{});$('#people').replaceChildren();const had=(j&&j.rows||[]);had.forEach(row);const n=s=>E.norm(s||'').trim(),known=new Set(had.map(r=>n(r.value)));for(const r of more||[])if(r.type==='PICO')for(const e of document.querySelectorAll('.prow'))if(e.querySelector('select').value==='EMPLOYER'&&n(e.querySelector('.nm').value)===n(r.value)){e.querySelector('select').value='PICO';delete st.codes['#'+e.dataset.id]}
+function loadCase(j,more){st=Object.assign(fresh(),j?{choice:j.choice||{},manual:j.manual||{},codes:j.codes||{},counts:j.counts||{},key:j.key||{},ok:j.ok||{},nicks:j.nicks||{},clue:j.clue||{}}:{});$('#people').replaceChildren();const had=(j&&j.rows||[]);had.forEach(row);const n=s=>E.norm(s||'').trim(),known=new Set(had.map(r=>n(r.value)));const now={PICO:'EMPLOYER',REP:'PERSON'};for(const r of more||[])if(now[r.type])for(const e of document.querySelectorAll('.prow'))if(e.querySelector('select').value===now[r.type]&&n(e.querySelector('.nm').value)===n(r.value)){e.querySelector('select').value=r.type;delete st.codes['#'+e.dataset.id]}
  for(const r of more||[])if(!known.has(n(r.value))){known.add(n(r.value));row(r)}if(!$('#people').children.length)row();keyNote()}
 const keyNote=()=>{const n=Object.keys(st.key).length;$('#keyn').textContent=n?`Case Desk has ${n} hidden details for this case.`:'Nothing has been hidden for this case yet, so there is nothing to put back.';$('#back').disabled=!n};
 /* ---------- put back ---------- */

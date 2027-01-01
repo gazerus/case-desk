@@ -6,6 +6,22 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **Start with the [guide](GUIDE.md).** It covers what the person can ask you for, how to send it to Case Desk, and what to keep out of the chat.
 
+## 3.25 (1 January 2027)
+
+**Case Desk can redact older Word files (.doc).** They now work the same way as .docx files, for both claim files and transcripts.
+
+- Case Desk uses the Word on this computer to make a .docx copy, then reads that. It can take up to a minute. The copy is deleted straight after.
+- The .doc file isn't changed. It's opened read-only with macros turned off, and nothing leaves the computer.
+- If Word can't open a file, Case Desk says so and the file stays on the list, marked **Word couldn't open this**. The other files can still be redacted. Opening it in Word and saving it as a .docx in the same folder may work.
+
+**Two new choices in the redactor: Employer Rep and PI Company Staff.**
+
+- Each person gets their own code, such as `[REP-1]`, `[REP-2]` or `[STAFF-1]`. The codes change back to the right names.
+- The employer contacts on a case are now listed as **Employer Rep** by themselves. They used to be "Other person".
+- Changing what someone is in the list now changes their code. A file redacted before the change keeps its old code, and that still goes back to the right name.
+
+**For an assistant:** `[REP-1]` is the employer's representative and `[STAFF-1]` is someone who works for the PI company. In a case that was redacted before 3.25, the same rep may be `[PERSON-1]` in an older file and `[REP-1]` in a newer one. If it matters, ask.
+
 ## 3.24 (1 January 2027)
 
 **Case Desk stays on the taskbar.** It has its own button, with its own name and icon, the whole time it's running. Before, its window showed Microsoft Edge's icon, and closing the window left only the small icon near the clock.

@@ -222,7 +222,9 @@ namespace CaseDesk
                     string p = Existing(Due.S(o, "path")); if (new FileInfo(p).Length > Biggest) throw new IOException("That file is too big for Case Desk to open. If it is a PDF, print it to PDF in smaller parts.");
                     try { using (var f = new FileStream(p, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) using (var m = new MemoryStream()) { f.CopyTo(m); r["data"] = Convert.ToBase64String(m.ToArray()); } }
                     catch (IOException) { throw new IOException(Path.GetFileName(p) + " is open in another program. Close it and try again."); }
-                    r["name"] = Path.GetFileName(p); break;
+                    r["name"] = Path.GetFileName(p);
+                    if (o.ContainsKey("word") && Path.GetExtension(p).Equals(".doc", StringComparison.OrdinalIgnoreCase)) { r["data"] = Convert.ToBase64String(OldWord.Docx(Convert.FromBase64String((string)r["data"]))); r["name"] = Path.GetFileName(p) + "x"; }
+                    break;
                 }
                 case "save":
                 {
@@ -278,6 +280,85 @@ namespace CaseDesk
                 default: throw new IOException("Case Desk could not do that.");
             }
             return r;
+        }
+    }
+
+    /// Older Word files (.doc): the Word on this computer opens a copy, read-only and with macros off, and hands back a .docx. The file itself isn't touched.
+    public static class OldWord
+    {
+        const string Else = " You can also open it in Word yourself, choose File, Save As, pick Word Document (*.docx), and save it in the same folder.";
+        public static Func<bool> Has = delegate { try { return Type.GetTypeFromProgID("Word.Application") != null; } catch (NotImplementedException) { return false; } catch (PlatformNotSupportedException) { return false; } };
+        public static Func<object> Start = delegate { return Activator.CreateInstance(Type.GetTypeFromProgID("Word.Application")); }; // always a new one, apart from any Word the person has open
+        public static int Patience = 90000;
+        static readonly object one = new object();
+
+        public static byte[] Docx(byte[] old)
+        {
+            if (old.Length > 3 && old[0] == 'P' && old[1] == 'K' && old[2] == 3 && old[3] == 4) return old; // a newer file with the older ending
+            if (!Has()) throw new IOException("This is an older Word file, and Case Desk needs Microsoft Word on this computer to read it. Word wasn't found.");
+            if (!Monitor.TryEnter(one, 2000)) throw new IOException("Word is still busy with another file. Try again in a minute.");
+            string home = Path.Combine(Path.GetTempPath(), "CaseDesk Word"), dir = Path.Combine(home, Guid.NewGuid().ToString("N"));
+            try
+            {
+                Clear(home); Directory.CreateDirectory(dir); string from = Path.Combine(dir, "file.doc"), to = Path.Combine(dir, "file.docx"); File.WriteAllBytes(from, old);
+                string why = null; var before = Running(); var ours = new List<int>();
+                var t = new Thread(delegate()
+                {
+                    try { Turn(from, to, before, ours); }
+                    catch (Exception e) { System.Diagnostics.Trace.WriteLine("Case Desk, older Word file: " + (e.InnerException ?? e).Message); why = "Word couldn't open this file. It may be damaged, locked with a password, or a kind that Word blocks."; }
+                });
+                t.IsBackground = true; if (Environment.OSVersion.Platform == PlatformID.Win32NT) t.SetApartmentState(ApartmentState.STA); t.Start();
+                if (!t.Join(Patience)) { Stop(ours); t.Join(3000); throw new IOException("Word took too long to open this file. Open Word, close any message it shows, then try again." + Else); }
+                if (why == null && (!File.Exists(to) || new FileInfo(to).Length == 0)) why = "Word couldn't make a copy of this file.";
+                if (why != null) throw new IOException(why + Else);
+                return File.ReadAllBytes(to);
+            }
+            finally { Clear(home); Monitor.Exit(one); }
+        }
+
+        static void Turn(string from, string to, List<int> before, List<int> ours)
+        {
+            object word = Start(), none = Type.Missing;
+            try
+            {
+                foreach (int id in Running()) if (!before.Contains(id)) lock (ours) ours.Add(id);
+                Put(word, "Visible", false); Put(word, "DisplayAlerts", 0); Put(word, "AutomationSecurity", 3); // 3: macros never run
+                // read-only, not in Word's recent list, and a made-up password so a locked file is refused instead of asking where nobody can see
+                object doc = Get(Get(word, "Documents"), "Open", from, false, true, false, "case desk", none, none, none, none, none, none, false, false, none, true);
+                try { Get(doc, "SaveAs", to, 12); } finally { Get(doc, "Close", 0); } // 12: .docx, which can't hold macros
+            }
+            finally
+            {
+                if (Convert.ToInt32(Get(Get(word, "Documents"), "Count")) == 0) Get(word, "Quit", 0); else Put(word, "Visible", true); // the person opened something in it meanwhile
+                if (System.Runtime.InteropServices.Marshal.IsComObject(word)) System.Runtime.InteropServices.Marshal.FinalReleaseComObject(word);
+            }
+        }
+
+        static List<int> Running() { var l = new List<int>(); foreach (var p in System.Diagnostics.Process.GetProcessesByName("WINWORD")) using (p) l.Add(p.Id); return l; }
+        static void Stop(List<int> ours) // only the Word started here, and only while it has no window the person could be using
+        {
+            int id; lock (ours) { if (ours.Count != 1) return; id = ours[0]; }
+            try { using (var p = System.Diagnostics.Process.GetProcessById(id)) if (p.ProcessName.Equals("WINWORD", StringComparison.OrdinalIgnoreCase) && p.MainWindowHandle == IntPtr.Zero) { p.Kill(); p.WaitForExit(3000); } }
+            catch (ArgumentException) { } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { }
+        }
+        static void Clear(string home) // the copies are only ever here for a moment
+        {
+            for (int n = 0; n < 8 && Directory.Exists(home); n++) { try { Directory.Delete(home, true); } catch (IOException) { Thread.Sleep(250); } catch (UnauthorizedAccessException) { Thread.Sleep(250); } }
+        }
+
+        static readonly System.Globalization.CultureInfo Office = new System.Globalization.CultureInfo("en-US");
+        static object Get(object o, string name, params object[] args) { return Do(o, name, System.Reflection.BindingFlags.GetProperty | System.Reflection.BindingFlags.InvokeMethod, args); }
+        static void Put(object o, string name, object value) { Do(o, name, System.Reflection.BindingFlags.SetProperty, new[] { value }); }
+        static object Do(object o, string name, System.Reflection.BindingFlags how, object[] args)
+        {
+            for (int n = 0; ; n++)
+                try { return o.GetType().InvokeMember(name, how, null, o, args, Office); }
+                catch (Exception e) // Word says "busy" for a moment while it starts
+                {
+                    var c = (e as System.Runtime.InteropServices.COMException) ?? (e.InnerException as System.Runtime.InteropServices.COMException);
+                    if (c == null || n >= 40 || c.ErrorCode != unchecked((int)0x80010001) && c.ErrorCode != unchecked((int)0x8001010A)) throw;
+                }
+                finally { if (n > 0) Thread.Sleep(250); }
         }
     }
 

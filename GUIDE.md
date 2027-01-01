@@ -1,6 +1,6 @@
 # Case Desk guide for an AI assistant
 
-For Claude, or another assistant, helping someone who uses Case Desk for investigation work. It is correct for **version 3.24**. Anything newer in the [update log](UPDATES.md) replaces what this says. This page is public, so every name and number in it is made up.
+For Claude, or another assistant, helping someone who uses Case Desk for investigation work. It is correct for **version 3.25**. Anything newer in the [update log](UPDATES.md) replaces what this says. This page is public, so every name and number in it is made up.
 
 ## How to work with the person
 
@@ -84,6 +84,7 @@ Example:
   2. They read it through, deal with anything marked, tick the box and click **Save for Claude**. The hidden copy goes in `Transcripts`, named like `40112 transcript 1.docx`.
   3. You write the statement from it. Copy every code, such as `[WORKER-1]` or `[JOB TITLE - WITNESS 1]`, exactly as it is. For the client's layout, ask them to put a blank copy of the statement template in the shared folder.
   4. Save it as a Word document in `To file`. Case Desk puts the real names back when they file it, and warns about any code it doesn't know.
+- **People.** `[REP-1]` is the employer's representative and `[STAFF-1]` is someone who works for the PI company. An older file may have the same rep as `[PERSON-1]`.
 - **Job titles.** One that belongs to a person is a code with that person in it: `[JOB TITLE - WITNESS 1]` is the job title of `[WITNESS-1]`, and `[JOB TITLE 2 - WITNESS 1]` is another title of theirs, or another way it was said. `[JOB TITLE - PERSON 3]` with no `[PERSON-3]` is someone nobody named. Titles for a group, such as "the forklift drivers", are left in. If it matters to the statement and you can't tell who a title belongs to, or how they relate to the worker, **ask before you write it**. Ask for the relationship, such as "the worker's supervisor", never the real title or name.
 - **Run sheets.** They open **Time**, click **Run sheet** beside the case, take any names out of the Details column, then give you the copy. Use the client's layout. Don't change what was done or round times without asking how the client bills.
 
