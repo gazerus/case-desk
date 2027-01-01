@@ -653,7 +653,7 @@ namespace CaseDesk
             foreach (var f in Waiting()) { string k = "claude@" + f.Name + "@" + f.LastWriteTimeUtc.Ticks; if (!seen.Contains(k)) { seen.Add(k); any = true; } }
             bool put = false;
             foreach (var f in ToFile()) { string k = "file@" + f.FullName + "@" + f.LastWriteTimeUtc.Ticks; if (!seen.Contains(k)) { seen.Add(k); put = true; } }
-            return any && put ? "Claude has sent an update and a file to put away. Open Case Desk to check them." : any ? "Claude has sent an update. Open Case Desk to check it." : put ? "Claude has saved a file to put away. Open Case Desk to check it." : "";
+            return any && put ? "Claude has sent an update and finished a file. Open Case Desk to check them." : any ? "Claude has sent an update. Open Case Desk to check it." : put ? "Claude has finished a file. Open Case Desk to check it." : "";
         }
     }
 

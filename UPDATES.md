@@ -6,6 +6,23 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **Start with the [guide](GUIDE.md).** It covers what the person can ask you for, how to send it to Case Desk, and what to keep out of the chat.
 
+## 3.27 (1 January 2027)
+
+**Case files now shows every file in the case folder.** It looks in all the folders, including folders inside folders, and groups the files by folder. The list of what the case needs is still there, underneath.
+
+- Each file says what it is, if its name or folder makes that clear, and whether it's **Ready to redact**. Click **Redact** beside it. This used to be only on the **Read the claim file** job, and only looked in the first instructions folder it found.
+- If it isn't clear what a file is, Case Desk asks. Choose from **What is this?** and it remembers. **Change** is there if it gets one wrong.
+- A file that's been redacted says so, with the name of the copy Claude has. It still counts as redacted if it's moved to another folder in the case.
+- The folded line says how many are left, such as "8 to redact".
+- Names like "Claim_Form" are now recognised, and so are documents added to the list by hand.
+- If the case folder can't be found, Case Desk says so and offers **Set its folder**.
+
+Nothing in the folders is moved, renamed or changed.
+
+**Plainer words when Claude has made a file.** The note now says "Claude has finished a file", and the button says **Save to case folder**. Files saved through Case Desk show in **Case files** straight away.
+
+**In Settings, Updates is now near the top**, before the client companies.
+
 ## 3.26 (1 January 2027)
 
 **The redactor counts what it found and takes you there.**
