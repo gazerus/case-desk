@@ -77,6 +77,7 @@ details summary{cursor:pointer;padding:10px 6px;font-weight:600}
 .wt{background:var(--wait);color:var(--wait2);border-radius:9px;padding:4px 10px}.wt.nil{background:#e9eef4;color:var(--soft)}
 .stage{border-top:1px solid var(--line)}.stage summary{display:flex;gap:12px;align-items:center;padding:9px 0}.stage summary .b{flex:1}.stage .step{margin-left:14px}.stage .acts{margin:0 0 10px 4px}
 .lateT{color:var(--late)}
+.askc{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;background:#fff;border:3px solid var(--ink);border-radius:18px;padding:18px 22px;box-shadow:0 10px 50px #0006;max-width:90vw}.askc .acts{margin-top:14px}
 .top1 .nx{border:3px solid var(--ink);padding:6px 16px 6px 0}.top1 .nx .t{font-size:22px}.nextb{background:#fff7dc;border-radius:16px;padding:4px 14px 12px;margin:14px 0}.nextb h3{margin-top:10px}.nextb h4{margin:12px 0 2px;font-size:15px;color:var(--soft)}.stage.tracks{border:0}
 .os{background:var(--c);border-radius:10px;padding:6px 12px;font-size:17px;margin:16px 0 6px}.ol{list-style:none;margin:0;padding:0;min-height:14px}.oi{display:flex;gap:10px;align-items:center;padding:3px 6px;border-radius:10px;cursor:grab;border-top:3px solid transparent}.oi .b{flex:1}.oi .gr{color:var(--soft)}.oi:hover{background:#eef4f8}.oi.dr{opacity:.4}.ov{border-top-color:var(--ink)}.os.ov{outline:3px solid var(--ink)}
 .cmpb{border-top:1px solid var(--line);padding:12px 0}.cmpb p{margin:8px 0}.cmp{display:grid;grid-template-columns:1fr 1fr;gap:18px}.cmp>div{background:#f3f7fb;border-radius:12px;padding:4px 14px 12px;min-width:0}.cmp h4{margin:8px 0}.cmp h5{margin:10px 0 2px;font-size:14px;color:var(--soft)}.cmp ol{margin:0;padding-left:20px;font-size:15px}@media(max-width:600px){.cmp{grid-template-columns:1fr}}
@@ -587,13 +588,15 @@ let S,bad=false,view=new URLSearchParams(location.search).get('v')==='next'?'nex
 const APP=location.protocol==='http:', PASS=new URLSearchParams(location.search).get('k');
 let goNext=false,rev='',pending=null,sending=false,force=false;
 function fetchState(){const x=new XMLHttpRequest();x.open('GET','/state',false);x.setRequestHeader('X-Key',PASS);x.send();rev=x.getResponseHeader('X-Rev')||rev;if(x.getResponseHeader('X-View')==='next')goNext=true;if(x.status!==200)throw Error('HTTP '+x.status);return x.responseText}
+/* the cases were read in again. What's open stays open: the case is redrawn where it was, and anything half typed is left alone */
+function fresh3(){if(!D.open)return;if(back&&!theCase(back.id))return hardShut();if(unsaved().length||R||T&&!onCase)return;if(back)shut();else if(!D.querySelector('form'))return;else hardShut()}
 async function push(){
   if(sending)return;sending=true;
   while(pending!==null){
     const text=pending;let r;
     try{r=await fetch('/state',{method:'PUT',body:text,headers:{'X-Key':PASS,'X-Rev':rev,...(force?{'X-Force':'1'}:{})}})}catch(e){}
     if(r&&r.ok){rev=r.headers.get('X-Rev');force=false;if(pending===text)pending=null;continue}
-    if(r&&r.status===409){pending=null;try{S=clean(JSON.parse(fetchState()));undoTo=null;shut();draw();toast('Your cases were changed in another Case Desk window, so your last change was not saved. Please do it again.')}catch(e){bad=true;draw()}break}
+    if(r&&r.status===409){pending=null;try{S=clean(JSON.parse(fetchState()));undoTo=null;draw();fresh3();toast('Your cases were changed in another Case Desk window, so your last change was not saved. Please do it again.')}catch(e){bad=true;draw()}break}
     toast('Not saved yet. Keep this window open. If this stays, open Case Desk again from the desktop.');
     await new Promise(f=>setTimeout(f,5000));
   }
@@ -601,7 +604,7 @@ async function push(){
 }
 if(APP){
   addEventListener('beforeunload',e=>{if(pending!==null)e.preventDefault()});
-  addEventListener('focus',()=>{if(pending!==null||sending||bad||D.open)return;const was=rev;try{const t=fetchState();if(rev!==was){S=t?clean(JSON.parse(t)):blank();undoTo=null;draw()}if(goNext){goNext=false;view='next';draw();scrollTo(0,0)}}catch(e){}});
+  addEventListener('focus',()=>{if(pending!==null||sending||bad||D.open&&(!onCase||unsaved().length))return;const was=rev;try{const t=fetchState();if(rev!==was){S=t?clean(JSON.parse(t)):blank();undoTo=null;draw();if(D.open)shut()}if(goNext&&!D.open){goNext=false;view='next';draw();scrollTo(0,0)}}catch(e){}});
 }
 try{const raw=APP?fetchState():localStorage.getItem(KEY);const d=raw&&JSON.parse(raw);S=d?clean(d):APP?blank():samples();if(d&&d.out!==7)setTimeout(save)}catch(e){bad=true;S=blank()}
 /* a set-up leaves the list once it's finished, the interview has been held, or the case is closed */
@@ -611,7 +614,8 @@ function save(){
   tidyReady();for(const c of S.cases)ordKeep(c);if(APP){pending=JSON.stringify(S);shareJobs();return void push()}
   try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('This change could not be saved. Save a backup from Settings now.')}
 }
-const snap=()=>undoTo=JSON.stringify(S);
+let goneId=''; // the case that closing or deleting just took off the screen, so Undo can bring it back
+const snap=()=>{goneId='';return undoTo=JSON.stringify(S)};
 const theCase=id=>S.cases.find(c=>c.id===id), item=id=>S.items.find(i=>i.id===id);
 const isOpen=i=>!i.done&&theCase(i.caseId)&&!theCase(i.caseId).closed;
 const ivs=id=>S.ivs.filter(v=>v.caseId===id), theIv=id=>S.ivs.find(v=>v.id===id);
@@ -739,7 +743,7 @@ const vWhy=()=>VC.why.replace(', then try again.','.').replace(/,? (?=(?:transcr
 const vWarn=()=>APP&&vSnag()&&S.vquiet!==vSnag()?`<div class="note"><span><b>Vibe needs something before it can transcribe.</b> ${esc(vWhy())}</span><button data-act="vquiet">Not now</button></div>`:'';
 const newer=()=>APP&&U.latest?`<div class="card upd"><div class="b"><b>Case Desk ${esc(U.latest)} is ready.</b> ${esc(U.news)}<div class="acts"><button class="main" data-act="upnow">Update now</button></div></div></div>`:'';
 let watchCal=0; // after opening a new event, look again each time the window is used again, for 10 minutes
-addEventListener('focus',async()=>{if(!APP||G.state==='off'||Date.now()-watchCal>6e5)return;try{await calDo({do:'check'});draw();const p=$('#p-cal');if(p&&D.open)pPrep(p.dataset.id)}catch(e){}});
+addEventListener('focus',async()=>{if(!APP||G.state==='off'||Date.now()-watchCal>6e5)return;try{await calDo({do:'check'});draw();const p=$('#p-cal');if(p&&D.open&&!unsaved().length){const y=D.scrollTop;pPrep(p.dataset.id);D.scrollTop=y}}catch(e){}});
 async function mailLook(){if(!APP)return;const tryIt=p=>p.catch(()=>{}); // one check failing must not hide what the others found
   try{const now=()=>JSON.stringify([W.files,W.put,M.state,M.boxes.map(b=>[b.state,b.wait]),M.messages,G.state,G.events,U,VC,view==='mail'&&M.at]),was=now();await Promise.all([mailDo(),calDo(),ask('/update').then(u=>U=u),ask('/vibe',{do:'check',vibe:S.vibe}).then(v=>VC=v),shareLook(),tplNames()].map(tryIt));if(now()!==was)draw();if(M.boxes.some(b=>b.wait)){clearTimeout(mWait);mWait=setTimeout(mailLook,2000)}invTick()}catch(e){}}
 let mWait=0; // look again soon while the first check since starting is still going
@@ -1132,7 +1136,35 @@ function pSheet(id){
 
 /* ---------- dialogs ---------- */
 const D=$('#dlg');
-function show(html,wide=''){freeToast();D.className=wide;D.innerHTML=`<div class="dlg"><button class="x quiet" data-act="close" aria-label="Close">×</button>${html}</div>`;if(!D.open)D.showModal();D.scrollTop=0}
+/* The case a window was opened from, so finishing there goes back to it: {id, top, open, typed}. onCase: the case itself is what's showing. */
+let back=null,onCase=false,closing=0,asked=null;
+const TYPED=new WeakSet(),SAME=new WeakSet(); // fields she has typed in, and ones redrawn with what she typed still in them
+document.addEventListener('input',e=>{const t=e.target,d=t.dataset;if(!D.contains(t)||t.readOnly||t.id==='c-out'||['doc','prep','ck','ivdone','iv','mail','sheet'].some(k=>k in d))return;if(t.matches('textarea')||t.form?.dataset.form)TYPED.add(t)},true);
+const fieldNow=t=>['checkbox','radio'].includes(t.type)?t.checked:t.value;
+const fieldWas=t=>['checkbox','radio'].includes(t.type)?t.defaultChecked:t.tagName==='SELECT'?([...t.options].find(o=>o.defaultSelected)||t.options[0])?.value:t.defaultValue;
+const unsaved=()=>D.open?[...D.querySelectorAll('input,textarea,select')].filter(t=>TYPED.has(t)&&(SAME.has(t)||fieldNow(t)!==fieldWas(t))):[];
+const foldsOf=()=>{const n={};return [...D.querySelectorAll('details')].map(d=>{const k=(d.dataset.n||d.parentElement.closest('details.stage')?.dataset.n||'')+'|'+(d.matches('.stage')?'':d.querySelector('summary')?.textContent.replace(/[\d✓]+/g,'').trim());n[k]=(n[k]||0)+1;return [k+'|'+n[k],d]})};
+function show(html,wide=''){
+  const keep=unsaved().filter(t=>t.id).map(t=>({id:t.id,v:fieldNow(t)})),head=$('#dlg h2')?.textContent;
+  if(onCase&&back){back.top=D.scrollTop;back.open=foldsOf().filter(x=>x[1].open).map(x=>x[0]);back.typed=keep}
+  onCase=false;asked=null;freeToast();D.className=wide;D.innerHTML=`<div class="dlg"><button class="x quiet" data-act="close" aria-label="Close">×</button>${html}</div>`;if(!D.open)D.showModal();D.scrollTop=0;
+  if($('#dlg h2')?.textContent===head)for(const k of keep){const t=document.getElementById(k.id);if(t&&D.contains(t)&&fieldNow(t)===k.v){TYPED.add(t);SAME.add(t)}}
+}
+/* puts the case back the way it was left: same spot, same lists open, and anything typed but not saved */
+function putBack(id){
+  const b=back?.id===id?back:{};back={id,top:0,open:[],typed:[]};onCase=true;
+  for(const [k,d] of foldsOf())if(b.open?.includes(k))d.open=true;
+  for(const k of b.typed||[]){const t=document.getElementById(k.id);if(t&&D.contains(t)){['checkbox','radio'].includes(t.type)?t.checked=k.v:t.value=k.v;TYPED.add(t)}}
+  D.scrollTop=b.top||0;
+}
+/* Esc asks first if something hasn't been saved */
+function escape(){
+  if(asked){asked.remove();asked=null;return}
+  if(!unsaved().length)return leave();
+  asked=document.createElement('div');asked.className='askc';asked.setAttribute('role','alertdialog');asked.setAttribute('aria-label','Not saved yet');
+  asked.innerHTML='<p><b>What you typed isn\'t saved yet.</b></p><div class="acts"><button class="main" data-act="keepon">Keep going</button><button data-act="toss">Close without saving</button></div>';
+  D.append(asked);asked.querySelector('button').focus({preventScroll:true});
+}
 const opts=(a,v)=>a.map(o=>{const [k,t]=Array.isArray(o)?o:[o,o];return `<option value="${esc(k)}" ${k===v?'selected':''}>${esc(t)}</option>`}).join('');
 const field=(n,t,v='',x='',cls='')=>`<label class="${cls}">${t}<input name="${n}" id="f-${n}" value="${esc(v)}" ${x}></label>`;
 const caseFields=c=>`<div class="f">${field('worker','Worker or claimant (surname at least)',c.worker,'required autocomplete="off"')}${field('ref','Case number',c.ref,'autocomplete="off"')}
@@ -1349,7 +1381,7 @@ const kOpen=new Set();document.addEventListener('toggle',e=>{const k=e.target.da
 let stOpen={id:'',on:new Set()}; // stages opened by hand stay open while the same case is on show
 document.addEventListener('toggle',e=>{const n=e.target.dataset?.n;if(n===undefined||!e.target.matches('details.stage')||!e.target.isConnected)return;const c=theCase(stOpen.id);if(!c||!c.ord&&+n===nowStage(c))return;e.target.open?stOpen.on.add(+n):stOpen.on.delete(+n)},true);
 function pCase(id){
-  const c=theCase(id);if(!c)return D.close();const top=stOpen.id===id&&D.open&&D.querySelector('details.stage')?D.scrollTop:0;if(stOpen.id!==id)stOpen={id,on:new Set()};
+  const c=theCase(id);if(!c)return hardShut();if(stOpen.id!==id)stOpen={id,on:new Set()};
   const its=S.items.filter(i=>i.caseId===id),ts=S.time.filter(t=>t.caseId===id);
   const row=i=>{const l=!i.done&&locked(i);return `<div class="step ${i.done?'done':''}"><button class="tick ${i.done?'on':''}" data-act="${i.done?'undone':'done'}" data-stay="1" data-id="${esc(i.id)}" aria-label="${i.done?'Mark not done':'Mark done'}: ${esc(ttl(i))}"></button><div class="b"><button class="t" data-act="item" data-id="${esc(i.id)}">${esc(ttl(i))}</button><div class="s">${optional(i)?'Optional. ':''}${i.done?'Done '+esc(nice(i.done)):l?'After: '+esc(after(i)):i.who==='me'?(i.due?(i.due<today()?'Was due ':'Do by ')+esc(when(i.due)):'Ready now'):(i.person?'From '+esc(i.person)+'. ':'')+(i.chaseOn?'Chase '+esc(when(i.chaseOn)):'No chase date')}</div>${tip(i)?`<div class="s">${esc(tip(i))}</div>`:''}</div>${nsBtn(i,1)}${i.done?'':!l&&i.who==='other'?`${sgBtn(i,1)}${i.stage===1||c.ord?lgBtn(i):''}<button data-act="chase" data-id="${esc(i.id)}">Chase</button>`:`${l||i.k==='hchk'?'':notYet(i,1)+wBtn(i)+(i.stage===1||c.ord?lgBtn(i):'')+tBtn(i,'case')+fuBtn(i,1)+sgBtn(i,1)}<span class="who ${l?'l':''}">${l?'Not yet':'You'}</span>`}</div>`};
   const rows=a=>`${a.filter(i=>!i.done).map(row).join('')}${a.some(i=>i.done)?`<details class="old"><summary>${a.filter(i=>i.done).length} finished</summary>${a.filter(i=>i.done).map(row).join('')}</details>`:''}`;
@@ -1360,7 +1392,7 @@ function pCase(id){
   ${facts(c)}<div class="acts"><button data-act="newitem" data-id="${esc(id)}">Add a task</button><button data-act="tfor" data-id="${esc(id)}">Start timer</button><button data-act="time" data-id="${esc(id)}">Add time</button>${!c.closed&&c.due&&!sentAll(c)&&!its.some(i=>i.k==='inter')?`<button data-act="late" data-id="${esc(id)}">Can't make the deadline</button>`:''}${sentAll(c)?`<button data-act="redo" data-id="${esc(id)}">The client wants changes</button>`:''}${c.closed?'':`<button data-act="claude" data-id="${esc(id)}">Update with Claude</button>`}${ts.length?`<button data-act="sheet" data-id="${esc(id)}">Run sheet</button>`:''}${APP&&c.folder?`<button data-act="cshow" data-id="${esc(id)}">Open its folder</button>`:''}${APP&&!c.sample?`<button data-act="tpl" data-id="${esc(id)}">Make a document</button><button data-act="files" data-id="${esc(id)}">Put a file away</button><button data-act="trans" data-id="${esc(id)}">Transcribe a recording</button>`:''}${ts.length?`<span class="s" style="align-self:center">${hrs(sumOf(ts,spent))} recorded</span>`:''}</div>${limitBox(c)}
   <details style="margin-top:18px"><summary>Edit case details</summary>${c.client?`<p class="s"><button class="quiet" data-act="client" data-id="${esc(c.client.trim())}">Settings for ${esc(c.client.trim())}</button></p>`:''}${APP&&!c.sample?`<p class="s" style="overflow-wrap:anywhere">Its folder: ${c.folder?esc(c.folder):'not set'} <button class="quiet" data-act="cdir" data-id="${esc(id)}">${c.folder?'Change':'Set its folder'}</button>${c.folder?` <button class="quiet" data-act="tplcopy" data-id="${esc(id)}">Copy the blank templates into it</button>`:''}${c.folder?'':` <button class="quiet" data-act="mkdir" data-id="${esc(id)}">Create it</button>`}</p>`:''}<form data-form="case" data-id="${esc(id)}">${caseFields(c)}<div class="end"><button class="main">Save changes</button></div></form></details>
   <div class="end">${c.closed?`<button data-act="reopen" data-id="${esc(id)}">Reopen case</button>`:`<button class="main" data-act="closecase" data-id="${esc(id)}">Close case</button>`}<button class="danger" data-act="delcase" data-id="${esc(id)}">Delete case</button></div>`);
-  D.scrollTop=top;
+  putBack(id);
 }
 function askStage(c,n,open){show(`<h2>${plural(open,'task is','tasks are')} still open in ${esc(stName(c,n))}</h2><p>Tick ${open===1?'it':'them'} off and mark the stage complete?</p><div class="end"><button class="main" data-act="stage2" data-id="${esc(c.id)}" data-n="${n}">Yes, complete it</button><button data-act="case" data-id="${esc(c.id)}">Go back</button></div>`)}
 function afterOpts(caseId,self,v){
@@ -1548,7 +1580,7 @@ let locked_=null;
 function oldRest(){const f=document.createElement('input');f.type='file';f.accept='.json,.casedesk';f.onchange=async()=>{try{const d=JSON.parse(await f.files[0].text());if(d.caseDeskBackup===1){locked_=d;pUnlock()}else useBackup(clean(d))}catch(e){toast('That is not a Case Desk backup. Nothing was changed.')}};f.click()}
 function pBackup(){show(`<h2>Save a backup</h2><p>Choose a password for this backup. You will need it to restore. Nobody can recover it for you, so write it down somewhere safe.</p><form data-form="backup"><div class="f">${field('p1','Password (at least 10 characters)','','type="password" minlength="10" required autocomplete="new-password"')}${field('p2','Type it again','','type="password" required autocomplete="new-password"')}</div><div class="end"><button class="main">Save backup</button></div></form>`)}
 function pUnlock(){show(`<h2>Restore a backup</h2><p>Type the password you gave this backup. It will replace the cases showing now.</p><form data-form="unlock"><div class="f">${field('p1','Password','','type="password" required autocomplete="off"','w')}</div><div class="end"><button class="main">Restore</button></div></form>`)}
-function useBackup(d){snap();S=d;if(bad)force=true;bad=false;save();draw();shut();toast(`Restored ${plural(d.cases.length,'case','cases')}.`,undoBtn)}
+function useBackup(d){snap();S=d;if(bad)force=true;bad=false;save();draw();hardShut();toast(`Restored ${plural(d.cases.length,'case','cases')}.`,undoBtn)}
 
 /* ---------- the whole backup (Windows app only): cases and case files together, locked, on a drive that isn't part of this computer. Backup.cs does the copying ---------- */
 let BK={state:'none'}, BD=[], bkT=0, bkSay='';
@@ -2423,7 +2455,12 @@ function toast(t,extra=''){const el=$('#toast');clearTimeout(toastT);if(el.match
 function hideToast(){const el=$('#toast');if(el.matches(':popover-open'))el.hidePopover();el.hidden=true}
 const undoBtn='<button data-act="undo">Undo</button>';
 function freeToast(){const el=$('#toast');if(D.contains(el)){hideToast();document.body.append(el)}} // the dialog is redrawn, so the toast must not be inside it
-function shut(){if(R&&R.busy&&$('#r-f')){R.busy=false;return toast('This isn\'t saved yet. Close it again if you want to leave it.')}R=null;T=null;RID='';SU='';stOpen={id:'',on:new Set()};freeToast();if(D.open)D.close()}
+const clearUp=()=>{R=null;T=null;RID='';SU=''};
+function hardShut(){clearUp();stOpen={id:'',on:new Set()};back=null;onCase=false;asked=null;freeToast();if(D.open){closing++;D.close()}}
+/* a job is finished: back to the case it was opened from. An open case stays open */
+function shut(){if(D.open&&back&&theCase(back.id)){clearUp();return pCase(back.id)}hardShut()}
+/* she closed it herself with the X, a Close button or Esc */
+function leave(){if(R&&R.busy&&$('#r-f')){R.busy=false;return toast('This isn\'t saved yet. Close it again if you want to leave it.')}onCase?hardShut():shut()}
 function startWait(i){if(i.who==='other'&&!i.done&&!locked(i)){i.since=today();i.chaseOn=addWork(today(),i.k==='sign'?Math.min(2,cDays(theCase(i.caseId))):cDays(theCase(i.caseId)))}}
 const syncAll=(c,n)=>{syncStage(c,n);if(n!==2)syncStage(c,2)};
 /* an interview's colour follows its tasks */
@@ -2487,7 +2524,7 @@ const act={
   async clook(id){const c=theCase(id);if(!c.folder)return pDir(id,'claims');let n;try{n=(await clmLook(c,true)).length}catch(e){return toast(e.message)}clmSay();if(n)await pClaims(id);toast(n?`${plural(n,'new file','new files')} found.`:`No new files in ${insDir(c)?'"'+insDir(c)+'"':'the case folder'}.`)},
   async cltake(id,b){const n=b.dataset.n;try{await FL({do:'unshare',kind:'claim',name:n})}catch(e){return toast(e.message)}const c=theCase(id),r=c.red.find(r=>r.name===n);if(r)c.clm[r.src]=r.at;save();await pClaims(id);toast(n+' is out of Claude\'s folder.')},
   async rtake(id,b){const n=b.dataset.n;try{await FL({do:'unshare',name:n})}catch(e){return toast(e.message)}await pRed();toast(n+' is out of Claude\'s folder.')},
-  view(id){view=id;draw();scrollTo(0,0)}, close(){shut()}, closed(){showClosed=!showClosed;draw()},
+  view(id){view=id;draw();scrollTo(0,0)}, close(){leave()}, keepon(){escape()}, toss(){asked=null;if(onCase)return hardShut();leave()}, closed(){showClosed=!showClosed;draw()},
   async claude(id){try{await shareLook(true)}catch(e){}pClaude(id)},
   async con(){try{W=await ask('/claude',{do:'on'});S.share=true;save();tplNames();pClaude(cIds.length===1?cIds[0]:'');toast('Shared folder ready.')}catch(e){toast(e.message)}},
   cmove(){pMove()},
@@ -2509,7 +2546,7 @@ const act={
   ordall(){const l=oldCases().filter(c=>preview(c).same);snap();l.forEach(moveOver);save();draw();shut();toast(`${plural(l.length,'case is','cases are')} in the new order.`,undoBtn)},
   ostep(id,el){const c=theCase(id),n=+el.dataset.n,l=inStep(c,n).filter(i=>!i.done);show(`<h2>${plural(l.length,'job is','jobs are')} still open in ${esc(STEP10[n])}</h2><ul>${l.map(i=>`<li>${esc(ttl(i))}</li>`).join('')}</ul><p>Tick ${l.length===1?'it':'them'} off?</p><div class="end"><button class="main" data-act="ostep2" data-id="${esc(id)}" data-n="${n}">Yes, tick ${l.length===1?'it':'them'} off</button><button data-act="case" data-id="${esc(id)}">Go back</button></div>`)},
   ostep2(id,el){const c=theCase(id);snap();change(()=>{const l=inStep(c,+el.dataset.n).filter(i=>!i.done&&i.k!=='cls');l.forEach(i=>i.done=today());l.forEach(ivFollows)});save();draw();pCase(id);toast('Ticked off.',undoBtn)},
-  nofollow(id){const v=theIv(id),x=S.items.find(i=>i.iv===id&&i.k==='trs'&&!i.done)||stOf(v),i=x&&!x.done&&!locked(x)?x:null;shut();toast(i?`"${ttl(i)}" is now on the to-do list for this case${i.due?', due '+when(i.due):''}.`:'No follow-up needed.',`<button data-act="case" data-id="${esc(v.caseId)}">Open case</button>`)},
+  nofollow(id){const v=theIv(id),x=S.items.find(i=>i.iv===id&&i.k==='trs'&&!i.done)||stOf(v),i=x&&!x.done&&!locked(x)?x:null;shut();toast(i?`"${ttl(i)}" is now on the to-do list for this case${i.due?', due '+when(i.due):''}.`:'No follow-up needed.',D.open?'':`<button data-act="case" data-id="${esc(v.caseId)}">Open case</button>`)},
   follow(id,el){
     snap();const c=theCase(theIv(id).caseId),ask=addFollow(id,el.dataset.now);
     save();draw();if(el.dataset.stay)pCase(c.id);else shut();toast(`Scheduling the follow-up is now on the to-do list for this case, due ${when(ask.due)}.`,undoBtn)},
@@ -2517,13 +2554,13 @@ const act={
   stage(id,el){const c=theCase(id),n=+el.dataset.n,open=inStage(c,n).filter(i=>!i.done).length;
     if(c.stages[n]){snap();c.stages[n]=false;save();draw();pCase(id);toast('Stage reopened.',undoBtn)}else if(open)askStage(c,n,open);else act.stage2(id,el)},
   stage2(id,el){const c=theCase(id),n=+el.dataset.n;snap();change(()=>{const a=inStage(c,n).filter(i=>!i.done);a.forEach(i=>i.done=today());a.forEach(ivFollows);if(n===2)ivs(id).forEach(v=>v.state=3)});if(n!==2)syncStage(id,2);c.stages[n]=true;save();draw();pCase(id);toast(`${stName(c,n)} complete.`,undoBtn)},
-  undo(){if(!undoTo)return;const wasCase=D.open;S=clean(JSON.parse(undoTo));undoTo=null;save();draw();if(wasCase)shut();hideToast();toast('Undone.')},
+  undo(){if(!undoTo)return;const was=D.open,g=goneId;goneId='';S=clean(JSON.parse(undoTo));undoTo=null;save();draw();if(was)shut();else if(g&&theCase(g))pCase(g);hideToast();toast('Undone.')},
   tpause(){const t=S.timer,n=Date.now();if(t.paused){t.start=n;t.paused=false}else{t.held=ran(t);t.start=n;t.paused=true}save();draw()},
   tstop(){const m=Math.max(1,Math.round(ran(S.timer)/60000));if(m<240)return endTimer(m);show(`<h2>Was that really ${hrs(m)}?</h2><p>The timer ran for a long time. Fix the minutes if you forgot to stop it.</p><form data-form="tend"><div class="f">${field('mins','Minutes',m,'type="number" min="1" max="1440" required inputmode="numeric"')}</div><div class="end"><button class="main">Save time</button><button type="button" data-act="close">Keep it running</button></div></form>`)},
   tdrop(){snap();S.timer=null;save();draw();toast('Timer cancelled. No time was saved.',undoBtn)},
   tjob(id,el){const i=item(id),stay=el.dataset.stay;if(S.timer)return toast(`The timer is already on: ${S.timer.note||S.timer.kind}. Stop it first.`,'<button data-act="tstop">Stop and save</button>');
     snap();const n=Date.now();S.timer={caseId:i.caseId,kind:i.who==='other'?'Email':KINDS.includes(i.kind)?i.kind:'Other',note:ttl(i),began:n,start:n,held:0,paused:false};save();draw();if(stay==='case')pCase(i.caseId);else if(stay)pPrep(i.iv);toast('Timer started: '+ttl(i)+'.',undoBtn)},
-  tfor(id){if(S.timer)return toast('The timer is already running. Stop it first.');tPick.caseId=id;shut();draw();$('#t-note').focus()},
+  tfor(id){if(S.timer)return toast('The timer is already running. Stop it first.');show(`<h2>Start the timer</h2><p>${esc(label(theCase(id)))}</p><form data-form="tcase" data-id="${esc(id)}"><div class="f"><label>Type of work<select name="kind" id="f-tkind">${opts(KINDS,tPick.kind)}</select></label>${field('note','What are you doing?','','autocomplete="off"','w')}</div><div class="end"><button class="main">Start</button><button type="button" data-act="close">Go back</button></div></form>`);$('#f-note').focus()},
   sheet(id){shA=shB='';pSheet(id)},
   async shcopy(id){const c=theCase(id),ts=sheetOf(id,shA,shB),cols=sheetCols(c,ts),own=cl(c).sheet?.length,flat=r=>r.map(x=>String(x).replace(/[\t\r\n]+/g,' ')).join('\t'),rows=k=>[...ts.map(t=>flat(k.map(x=>cellOf(c,t,x[1])))),...(own?[]:[flat(sheetTotal(c,ts,k))])];
     const k=own?cols:cols.filter(x=>x[1]!=='mins');toast(await copy([...(own?[]:[['Case '+(c.ref||''),c.client].filter(Boolean).join(', '),flat(k.map(x=>x[0]))]),...rows(k)].join('\n'))?own?`Copied. Click the first empty line in ${c.client}'s form and paste.`:'Copied. Paste it into Word, Excel or an email.':'Could not copy.')},
@@ -2613,17 +2650,17 @@ const act={
   async emas(id,b){const e=EM,c=theCase(e.cid),n=+b.dataset.n,f=e.d.files.find(f=>f.n===n),was=e.res.find(x=>x.n===n);b.disabled=true;toast('Choose where to save it.');let r;try{r=(await ask('/mail',{do:'keepas',id:e.m.id,dir:c.folder,sub:was.sub,files:[emAsk(e,f)]})).files[0]}catch(x){r={n,state:'failed',why:x.message}}b.disabled=false;if(r.state==='cancel')return;r={...was,...r};if(r.path)r.at=upOf(r.path);e.res=e.res.map(x=>x.n===n?r:x);emKept(e,c);save();draw();if(EM===e)drawKept()},
   emset(){EMGO=EM;pDir(EM.cid,'mail')}, async emmk(){const c=theCase(EM.cid);EMGO=EM;if(!c.folder)return pMake(c.id);try{await FL({do:'mksubs',dir:c.folder,subs:await usualSubs()});await emResume(c.id,true)}catch(e){EMGO=null;toast(e.message)}},
   async mopen(id){try{await mailDo({do:'open',id})}catch(e){toast(e.message)}},
-  mdone(id,b){const m=M.messages.find(x=>x.id===id),d=mark(m).done;setMark(m,{done:d?'':today()});if(!d&&b.dataset.shut)D.close();toast(d?'Put back.':'Done.',undoBtn)},
+  mdone(id,b){const m=M.messages.find(x=>x.id===id),d=mark(m).done;setMark(m,{done:d?'':today()});if(!d&&b.dataset.shut)shut();toast(d?'Put back.':'Done.',undoBtn)},
   mtask(id){const m=M.messages.find(x=>x.id===id),c=mailCase(m);pItem('',c?c.id:'');if($('#f-title')){$('#f-title').value='Reply to '+m.name;$('#f-kind').value='Email';$('#f-who').value='me';whoSwap()}},
   deliv(id){const v=theIv(id);snap();change(()=>{const gone=S.items.filter(i=>i.iv===id).map(i=>i.id);S.items=S.items.filter(i=>i.iv!==id);S.items.forEach(i=>{if(gone.includes(i.after))i.after=''});S.ivs=S.ivs.filter(x=>x.id!==id)});syncStage(v.caseId,1);syncStage(v.caseId,2);save();draw();pCase(v.caseId);toast('Interview and its tasks removed.',undoBtn)},
-  closecase(id){snap();{const k=S.items.find(i=>i.caseId===id&&i.k==='cls'&&!i.done);if(k)k.done=today()}theCase(id).closed=today();save();draw();shut();toast('Case closed.'+(APP&&theCase(id).folder?' Its files stay in your backups for a month.':''),undoBtn)},
+  closecase(id){snap();{const k=S.items.find(i=>i.caseId===id&&i.k==='cls'&&!i.done);if(k)k.done=today()}theCase(id).closed=today();goneId=id;save();draw();hardShut();toast('Case closed.'+(APP&&theCase(id).folder?' Its files stay in your backups for a month.':''),undoBtn)},
   reopen(id){snap();theCase(id).closed='';save();draw();pCase(id);toast('Case reopened.',undoBtn)},
   delcase(id){sure('Delete this case, its tasks and its time?','Delete case','delcase2',id)},
-  delcase2(id){snap();bkSeen();S.cases=S.cases.filter(c=>c.id!==id);S.items=S.items.filter(i=>i.caseId!==id);S.ivs=S.ivs.filter(v=>v.caseId!==id);S.time=S.time.filter(t=>t.caseId!==id);S.log=S.log.filter(t=>t.caseId!==id);S.lists=S.lists.filter(t=>t.caseId!==id);if(S.timer?.caseId===id)S.timer=null;save();draw();shut();toast('Case deleted.',undoBtn)},
+  delcase2(id){snap();bkSeen();S.cases=S.cases.filter(c=>c.id!==id);S.items=S.items.filter(i=>i.caseId!==id);S.ivs=S.ivs.filter(v=>v.caseId!==id);S.time=S.time.filter(t=>t.caseId!==id);S.log=S.log.filter(t=>t.caseId!==id);S.lists=S.lists.filter(t=>t.caseId!==id);if(S.timer?.caseId===id)S.timer=null;goneId=id;save();draw();hardShut();toast('Case deleted.',undoBtn)},
   fresh(){sure(S.sample?'Clear the made-up cases? Any you added yourself will stay.':'Clear every case on this computer?','Clear','fresh2')},
   fresh2(){snap();const keep=S.sample?S.cases.filter(c=>!c.sample):[],mineIds=new Set(keep.map(c=>c.id)),own=x=>mineIds.has(x.caseId);S={...blank(),name:S.name,chaseDays:S.chaseDays,skip:S.skip,share:S.share,subs:S.subs,filing:S.filing,bk:S.bk,moves:S.moves,tpl:S.tpl,fill:S.fill,mins:S.mins,boxes:S.boxes,clients:S.clients,off:S.off,lists:S.lists.filter(own),log:S.log.filter(own),cases:keep,items:S.items.filter(own),ivs:S.ivs.filter(own),time:S.time.filter(own)};if(bad)force=true;bad=false;save();draw();shut();toast('Cleared.',undoBtn)},
   demo(){if(!S.cases.some(c=>!c.sample))act.demo2();else sure('Replace your cases with the made-up ones? Save a backup first.','Replace','demo2')},
-  demo2(){snap();S={...samples(),skip:S.skip,share:S.share,subs:S.subs,filing:S.filing,bk:S.bk,moves:S.moves,tpl:S.tpl,fill:S.fill};if(bad)force=true;bad=false;save();draw();shut();toast('Made-up cases loaded.',undoBtn)},
+  demo2(){snap();S={...samples(),skip:S.skip,share:S.share,subs:S.subs,filing:S.filing,bk:S.bk,moves:S.moves,tpl:S.tpl,fill:S.fill};if(bad)force=true;bad=false;save();draw();hardShut();toast('Made-up cases loaded.',undoBtn)},
   bkkeep(id){bkSeen();const x=S.bk.f[id];if(x){x.k=!x.k;x.ok=false;save()}pBk()}, bk(){bkSay='';pBk()}, bkgo(id,b){bkStart(BD[+b.dataset.n].path)}, bkset(id,b){bkSay='';const n=+b.dataset.n;pBkPass(n,BD[n].has?'open':'make')}, bktry(id,b){bkSay='';pBkPass(+b.dataset.n,'try')}, bknew(id,b){bkSay='';pBkPass(+b.dataset.n,'new')},
   async bkcheck(id,b){try{await bkAsk({do:'check',drive:BD[+b.dataset.n].path})}catch(e){return toast(e.message)}pBkBusy();bkLook();draw()}, bksee(){BK.state==='busy'?pBkBusy():pBkDone()}, async bkstop(){try{await bkAsk({do:'stop'})}catch(e){}toast('Stopping...')}, async bkok(){try{await bkAsk({do:'clear'})}catch(e){}shut();draw()}, async bkagain(){try{await bkAsk({do:'clear'})}catch(e){}draw();bkSay='';pBk(true)},
   async bkopen(id,b){try{await openFolder(b.dataset.dir)}catch(e){toast(e.message)}}, bkrest(){pBkRest()}, bkopenit(id,b){pBkList(+b.dataset.n)}, bklist(id){pBkLook(id)}, bkcases(){if(BL?.data)useBackup(BL.data)}, bkfile(){oldRest()}, bkold(){if(bad)return toast('Restore a backup first.');pBackup()},
@@ -2681,6 +2718,7 @@ const forms={
     const r=await fetch('/claude',{method:'POST',headers:{'X-Key':PASS},body:JSON.stringify({do:'move',to:o.to})});if(!r.ok)throw Error((await r.text()).replace(/^Case Desk could not use the shared folder\. /,''));
     W=await r.json();if(!S.share)W.files=[];const stuck=+r.headers.get('X-Stuck')||0;shareJobs();draw();pClaude(cIds.length===1?cIds[0]:'');
     toast(W.dir===was?'It is already there.':stuck?`Moved, but ${plural(stuck,'item is','items are')} still in ${was} because Windows had ${stuck===1?'it':'them'} open.`:S.share?'Folder moved. Now connect the new one in Claude.':'The shared folder will go there.')}catch(e){shareJobs();toast(e.message)}},
+  tcase(o,id){forms.tstart({...o,caseId:id});shut();toast('Timer started.',undoBtn)},
   tstart(o){if(!theCase(o.caseId))return toast('Choose the case first.');snap();const n=Date.now();S.timer={caseId:o.caseId,kind:o.kind,note:o.note.trim(),began:n,start:n,held:0,paused:false};tPick={caseId:o.caseId,kind:o.kind,note:''};save();draw()},
   tend(o){endTimer(Math.round(+o.mins))},
   cread(o){CF=[];CH=readClaude(o.text);pChanges()},
@@ -2711,11 +2749,11 @@ const wantsInitial=o=>!!o.initial||!!o.client&&S.cases.some(c=>c.initial&&c.clie
 /* puts an answer about the case in, with the jobs that go with it */
 function setAnswers(c,o){Object.assign(c,o);change(()=>{caseJobs(c,S.items,S.ivs,{chase:cDays(c)});ivs(c.id).forEach(v=>contactJobs(v,c,S.items))});c.stages.forEach((d,n)=>{if(inStage(c,n).length)syncStage(c.id,n)})}
 
-document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b)act[b.dataset.act](b.dataset.id,b);else if(e.target===D)shut()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b)act[b.dataset.act](b.dataset.id,b);});
 document.addEventListener('change',e=>{const id=e.target.dataset.ivdone;if(!id)return;const iv=item(id).iv;if(e.target.checked){if(ipdStop(theIv(iv)))return pIpd(iv,'done');finish(id)}else act.undone(id);pPrep(iv)});
 document.addEventListener('change',e=>{if(e.target.dataset.sheet){if(e.target.name==='a')shA=e.target.value;else shB=e.target.value;pSheet(e.target.dataset.sheet)}});
 document.addEventListener('change',e=>{if(e.target.dataset.f&&e.target.name==='on'){fKeep();e.target.closest('.fr').classList.toggle('off',!e.target.checked);fCount()}});
-document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;forms[f.dataset.form](Object.fromEntries(new FormData(f)),f.dataset.id,f)});
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;const t=[...f.elements].filter(x=>TYPED.delete(x)),had=D.innerHTML.length&&$('#dlg h2');forms[f.dataset.form](Object.fromEntries(new FormData(f)),f.dataset.id,f);if(f.isConnected&&$('#dlg h2')===had)t.forEach(x=>TYPED.add(x))});
 function tickPrep(id,k,on){
   const v=theIv(id);snap();
   if(k==='q'){const q=S.items.find(i=>i.iv===id&&i.k==='q');change(()=>{q.done=on?today():''});syncStage(q.caseId,q.stage)}
@@ -2724,9 +2762,11 @@ function tickPrep(id,k,on){
 }
 document.addEventListener('change',e=>{const n=e.target.dataset.doc;if(n===undefined)return;snap();theCase(e.target.dataset.id).docs[+n].done=e.target.checked;save();draw();pCase(e.target.dataset.id);$('#doc-'+n)?.focus()});
 document.addEventListener('change',e=>{if(e.target.dataset.prep)tickPrep(e.target.dataset.id,e.target.dataset.prep,e.target.checked);if(e.target.dataset.mail){const m=M.messages.find(x=>x.id===e.target.dataset.mail);choose(m,e.target.value)}if(e.target.dataset.iv)setIv(e.target.dataset.iv,+e.target.value);if(e.target.id==='f-who')whoSwap();if(e.target.id==='c-case'){cIds=e.target.value?[e.target.value]:openCases().map(c=>c.id);$('#c-out').value=claudeText(cIds.map(theCase))}if(e.target.id==='f-caseId'&&$('#f-after')){$('#f-after').innerHTML=afterOpts(e.target.value,'','');$('#stg').innerHTML=stgPick(theCase(e.target.value),null)}});
-D.addEventListener('cancel',e=>{e.preventDefault();shut()});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape'||!D.open||e.isComposing||dragK)return;e.preventDefault();if(!e.repeat)escape()});
+D.addEventListener('cancel',e=>{if(e.target!==D)return;e.preventDefault();escape()});
+D.addEventListener('close',()=>{if(closing)closing--;else if(!D.open&&D.firstChild)D.showModal()}); // the browser can close a window by itself after a second Esc
 $('#find').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();draw()});
-addEventListener('storage',e=>{if(e.key===KEY&&e.newValue){try{S=clean(JSON.parse(e.newValue));undoTo=null;draw()}catch(x){}}});
+addEventListener('storage',e=>{if(e.key===KEY&&e.newValue){try{S=clean(JSON.parse(e.newValue));undoTo=null;draw();if(onCase&&!unsaved().length)shut()}catch(x){}}});
 
 /* ---------- reminders: once a day per item, while the page is open ---------- */
 let drawnOn=today();

@@ -6,6 +6,17 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **Start with the [guide](GUIDE.md).** It covers what the person can ask you for, how to send it to Case Desk, and what to keep out of the chat.
 
+## 3.20 (1 January 2027)
+
+**Fixed: an open case no longer closes by itself.**
+
+- Clicking outside the window, or highlighting text and letting go outside it, doesn't close anything. Use the X, a Close or Done button, or Esc.
+- If something typed isn't saved yet, Esc asks before closing.
+- When a job is opened from a case, then saved, chased, deleted or closed, Case Desk goes back to that case at the same spot. The same goes for Start timer and Undo.
+- **Start timer** at the bottom of a case now asks what the work is right there, instead of going to the main page.
+- If the cases were changed in another Case Desk window, the case opens again at the same spot after it reloads.
+- Checks for email, calendar, reminders and Claude tasks leave an open case, and anything being typed, alone.
+
 ## 3.19 (1 January 2027)
 
 **The jobs are in a new order, in ten steps:** File arrives, First contact, Witnesses, Book, Interview, Statement, Check evidence, Report, Send and finish, Close.
