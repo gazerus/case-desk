@@ -159,7 +159,7 @@ namespace CaseDesk
                     case "disconnect": diary.Disconnect(); break;
                     case "check": diary.Check(); break;
                     case "link": Uri go; if (OpenLink != null && Uri.TryCreate(Str(d, "link"), UriKind.Absolute, out go) && go.Scheme == "https") OpenLink(go.AbsoluteUri); else error = "That link could not be opened."; break;
-                    case "new": string cal = Calendar(Str(d, "date"), Str(d, "time"), Str(d, "ref"), Due.Surname(Str(d, "worker")), Str(d, "mins")); if (cal != null && OpenLink != null) OpenLink(cal); else error = "Set the interview date first."; break;
+                    case "new": string cal = Calendar(Str(d, "date"), Str(d, "time"), Str(d, "ref"), Due.Surname(Str(d, "worker")), Str(d, "mins"), Str(d, "link")); if (cal != null && OpenLink != null) OpenLink(cal); else error = "Set the interview date first."; break;
                     default: Send(c, 400, "text/plain", new byte[0]); return;
                 }
             }
@@ -169,13 +169,13 @@ namespace CaseDesk
         }
 
         /// A filled-in new event to check and save. It carries the worker's surname and the case number only. An event with no time is all day.
-        public static string Calendar(string date, string time, string reference, string surname, string mins = "")
+        public static string Calendar(string date, string time, string reference, string surname, string mins = "", string link = "")
         {
             var inv = System.Globalization.CultureInfo.InvariantCulture; DateTime at; bool timed = time != ""; int len;
             if (!DateTime.TryParseExact(date + (timed ? " " + time : ""), timed ? "yyyy-MM-dd HH:mm" : "yyyy-MM-dd", inv, System.Globalization.DateTimeStyles.None, out at)) return null;
             string f = timed ? "yyyyMMdd'T'HHmmss" : "yyyyMMdd"; DateTime end = timed ? at.AddMinutes(int.TryParse(mins, out len) && len > 0 && len <= 600 ? len : 60) : at.AddDays(1);
             return "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + Uri.EscapeDataString("Interview" + (surname == "" ? "" : " " + surname) + (reference == "" ? "" : " (" + reference + ")")) +
-                "&dates=" + at.ToString(f, inv) + "/" + end.ToString(f, inv) + (timed ? "&ctz=Australia%2FBrisbane" : "");
+                "&dates=" + at.ToString(f, inv) + "/" + end.ToString(f, inv) + (timed ? "&ctz=Australia%2FBrisbane" : "") + (link.StartsWith("https://") ? "&details=" + Uri.EscapeDataString("Join: " + link) : "");
         }
 
         string Cases() { try { return store.Read(); } catch (UnreadableException) { return ""; } }
@@ -200,6 +200,16 @@ namespace CaseDesk
                     }
                     catch (IOException e) { Send(c, 409, "text/plain; charset=utf-8", Encoding.UTF8.GetBytes(e.Message)); }
                     catch (UnauthorizedAccessException) { Send(c, 409, "text/plain; charset=utf-8", Encoding.UTF8.GetBytes("Windows won't let Case Desk use that folder.")); }
+                    return;
+                }
+                if (what == "invite" || what == "joined" || what == "meeting") // a meeting invitation, opened for the person to check and send. Case Desk never sends it
+                {
+                    try
+                    {
+                        object back = what == "invite" ? mail.Outlook.Invite(Str(d, "box"), Str(d, "to"), Due.L0(d, "cc"), Str(d, "subject"), Str(d, "at") + " " + Str(d, "time"), d.ContainsKey("mins") && d["mins"] is int ? (int)d["mins"] : 60, Str(d, "body")) : what == "meeting" ? mail.Outlook.Meeting(Str(d, "box"), Str(d, "subject"), Str(d, "at") + " " + Str(d, "time")) : mail.Outlook.Joined(Str(d, "box"), Str(d, "subject"), Str(d, "at") + " " + Str(d, "time"));
+                        Send(c, 200, "application/json; charset=utf-8", Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(back)));
+                    }
+                    catch (IOException e) { Send(c, 409, "text/plain; charset=utf-8", Encoding.UTF8.GetBytes(e.Message)); }
                     return;
                 }
                 switch (what)
@@ -432,6 +442,12 @@ namespace CaseDesk
                 else if (Reached(S(i, "due"), today)) due.Tasks.Add(S(i, "id"));
             }
             return due;
+        }
+
+        /// A list of plain words in what the page sent.
+        public static List<string> L0(Dictionary<string, object> d, string k)
+        {
+            object v; var list = new List<string>(); if (d.TryGetValue(k, out v) && v is System.Collections.IEnumerable && !(v is string)) foreach (object x in (System.Collections.IEnumerable)v) if (x is string) list.Add((string)x); return list;
         }
 
         /// People on hold, as the page keeps them: each interview of theirs, and "case|role" for the jobs that go with a role.

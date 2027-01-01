@@ -6,6 +6,28 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **Start with the [guide](GUIDE.md).** It covers what the person can ask you for, how to send it to Case Desk, and what to keep out of the chat.
 
+## 3.17 (1 January 2027)
+
+**Setting up an interview is now the same steps every time, whether it's on Teams, by phone or in person. Then Case Desk cross-checks it.** Book the time and the steps open. They're also under **Set up interview** on a booked interview.
+
+1. **When:** the date, time and length from the booking.
+2. **Teams, phone or in person:** the only part that differs.
+   - **Teams:** choose which Outlook account it goes from. The account for that client company is suggested. Check the person's email address, then click **Open the invitation in Outlook**. It opens filled in. In Outlook, click **Teams Meeting**, then **Send**. Back in Case Desk, click **I've sent it**, and Case Desk picks up the link by itself.
+   - **Phone:** type their number.
+   - **In person:** type the address.
+3. **Your calendar:** a Teams invitation is already in that Outlook account's calendar. For the others, this opens Google Calendar filled in.
+4. **Confirmation:** writes the email with the date, the time, and the link, number or address in it.
+5. **Cross-check:** reads the meeting back from the Outlook calendar and compares it with the booking. It checks that the Teams link is there, the date and time match, the right person is invited, they haven't said no, and the invitation was sent. For a phone interview it checks the date, the time and the number.
+
+- **It isn't "All set up" until nothing is wrong.** If something can't be checked, it says "Couldn't check", never that it's fine.
+- **It checks again every 15 minutes** while Case Desk and Outlook are open. If a link disappears or a time changes, it goes to the top of **Next items** and says what's wrong.
+- **Case Desk keeps its own copy of the link.** If the link goes missing from the meeting, copy it back from there.
+- **New time?** Change it in the booking, then in the Outlook meeting, and click **Send Update**. Case Desk checks that the two match.
+- **Already sent an invitation from Outlook?** Open **Set up interview**, choose the account, put in the person's address and click **I've sent it**. Case Desk finds it by its time.
+- **What the other person sees:** the title is "Interview" and the case number. There is nothing about the claim, and the worker's name isn't shown to anyone else.
+- **Case Desk never sends the invitation.** It only opens it. It needs classic Outlook to be open.
+- **No Teams button in Outlook?** The same page has another way: it opens Teams with the meeting filled in, and finds the link in whatever is pasted back.
+
 ## 3.16 (30 December 2026)
 
 **An email can be saved as a PDF.** Open it on the Email page and click **Save as PDF**. Case Desk suggests the received folder, such as **02 Received**, and a name like "40112 – Email – Employer – Roster". Check both, then save.

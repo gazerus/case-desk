@@ -562,6 +562,100 @@ namespace CaseDesk
         static object Extra(object file, string tag) { try { return Get(Get(file, "PropertyAccessor"), "GetProperty", tag); } catch (TargetInvocationException) { } catch (COMException) { } catch (MissingMemberException) { } return null; }
         static string Named(object file) { string n = Say(file, "FileName"); if (n == "") n = Say(file, "DisplayName"); return n == "" ? "Attachment" : n; }
 
+        const int Calendar = 9, NewMeeting = 1, Required = 1, Copied = 2;
+        static void Put(object o, string name, object value) { o.GetType().InvokeMember(name, BindingFlags.SetProperty, null, o, new[] { value }, Office); }
+        /// The account with this address, and the calendar that goes with it. A shared mailbox has a calendar but no account.
+        object Dates(string box, out object account)
+        {
+            account = null; object ns = Get(open(), "Session"), accounts = Get(ns, "Accounts"); box = box.Trim().ToLowerInvariant(); object store = null;
+            for (int i = 1, n = Convert.ToInt32(Get(accounts, "Count")); i <= n && store == null; i++)
+            {
+                object a = Get(accounts, "Item", i);
+                if (Convert.ToString(Get(a, "SmtpAddress")).Trim().ToLowerInvariant() == box) { account = a; store = Get(a, "DeliveryStore"); }
+            }
+            object stores = Get(ns, "Stores");
+            for (int i = 1, n = Convert.ToInt32(Get(stores, "Count")); i <= n && store == null; i++)
+            {
+                object s = Get(stores, "Item", i); if (Convert.ToString(Get(s, "DisplayName")).Trim().ToLowerInvariant() == box) store = s;
+            }
+            if (store == null) throw new IOException("Outlook doesn't have " + box + " on this computer.");
+            return Get(store, "GetDefaultFolder", Calendar);
+        }
+        /// A Brisbane date and time as this computer's clock has it, which is what Outlook works in.
+        static DateTime Clock(string at)
+        {
+            DateTime t; if (!DateTime.TryParseExact(at, "yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out t)) throw new IOException("Set the date and time first.");
+            return TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(t.AddHours(-10), DateTimeKind.Utc), TimeZoneInfo.Local);
+        }
+
+        /// Opens a new meeting invitation from one account, filled in. It isn't sent or saved here: the person at the computer does that.
+        public object Invite(string box, string to, List<string> copied, string subject, string at, int mins, string body)
+        {
+            if (!installed()) throw new IOException("Classic Outlook isn't on this computer.");
+            var start = Clock(at); if (!Regex.IsMatch(to, @"^[^\s@,;<>]+@[^\s@,;<>]+$")) throw new IOException("That doesn't look like an email address.");
+            return Ask<object>(delegate
+            {
+                object account, item = Get(Get(Dates(box, out account), "Items"), "Add", 1);
+                Put(item, "MeetingStatus", NewMeeting); if (account != null) try { Put(item, "SendUsingAccount", account); } catch (TargetInvocationException) { } catch (COMException) { } // the calendar it's in already decides who it's from
+                Put(item, "Subject", subject); Put(item, "Start", start); Put(item, "Duration", mins > 0 && mins <= 600 ? mins : 60); Put(item, "Location", "Microsoft Teams"); Put(item, "Body", body.Replace("\r\n", "\n").Replace("\n", "\r\n"));
+                object people = Get(item, "Recipients"); Put(Get(people, "Add", to), "Type", Required);
+                foreach (string c in copied) if (Regex.IsMatch(c, @"^[^\s@,;<>]+@[^\s@,;<>]+$")) Put(Get(people, "Add", c), "Type", Copied);
+                Get(people, "ResolveAll"); Get(item, "Display"); return new Dictionary<string, object> { { "open", true } };
+            }, Patience);
+        }
+
+        /// Meetings in one account's calendar that start at that time or have that title. Used to check an invitation after it has gone out. Nothing is changed.
+        List<object> Near(string box, string subject, DateTime start)
+        {
+            object account, items = Get(Dates(box, out account), "Items"); var got = new List<object>(); var ids = new HashSet<string>();
+            foreach (string q in new[] { "[Start] >= '" + start.AddMinutes(-1).ToString("g") + "' AND [Start] <= '" + start.AddMinutes(1).ToString("g") + "'", "[Subject] = \"" + subject.Replace("\"", "") + "\"" })
+            {
+                object some = Get(items, "Restrict", q);
+                for (int i = 1, n = Math.Min(50, Convert.ToInt32(Get(some, "Count"))); i <= n; i++) { object m = Get(some, "Item", i); string id = Say(m, "EntryID"); if (id == "" || ids.Add(id)) got.Add(m); }
+            }
+            return got;
+        }
+        const string Invited = "http://schemas.microsoft.com/mapi/id/{00062002-0000-0000-C000-000000000046}/8229000B", MailOf = "http://schemas.microsoft.com/mapi/proptag/0x39FE001F";
+        public object Joined(string box, string subject, string at)
+        {
+            if (!installed()) throw new IOException("Classic Outlook isn't on this computer.");
+            var start = Clock(at);
+            return Ask<object>(delegate
+            {
+                var list = new List<object>();
+                foreach (object m in Near(box, subject, start))
+                {
+                    var links = new List<string>(); foreach (Match x in Regex.Matches(Say(m, "Body"), @"https://[^\s""'<>]+")) if (links.Count < 40) links.Add(x.Value);
+                    var who = new List<object>(); bool known = true;
+                    try
+                    {
+                        object people = Get(m, "Recipients");
+                        for (int i = 1, n = Convert.ToInt32(Get(people, "Count")); i <= n; i++)
+                        {
+                            object p = Get(people, "Item", i); string a = Say(p, "Address"); if (!a.Contains("@")) a = Convert.ToString(Extra(p, MailOf)) ?? ""; string said = Say(p, "MeetingResponseStatus");
+                            who.Add(new Dictionary<string, object> { { "a", a.ToLowerInvariant() }, { "said", said == "4" ? "no" : said == "3" ? "yes" : "" } });
+                        }
+                    }
+                    catch (TargetInvocationException) { known = false; } catch (COMException) { known = false; }
+                    object sent = Extra(m, Invited), begins = Get(m, "Start"); string state = Say(m, "MeetingStatus");
+                    string when = begins is DateTime ? TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind((DateTime)begins, DateTimeKind.Unspecified), TimeZoneInfo.Local).AddHours(10).ToString("yyyy-MM-dd HH:mm") : "";
+                    list.Add(new Dictionary<string, object> { { "start", when }, { "links", links }, { "who", known ? who : null }, { "sent", state == "0" ? false : sent is bool ? sent : null }, { "off", state == "5" || state == "7" } });
+                }
+                return new Dictionary<string, object> { { "list", list } };
+            }, Patience);
+        }
+        /// Opens that meeting in Outlook, for the person to put right.
+        public object Meeting(string box, string subject, string at)
+        {
+            if (!installed()) throw new IOException("Classic Outlook isn't on this computer.");
+            var start = Clock(at);
+            return Ask<object>(delegate
+            {
+                var l = Near(box, subject, start); if (l.Count == 0) throw new IOException("That meeting isn't in the Outlook calendar any more.");
+                Get(l[0], "Display"); return new Dictionary<string, object> { { "open", true } };
+            }, Patience);
+        }
+
         /// What one email says, and what is attached to it. pic: a picture that is part of the message, such as a logo.
         public object Message(string id)
         {
