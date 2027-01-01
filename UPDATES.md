@@ -6,6 +6,23 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **Start with the [guide](GUIDE.md).** It covers what the person can ask you for, how to send it to Case Desk, and what to keep out of the chat.
 
+## 3.19 (1 January 2027)
+
+**The jobs are in a new order, in ten steps:** File arrives, First contact, Witnesses, Book, Interview, Statement, Check evidence, Report, Send and finish, Close.
+
+**Open cases don't change until the person says so.** On the Cases page, click **Check it**. It shows each open case's jobs now, beside the new order. Then choose **Use the new order** or **Keep the old order** for each one. Everything already ticked, booked or timed stays. New cases start in the new order.
+
+**What's different:**
+
+- **One next job.** Next items shows one job at the top and the next few under it. Later jobs are folded away. The case due first comes first.
+- **Each person has their own track** through Book, Interview and Statement. Witnesses get the full list too.
+- **Calls come before emails.** Call, then click **Log contact**. If there was no answer, the email job comes up. If they answered, it comes off. The employer doesn't wait for the worker.
+- **Waiting or on hold?** Those jobs are skipped, and the next one that can be done comes up. Click **No reply yet** on a time that hasn't been agreed.
+- **New jobs:** note the due date, check for a solicitor, tell the client about the witnesses, log the real interview times (ticks itself from the time records), make the transcript, hide the private details, start the chronology and background, answer the client's questions, close the case.
+- **Change the order:** Next items > **Change the order**. Drag a job, or use Up and Down. It changes every case in the new order, and new ones too. A job can't go before one it can't be done without.
+
+**For an assistant:** `jobs.txt` now gives the step a case is up to and its **Next job**, with the other jobs in order. Cases still in the old order show the old stage names. Update files work the same way as before.
+
 ## 3.18 (1 January 2027)
 
 **Claude can leave tasks for Case Desk, including setting up interviews.** The person clicks **Check for Claude tasks** on the Cases page or Next items. They see each task in plain words, untick anything that isn't right, and click **Update Case Desk**. Nothing changes until they do.
