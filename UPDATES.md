@@ -6,6 +6,16 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **Start with the [guide](GUIDE.md).** It covers what the person can ask you for, how to send it to Case Desk, and what to keep out of the chat.
 
+## 3.23 (1 January 2027)
+
+**The step counts fill up like a progress bar.** A count such as "3 of 6 steps complete" now sits in a small box that fills with colour as steps are ticked off. Each person's list and the Case files list have one too. The rows are no taller.
+
+**Case colours are clearer.**
+
+- The colour at the top of a case now matches the step it's up to. Cases in the old job order that were up to Interviews showed a different colour.
+- Case colours have changed, so they no longer match the "Not started", "Initial interview done", "Reclarifying" and "Complete" dots.
+- Those dots are now labelled **Small numbers on interviews**. They only explain the small numbers on a case's Interviews step, not the colour of the case.
+
 ## 3.22 (1 January 2027)
 
 **Each case has a Case files list.** It's one short list of the files the case needs, and which are done, for when the full job list is too much. It folds to one line, such as "5 of 13 done".
