@@ -535,7 +535,7 @@ namespace CaseDesk
             catch (IOException) { } catch (ArgumentException) { } catch (NotSupportedException) { } catch (UnauthorizedAccessException) { }
         }
 
-        static bool Within(string dir, string root) { return (dir.TrimEnd('\\', '/') + Path.DirectorySeparatorChar).StartsWith(root.TrimEnd('\\', '/') + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase); }
+        public static bool Within(string dir, string root) { return (dir.TrimEnd('\\', '/') + Path.DirectorySeparatorChar).StartsWith(root.TrimEnd('\\', '/') + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase); }
         public static bool Same(string dir) { return Within(dir, Dir) && Within(Dir, dir); }
 
         /// Moves the shared folder. Claude can see everything in it, so a folder that already holds other things is never used itself: a new one is made inside it.
@@ -590,6 +590,8 @@ namespace CaseDesk
         public static string Outbox { get { return Path.Combine(Dir, "To file"); } }
         public static string Scripts { get { return Path.Combine(Dir, "Transcripts"); } }
         public static string Claims { get { return Path.Combine(Dir, "Claim files"); } }
+        public static string Plain { get { return Path.Combine(Dir, "Files for Claude"); } } // copies someone has said don't need redacting
+        public static string Kind(string k) { return k == "claim" ? Claims : k == "plain" ? Plain : Scripts; }
         public static string Kept { get { return own == "" ? Path.Combine(Path.GetTempPath(), "Case Desk transcripts") : Path.Combine(own, "old redacted transcripts"); } }
         public static void On() { Directory.CreateDirectory(Dir); Directory.CreateDirectory(Outbox); Directory.CreateDirectory(Scripts); }
         /// Files Claude has saved to be put away in a case folder, once they have finished being written.

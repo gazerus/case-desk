@@ -241,7 +241,7 @@ namespace CaseDesk
                     }
                     case "start":
                     {
-                        var outs = Outs(Get(o, "out")); foreach (string n in L(Get(o, "shared"))) { string sub = n.StartsWith("claim|") ? Share.Claims : Share.Scripts, file = Path.GetFileName(n.Substring(n.IndexOf('|') + 1)); if (file != "") outs.Add(Path.GetFullPath(Path.Combine(sub, file))); }
+                        var outs = Outs(Get(o, "out")); foreach (string n in L(Get(o, "shared"))) { string sub = Share.Kind(n.Substring(0, Math.Max(0, n.IndexOf('|')))), file = Path.GetFileName(n.Substring(n.IndexOf('|') + 1)); if (file != "") outs.Add(Path.GetFullPath(Path.Combine(sub, file))); }
                         var roots = Roots(Get(o, "roots")); if (outs.Exists(x => roots.Exists(q => In(q, x)))) throw new IOException("The folder that holds all your case files can't come out of the backup."); if (roots.Count == 0) throw new IOException("Say which folder your case files are in."); string main = Roots(new[] { S(o, "main") }).Find(q => true) ?? roots[0]; foreach (string p in new[] { main }) if (!Directory.Exists(p)) throw new IOException("There is no folder called " + p + " on this computer.");
                         Pick(drive, roots); if (roots.Exists(p => In(hold, p))) throw new IOException("The backup can't go inside the folder it's backing up."); var v = Need(hold); string data = S(o, "data"); if (data == "") throw new IOException("Case Desk could not do that.");
                         at0 = hold; Run("backup", delegate { Make(hold, v, roots, data, outs); }); break;

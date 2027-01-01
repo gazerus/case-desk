@@ -1,1 +1,1 @@
-{"version": "3.27", "news": "Case files shows every file in the case folder, with Redact beside the ones that are ready."}
+{"version": "3.28", "news": "Files with nothing private in them, such as blank forms, can go to Claude without redacting. Case files has Ignore and Discard."}

@@ -11,7 +11,7 @@ using System.Web.Script.Serialization;
 
 namespace CaseDesk
 {
-    /// Everything here happens because a button was clicked. Nothing is ever overwritten or deleted.
+    /// Everything here happens because a button was clicked. Nothing is ever overwritten or deleted. Discarding moves something into the Discarded folder in the case.
     public static class Files
     {
         const int Most = 3000; const long Biggest = 100 * 1024 * 1024;
@@ -115,6 +115,42 @@ namespace CaseDesk
                 if (Share.Same(d.FullName) || Link(d)) continue;
                 dirs.Add(d.FullName.Substring(root.TrimEnd('\\', '/').Length + 1).Replace('/', '\\'));
                 if (deep > 1) Walk(d, root, deep - 1, files, dirs, ref left);
+            }
+        }
+
+        const string Out = "Discarded";
+        /// Moves a file or a whole folder. If the name is taken, both are kept and this one gets a number.
+        static string Shift(string from, string dir, string name)
+        {
+            bool folder = Directory.Exists(from); string at = Path.Combine(dir, Tidy(name));
+            if (!folder) at = Free(dir, name); else for (int n = 2; File.Exists(at) || Directory.Exists(at); n++) at = Path.Combine(dir, Tidy(name) + " (" + n + ")");
+            try { if (folder) Directory.Move(from, at); else File.Move(from, at); }
+            catch (PathTooLongException) { throw new IOException("The name and folder together are too long for Windows, so nothing was moved."); }
+            catch (IOException) { throw new IOException(Path.GetFileName(from) + " couldn't be moved. " + (folder ? "Something in it" : "It") + " may be open in another program. Close it and try again."); }
+            return at;
+        }
+        /// Something inside a case folder that may be discarded. Never the case folder itself, the blank templates, or anything Claude's folder is part of.
+        static string Mine(string dir, string path)
+        {
+            dir = Folder(dir).TrimEnd('\\', '/'); path = Full(path).TrimEnd('\\', '/');
+            if (!File.Exists(path) && !Directory.Exists(path)) throw new IOException("That isn't there any more.");
+            if (Path.GetPathRoot(dir).TrimEnd('\\', '/') == dir || Share.Within(dir, path) || !Share.Within(path, dir)) throw new IOException("Case Desk only discards things inside the case's own folder.");
+            foreach (string part in path.Split('\\', '/')) if (part.Trim().Equals("Resources", StringComparison.OrdinalIgnoreCase)) throw new IOException("Case Desk never moves anything in Resources.");
+            if (Share.Within(path, Share.Dir) || Share.Within(Share.Dir, path)) throw new IOException("That is part of the folder shared with Claude, so it can't be discarded here.");
+            for (string up = path; up != null && up.Length >= dir.Length; up = Path.GetDirectoryName(up)) if (Directory.Exists(up) && (File.GetAttributes(up) & FileAttributes.ReparsePoint) != 0) throw new IOException("That is a link to a folder somewhere else, so Case Desk won't move it.");
+            if (Share.Within(path, Path.Combine(dir, Out))) throw new IOException("That has been discarded already.");
+            return path;
+        }
+        /// Counts everything, hidden files too, so nothing goes that the person wasn't told about.
+        static void Inside(DirectoryInfo at, string root, List<string> names, ref int dirs)
+        {
+            FileSystemInfo[] all; try { all = at.GetFileSystemInfos(); } catch (UnauthorizedAccessException) { throw new IOException("Windows won't let Case Desk look at everything in that folder, so it can't be discarded here."); }
+            foreach (var x in all)
+            {
+                var d = x as DirectoryInfo;
+                if (d == null) { names.Add(x.FullName.Substring(root.Length + 1)); continue; }
+                if ((d.Attributes & FileAttributes.ReparsePoint) != 0) throw new IOException("There is a link to another folder in it, so Case Desk won't move it.");
+                dirs++; Inside(d, root, names, ref dirs);
             }
         }
 
@@ -247,10 +283,10 @@ namespace CaseDesk
                     down.Sort((a, b) => b.LastWriteTimeUtc.CompareTo(a.LastWriteTimeUtc));
                     r["claude"] = mine; r["downloads"] = down.GetRange(0, Math.Min(30, down.Count)).ConvertAll(f => (object)One(f, Downloads)); break;
                 }
-                case "share": // a transcript or claim file with the details hidden, checked and sent by the person using Case Desk
+                case "share": // a transcript or claim file with the details hidden, checked and sent by the person using Case Desk, or a file they say has none
                 {
                     byte[] data; try { data = Convert.FromBase64String(Due.S(o, "data")); } catch (FormatException) { throw new IOException("Nothing was saved."); }
-                    string dir = Due.S(o, "kind") == "claim" ? Share.Claims : Share.Scripts; Directory.CreateDirectory(dir); string at = Free(dir, Due.S(o, "name"));
+                    string dir = Share.Kind(Due.S(o, "kind")); Directory.CreateDirectory(dir); string at = Free(dir, Due.S(o, "name"));
                     using (var f = new FileStream(at, FileMode.CreateNew, FileAccess.Write)) f.Write(data, 0, data.Length);
                     r["name"] = Path.GetFileName(at); break;
                 }
@@ -258,17 +294,33 @@ namespace CaseDesk
                 {
                     var names = new List<string>(); if (Directory.Exists(Share.Scripts)) foreach (var f in new DirectoryInfo(Share.Scripts).GetFiles()) if (!Skip(f)) names.Add(f.Name);
                     r["names"] = names; names = new List<string>(); if (Directory.Exists(Share.Claims)) foreach (var f in new DirectoryInfo(Share.Claims).GetFiles()) if (!Skip(f)) names.Add(f.Name);
-                    r["claims"] = names; break;
+                    r["claims"] = names; names = new List<string>(); if (Directory.Exists(Share.Plain)) foreach (var f in new DirectoryInfo(Share.Plain).GetFiles()) if (!Skip(f)) names.Add(f.Name);
+                    r["plain"] = names; break;
                 }
                 case "unshare": // takes a transcript or claim file back out of Claude's reach, into Case Desk's own folder
                 {
-                    string from = Path.Combine(Due.S(o, "kind") == "claim" ? Share.Claims : Share.Scripts, Tidy(Due.S(o, "name")));
+                    string from = Path.Combine(Share.Kind(Due.S(o, "kind")), Tidy(Due.S(o, "name")));
                     if (File.Exists(from)) { string dir = Share.Kept; Directory.CreateDirectory(dir); File.Move(from, Free(dir, Path.GetFileName(from))); }
                     break;
                 }
                 case "retire": // Claude's version of a finished statement, once the one with real names is in the case folder
                 {
                     string from = Existing(Due.S(o, "from")), dir = Path.Combine(Share.Dir, "used"); Directory.CreateDirectory(dir); File.Move(from, Free(dir, Path.GetFileName(from))); break;
+                }
+                case "inside": // what would go, so the person sees it before saying yes
+                case "discard":
+                {
+                    string p = Mine(Due.S(o, "dir"), Due.S(o, "path")); var names = new List<string>(); int dirs = 0;
+                    if (File.Exists(p)) names.Add(Path.GetFileName(p)); else Inside(new DirectoryInfo(p), p, names, ref dirs);
+                    if (what == "inside") { r["files"] = names.GetRange(0, Math.Min(200, names.Count)); r["n"] = names.Count; r["dirs"] = dirs; break; }
+                    string to = Path.Combine(Folder(Due.S(o, "dir")), Out); if (!Directory.Exists(to)) Directory.CreateDirectory(to);
+                    r["name"] = Path.GetFileName(Shift(p, to, Path.GetFileName(p))); break;
+                }
+                case "putback": // something in Discarded, back to where it was
+                {
+                    string dir = Folder(Due.S(o, "dir")), from = Path.Combine(Path.Combine(dir, Out), Tidy(Due.S(o, "item")));
+                    if (!File.Exists(from) && !Directory.Exists(from)) throw new IOException("That isn't in the Discarded folder any more.");
+                    string at = Shift(from, Under(dir, Due.S(o, "sub")), Due.S(o, "name")); r["name"] = Path.GetFileName(at); r["path"] = at; break;
                 }
                 case "templates": r["dir"] = Templates(Due.S(o, "near"), Due.S(o, "stop")); break;
                 case "open":

@@ -6,6 +6,28 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **Start with the [guide](GUIDE.md).** It covers what the person can ask you for, how to send it to Case Desk, and what to keep out of the chat.
 
+## 3.28 (1 January 2027)
+
+**A new choice for a file: "For Claude, redaction not required".** It's for blank forms and anything else with no private details. Open a case > **Case files** > **What is this?** or **Change**.
+
+- Case Desk puts a copy in the shared folder, under `Files for Claude`. The file itself stays where it is and isn't changed.
+- First it looks in the file for names and details it knows from the case. If it finds any, it shows them and offers **Redact it instead**. If it can't check the file, it says so. Either way, **Share it as it is** is still there.
+- It only knows the names and details saved on the case, or found while redacting its other files. It can't spot someone it has never heard of.
+- A name in the file's own name is left off the copy, which is called something like `40112 file 1.pdf`.
+- **Change** takes the copy back out of the shared folder. If the file changes later, Case Desk says so and offers **Copy it again**.
+
+**Ignore a file that isn't needed.** Click **Ignore** beside it in Case files. It drops out of the list, the counts and the reminders to redact. The file doesn't move. A folded line such as "4 files ignored" keeps them, each with **Bring back**.
+
+**Discard a file or folder put in by mistake.** Click **Discard** beside a file, or **Discard this folder**. Empty folders now show in the list too.
+
+- It moves into a **Discarded** folder inside the case folder. Nothing is deleted. If the name is taken there, both are kept.
+- A folder with things in it asks first and lists what's inside.
+- Discarded things sit in their own folded line. **Put back** returns each one to where it came from.
+- If Claude has a copy, Case Desk says so and offers to take it back. Any copy left behind is listed in Case files with **Take it back**.
+- The main case folder can't be discarded, and nothing in a Resources folder can.
+
+**For an assistant:** `jobs.txt` lists these beside the case as "Other files you can see". Nothing in them is swapped for codes. If you see a real person's details in one, say so and don't repeat them.
+
 ## 3.27 (1 January 2027)
 
 **Case files now shows every file in the case folder.** It looks in all the folders, including folders inside folders, and groups the files by folder. The list of what the case needs is still there, underneath.
