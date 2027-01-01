@@ -6,6 +6,18 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **Start with the [guide](GUIDE.md).** It covers what the person can ask you for, how to send it to Case Desk, and what to keep out of the chat.
 
+## 3.22 (1 January 2027)
+
+**Each case has a Case files list.** It's one short list of the files the case needs, and which are done, for when the full job list is too much. It folds to one line, such as "5 of 13 done".
+
+- It lists the instruction letter, claim form, each person's signed statement (and signed IPD in VIC), any documents listed on the case, the final report, run sheet and invoice.
+- **In the case folder** means Case Desk found the file there. **Open** opens it. It says so if there's only a draft. Blank templates don't count.
+- Being in the folder doesn't make a file done. Click the circle to tick it. It also ticks itself when its job is finished.
+- **Not needed** takes a file off the list, and it can be put back. Type in the box at the bottom to add another file.
+- Ticking a file doesn't tick any jobs, and nothing in the folder is changed.
+
+**For an assistant:** the Case files list isn't in `jobs.txt`, so you can't see it or change it.
+
 ## 3.21 (1 January 2027)
 
 **Shorter lists in a case.**

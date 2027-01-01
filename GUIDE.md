@@ -1,6 +1,6 @@
 # Case Desk guide for an AI assistant
 
-For Claude, or another assistant, helping someone who uses Case Desk for investigation work. It is correct for **version 3.21**. Anything newer in the [update log](UPDATES.md) replaces what this says. This page is public, so every name and number in it is made up.
+For Claude, or another assistant, helping someone who uses Case Desk for investigation work. It is correct for **version 3.22**. Anything newer in the [update log](UPDATES.md) replaces what this says. This page is public, so every name and number in it is made up.
 
 ## How to work with the person
 
@@ -114,6 +114,7 @@ If something private is pasted by mistake, say so straight away, don't repeat it
 - **Making the case folder:** open the case > **Create it** beside **Create case folder**. Then save the claim files in the instructions folder.
 - **Claim files for Claude:** on the **Read the claim file** job, click **Redact now** > look at any pages it lists > **Hide the details** > read it through > **Save for Claude**.
 - **Adding a witness:** open the case > **Witnesses** (**Interviews** in a case still in the old order) > **Add witness**. Each one gets their own list, and the button sits below for the next.
+- **Feeling swamped?** Open the case > **Case files**. It's a short list of the files the case needs. Click the circle when one is done.
 - **What to do next:** Next items shows one next job, then the few after it. **Change the order** there moves jobs for every case.
 - **Cases still in the old job order:** Cases > **Check it**, compare the two lists, then choose. Nothing changes until then.
 - **After an interview:** click it in Meetings & Deadlines > tick **Interview complete** > say if a follow-up is needed. The next job is due 2 weekdays later.
