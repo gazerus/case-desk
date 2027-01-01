@@ -6,6 +6,37 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **Start with the [guide](GUIDE.md).** It covers what the person can ask you for, how to send it to Case Desk, and what to keep out of the chat.
 
+## 3.18 (1 January 2027)
+
+**Claude can leave tasks for Case Desk, including setting up interviews.** The person clicks **Check for Claude tasks** on the Cases page or Next items. They see each task in plain words, untick anything that isn't right, and click **Update Case Desk**. Nothing changes until they do.
+
+**How an assistant does it:**
+
+1. Read `jobs.txt` in the shared folder first.
+2. Save `update.txt` there, like this:
+
+       CASE DESK UPDATE
+       case: 40112
+       set up: Person 2 | 15/01/2027 10:30 am | teams | 90 minutes
+       to-do: Ring the employer about the roster | due 18/01/2027
+       END
+
+3. Tell the person it's ready, and to click **Check for Claude tasks**.
+
+- **set up:** starts setting up an interview. Say who (a Person number, "worker", "employer rep" or "witness"), then the date and time if known, then `teams`, `phone` or `in person`. It books the time and opens the steps from 3.17. The person makes the Teams meeting, or types the phone number, inside Case Desk. Don't send `booked` as well.
+- **Keep names, phone numbers, email addresses and links out of the file.** Case Desk already has them.
+- `jobs.txt` now lists **Interviews booked**, and whether each one is all set up.
+
+**Old tasks don't pile up:**
+
+- Once a task is accepted or skipped, it's cleared from the folder. Case Desk keeps a copy in "used" for 30 days, then deletes it.
+- The same new task sent again isn't ticked, and says it was already dealt with.
+- A task is marked as not used if its date has passed or the case is closed.
+- If the file has sat there for 3 days or more, Case Desk says how old it is.
+- An interview that still needs setting up stays on the list until it's finished, it's been held, or the case is closed.
+
+**Fixed:** things waiting under "Ready for you to check", such as an email Claude had been asked to get ready, were forgotten when Case Desk restarted. They now stay until they're dealt with.
+
 ## 3.17 (1 January 2027)
 
 **Setting up an interview is now the same steps every time, whether it's on Teams, by phone or in person. Then Case Desk cross-checks it.** Book the time and the steps open. They're also under **Set up interview** on a booked interview.

@@ -1,6 +1,6 @@
 # Case Desk guide for an AI assistant
 
-For Claude, or another assistant, helping someone who uses Case Desk for investigation work. It is correct for **version 3.17**. Anything newer in the [update log](UPDATES.md) replaces what this says. This page is public, so every name and number in it is made up.
+For Claude, or another assistant, helping someone who uses Case Desk for investigation work. It is correct for **version 3.18**. Anything newer in the [update log](UPDATES.md) replaces what this says. This page is public, so every name and number in it is made up.
 
 ## How to work with the person
 
@@ -18,11 +18,13 @@ For Claude, or another assistant, helping someone who uses Case Desk for investi
 
 ## What they might ask, and what you do
 
-You reply by saving `update.txt` in the shared folder. It always starts with `CASE DESK UPDATE` and finishes with `END`, with a `case:` line before the lines about that case. They then click **Check the changes** in Case Desk, and **Update Case Desk**.
+You reply by saving `update.txt` in the shared folder. It always starts with `CASE DESK UPDATE` and finishes with `END`, with a `case:` line before the lines about that case. They then click **Check for Claude tasks** in Case Desk, and **Update Case Desk**. Put only new tasks in: Case Desk clears each file once it has been dealt with.
 
 | They say | You send |
 | --- | --- |
 | "I've rung the worker in 40112 and booked them for Tuesday at 10" | `done: CODE` for the call and `booked: CODE` with the date and time |
+| "Set up a Teams interview with the worker in 40112, Friday at 10:30" | `set up: worker`, the date and time, and `teams`. Then they click **Check for Claude tasks** and follow the steps. Don't ask for a number, email or link, and don't send `booked` too |
+| "Set up a phone interview with the employer, I'll pick the time" | `set up: employer rep` and `phone` |
 | "They're in VIC and said 11:30 their time" | `booked: CODE` with the date and `11:30 am VIC time`. Don't convert it yourself |
 | "The worker in 40112 wants to talk to a solicitor first" | `on hold: worker`, with the reason and `check` and a date |
 | "They're happy to go ahead now" | `resume: worker` |

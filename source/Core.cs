@@ -633,7 +633,7 @@ namespace CaseDesk
         public static string Json()
         {
             var files = new List<object>();
-            foreach (var f in Waiting()) try { files.Add(new Dictionary<string, object> { { "name", f.Name }, { "text", File.ReadAllText(f.FullName) } }); } catch (IOException) { } // still being written: next time
+            foreach (var f in Waiting()) try { files.Add(new Dictionary<string, object> { { "name", f.Name }, { "text", File.ReadAllText(f.FullName) }, { "on", f.LastWriteTimeUtc.AddHours(10).ToString("yyyy-MM-dd") } }); } catch (IOException) { } // still being written: next time
             return new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.Serialize(new Dictionary<string, object> { { "dir", Dir }, { "files", files }, { "put", ToFile().Count } });
         }
 
@@ -642,6 +642,8 @@ namespace CaseDesk
         {
             string used = Path.Combine(Dir, "used"); Directory.CreateDirectory(used);
             foreach (var f in Waiting()) if (names.Contains(f.Name)) File.Move(f.FullName, Path.Combine(used, Brisbane.Now.ToString("yyyyMMdd-HHmmss-fff") + " " + f.Name));
+            foreach (var f in new DirectoryInfo(used).GetFiles("*update*")) // Case Desk's own stamped copies, so the folder doesn't fill up with old tasks
+                if (System.Text.RegularExpressions.Regex.IsMatch(f.Name, @"^\d{8}-\d{6}-\d{3} update") && DateTime.UtcNow - f.LastWriteTimeUtc > TimeSpan.FromDays(30)) try { f.Delete(); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
 
         /// One line for a pop-up, or "" when there is nothing new.
