@@ -12,7 +12,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Case Desk")]
 [assembly: AssemblyProduct("Case Desk")]
-[assembly: AssemblyVersion("3.20.0.0")]
+[assembly: AssemblyVersion("3.21.0.0")]
 
 namespace CaseDesk
 {

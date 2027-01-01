@@ -6,6 +6,16 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **Start with the [guide](GUIDE.md).** It covers what the person can ask you for, how to send it to Case Desk, and what to keep out of the chat.
 
+## 3.21 (1 January 2027)
+
+**Shorter lists in a case.**
+
+- Each section, and each person, folds down to one line, such as "4 of 12 steps complete". Click it to open it.
+- An open list shows the next 5 jobs still to do. The rest, and the finished ones, are behind a line such as "11 more to do, 2 finished".
+- The section with the next job starts open. After that, each one stays the way it was left for that case, until Case Desk is closed.
+- **Outreach is now part of Interviews.** In a case still in the old order, the two sections are one, with one list for each person, from first contact to the signed statement. In the ten-step order, the people are under **Interviews** too. Ticks, bookings and times haven't changed.
+- The old "Worker Outreach" jobs are now called "Worker Interview: first contact", and the same for the employer rep and witnesses. An update file that says "Outreach" still works.
+
 ## 3.20 (1 January 2027)
 
 **Fixed: an open case no longer closes by itself.**
