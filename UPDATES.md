@@ -6,6 +6,52 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **Start with the [guide](GUIDE.md).** It covers what the person can ask you for, how to send it to Case Desk, and what to keep out of the chat.
 
+## 3.29 (1 January 2027)
+
+**A short note on what each file is.** Open a case > **Case files**. Each file now has a note under its name, such as "Questions the insurer wants answered". The file itself is never renamed.
+
+- Case Desk has the first go, from the headings and opening words in the file, and then from its name. It reads the file on this computer, and only while Case files is open on the screen.
+- Its own notes say "(a guess)". **Keep** accepts one and **Edit** changes it. Once a note has been kept or edited, Case Desk never changes it.
+- If it can't tell, it gives the file's own heading in quotes, or leaves the note blank. **Add a note** fills it in.
+- PDFs, scans and photos need the page reader. Until that has been downloaded, Case Desk goes by their names.
+
+**See what Claude has.** At the bottom of the case's folders, **For Claude** shows what is in the shared folder for this case right now, and which file each copy came from. **Open** shows the copy and **Take it back** removes it. The original says "Original. Redacted copy is in For Claude". No folders have moved.
+
+**Ignored files stay in their own folder.** Each folder has its own folded line, such as "15 ignored files", with **Bring back** on each one. It replaces the single line at the bottom.
+
+**Save for Claude says what it's waiting for.** While the button is greyed out, a yellow box beside it lists what is left to do, with **Show me** to jump to it. If some pages couldn't be read, the "I have looked at" box is now beside the button as well as in the list of pages. Ticking either one ticks both.
+
+**The redactor remembers what doesn't need hiding.** It still hides anything it isn't sure of, but it can be told once instead of every time.
+
+- Click **Show** on something it hid, and Case Desk offers **Always show it**, in every case, or **Just this case**.
+- **Settings > Words the redactor leaves showing > Learn from blank forms** reads a client's blank forms and lists the wording in them that would be hidden. Untick anything that shouldn't be learned. Nothing is saved until you say so. Possible names, businesses and places start unticked, and a form that looks filled in is called out.
+- Names and details saved on a case are always hidden, whatever is on the list, and so is anything that sounds like them. Phone numbers, long numbers, dates, email addresses and street addresses can't be added. A word that could be a name is still hidden where it is used as one.
+- The list stays on this computer. **See the list** in Settings takes words off again.
+
+**Scanned forms are read better.** The ruled lines of a form could touch a word and cost it a letter, or show up as a stray letter or "(unclear)". Case Desk now also reads those pages with the lines taken off, and keeps the better reading of each word.
+
+- It never fills in a word by itself. If one still looks cut off, it stays as it was read and is marked, such as: capacit (unclear, maybe "capacity"). Check those against the original.
+- Words already in a PDF are used as they are. Only pictures on the page are read, so the same words no longer turn up twice.
+- Pages with ruled lines take about twice as long to read.
+
+**Show me where.** On the redactor's check screen, click a marked word, or select any other word, then **Show me where**. The original opens at that page with the spot outlined. If the exact spot isn't known, such as for words typed in by hand, it opens the page and says so. Claude never gets these positions.
+
+**Word copies.** If a PDF or picture that's ready to redact has a Word file with the same name, Case files points to it, because a Word file's words are exact.
+
+**Witnesses, from the job that asks for them.** "Request witness details and willingness to participate" now has **Add witnesses**: type or paste one name on each line, with a phone number or email if there is one. Each gets their own list under Witnesses, below the employer rep. The job stays open, so more can be added as they come in.
+
+- **In progress** on the same job says the employer has been asked. It stays near the top of the case, gets a chase date, and shows the witnesses so far. Marking it done then means the answers are in.
+
+**Redacted and ignored files stay that way.**
+
+- A file that was redacted could still show as "What is this?" until it was picked as a claim paper. Now a redacted file always shows as redacted.
+- What you've said about a file, such as Ignore, now goes with it if the file is moved or the case folder is renamed or moved.
+- **Ignore this folder**, under a folder in Case files, ignores everything in it, and anything new that goes in later. **Stop ignoring this folder** brings it back.
+
+**A tidier row for each file.** The file's name has the full width, with its small buttons underneath.
+
+**For an assistant:** there is a new line for `update.txt`. When you first read a file from `Claim files`, `Transcripts` or `Files for Claude`, say what it is in a few plain words: `about: 40112 claim file 1.docx | Questions the insurer wants answered`. Use the file's exact name and keep any codes. The person checks it first. The notes themselves aren't in `jobs.txt`.
+
 ## 3.28 (1 January 2027)
 
 **A new choice for a file: "For Claude, redaction not required".** It's for blank forms and anything else with no private details. Open a case > **Case files** > **What is this?** or **Change**.

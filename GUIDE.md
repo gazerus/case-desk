@@ -1,6 +1,6 @@
 # Case Desk guide for an AI assistant
 
-For Claude, or another assistant, helping someone who uses Case Desk for investigation work. It is correct for **version 3.28**. Anything newer in the [update log](UPDATES.md) replaces what this says. This page is public, so every name and number in it is made up.
+For Claude, or another assistant, helping someone who uses Case Desk for investigation work. It is correct for **version 3.29**. Anything newer in the [update log](UPDATES.md) replaces what this says. This page is public, so every name and number in it is made up.
 
 ## How to work with the person
 
@@ -114,6 +114,12 @@ If something private is pasted by mistake, say so straight away, don't repeat it
 - **Cases already under way (once only):** New case > Add cases from my folders instead > Find my cases > type each surname, set how far it's up to > Add cases.
 - **Making the case folder:** open the case > **Create it** beside **Create case folder**. Then save the claim files in the instructions folder.
 - **A file with nothing private in it, such as a blank form:** open the case > **Case files** > **What is this?** or **Change** > **For Claude, redaction not required**. A copy goes in `Files for Claude`, and `jobs.txt` lists it. Case Desk checks it first for names it knows from the case.
+- **Add witnesses:** on the "Request witness details" job, click **Add witnesses** and put one on each line. Click **In progress** while waiting for the employer.
+- **Ignore a whole folder in Case files:** open the folder, then **Ignore this folder**.
+- **Find where a word came from on a scan:** on the redactor's check screen, click or select the word, then **Show me where**.
+- **Stop the redactor hiding ordinary form wording:** click **Show** on it, then **Always show it**. To do a client's forms in one go: **Settings** > **Learn from blank forms**.
+- **See what a file is:** open the case > **Case files**. Each file has a short note under its name. **Keep** or **Edit** it. You can suggest one for a file you have read, with an `about:` line.
+- **See what Claude has for a case:** open the case > **Case files** > **For Claude**, under the folders. **Take it back** removes a copy.
 - **Tidy up a case's files:** open the case > **Case files** > **Ignore** to hide a file, or **Discard** to move a file or folder into the Discarded folder inside the case folder. **Bring back** and **Put back** undo them. Nothing is deleted.
 - **Claim files for Claude:** open the case > **Case files** > **Redact** beside the file, or on the **Read the claim file** job, click **Redact now** > look at any pages it lists > **Redact** > read it through > **Save for Claude**.
 - **Adding a witness:** open the case > **Witnesses** (**Interviews** in a case still in the old order) > **Add witness**. Each one gets their own list, and the button sits below for the next.

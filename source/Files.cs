@@ -325,7 +325,7 @@ namespace CaseDesk
                 case "templates": r["dir"] = Templates(Due.S(o, "near"), Due.S(o, "stop")); break;
                 case "open":
                 {
-                    string p = Existing(Due.S(o, "path")), e = Path.GetExtension(p).ToLowerInvariant();
+                    string p = Existing(o.ContainsKey("name") ? Path.Combine(Share.Kind(Due.S(o, "kind")), Tidy(Due.S(o, "name"))) : Due.S(o, "path")), e = Path.GetExtension(p).ToLowerInvariant(); // a name is one of the copies Claude has
                     if (Array.IndexOf(new[] { ".docx", ".doc", ".pdf", ".txt", ".rtf", ".xlsx", ".jpg", ".jpeg", ".png" }, e) < 0) throw new IOException("Open that one from its folder.");
                     if (open != null) open(p); break;
                 }
