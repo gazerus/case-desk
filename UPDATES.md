@@ -6,6 +6,15 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **Start with the [guide](GUIDE.md).** It covers what the person can ask you for, how to send it to Case Desk, and what to keep out of the chat.
 
+## 3.24 (1 January 2027)
+
+**Case Desk stays on the taskbar.** It has its own button, with its own name and icon, the whole time it's running. Before, its window showed Microsoft Edge's icon, and closing the window left only the small icon near the clock.
+
+- Closing the window with the X leaves the button on the taskbar. Click it to open Case Desk again.
+- After the computer starts, the button is there without the window opening.
+- To take the button off for now, right-click it and choose **Close window**. Reminders keep going, and the button comes back the next time Case Desk is opened.
+- To keep it in one spot, right-click the button and choose **Pin to taskbar**. If an older Case Desk or Edge button was pinned, unpin that one first.
+
 ## 3.23 (1 January 2027)
 
 **The step counts fill up like a progress bar.** A count such as "3 of 6 steps complete" now sits in a small box that fills with colour as steps are ticked off. Each person's list and the Case files list have one too. The rows are no taller.

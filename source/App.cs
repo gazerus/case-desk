@@ -12,7 +12,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Case Desk")]
 [assembly: AssemblyProduct("Case Desk")]
-[assembly: AssemblyVersion("3.23.0.0")]
+[assembly: AssemblyVersion("3.24.0.0")]
 
 namespace CaseDesk
 {
@@ -65,7 +65,7 @@ namespace CaseDesk
         readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
         readonly Control ui = new Control();
         readonly Store store; readonly Server server; readonly Post mail; readonly Diary diary; readonly Updater updater; readonly System.Threading.Timer mailTimer; readonly List<string> newReplies = new List<string>(), newOther = new List<string>(); // surnames, one for each email
-        readonly RegisteredWaitHandle w1, w2;
+        readonly RegisteredWaitHandle w1, w2; readonly Taskbar bar;
 
         public Tray(EventWaitHandle open, EventWaitHandle quit, bool show)
         {
@@ -114,6 +114,7 @@ namespace CaseDesk
             w2 = ThreadPool.RegisterWaitForSingleObject(quit, delegate { ui.BeginInvoke((Action)Quit); }, null, Timeout.Infinite, true);
             timer.Interval = 60000; timer.Tick += delegate { Remind(); }; timer.Start();
             mailTimer = new System.Threading.Timer(delegate { LookOutside(); }, null, 3000, 180000);
+            bar = new Taskbar(icon.Icon, Open);
             if (show) Open(); else Remind();
         }
 
@@ -149,11 +150,14 @@ namespace CaseDesk
         [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr w, int how);
         [DllImport("user32.dll")] static extern bool IsIconic(IntPtr w);
 
+        /// The Case Desk window, or zero if it isn't open.
+        internal static IntPtr Window() { return FindWindow("Chrome_WidgetWin_1", "Case Desk"); }
+
         /// Brings the window that is already open to the front, rather than opening another.
         bool Raise(string view)
         {
             if (!server.HasWindow) return false;
-            IntPtr w = FindWindow("Chrome_WidgetWin_1", "Case Desk");
+            IntPtr w = Window();
             if (w == IntPtr.Zero) return false;
             server.Want(view);
             if (IsIconic(w)) ShowWindow(w, 9);
@@ -273,7 +277,114 @@ namespace CaseDesk
         void Quit()
         {
             timer.Stop(); mailTimer.Dispose(); w1.Unregister(null); w2.Unregister(null);
-            icon.Visible = false; icon.Dispose(); server.Vibe.Over = null; server.Vibe.Halt(); server.Dispose(); ExitThread();
+            bar.Dispose(); icon.Visible = false; icon.Dispose(); server.Vibe.Over = null; server.Vibe.Halt(); server.Dispose(); ExitThread();
         }
+    }
+
+    /// Keeps Case Desk on the taskbar the whole time it is running, under its own name and icon.
+    /// While the window is open, its button is made Case Desk's own instead of Microsoft Edge's. While it is closed, a minimised stand-in
+    /// holds the place, and clicking that opens the window. If Windows refuses any of this, the app carries on without it.
+    class Taskbar : Form
+    {
+        const string Id = "CaseDesk.App";
+        readonly Action open; readonly System.Windows.Forms.Timer look = new System.Windows.Forms.Timer();
+        IntPtr dressed, big, small; bool shown, away, named; int times;
+
+        public Taskbar(Icon face, Action openWindow)
+        {
+            open = openWindow; base.Text = "Case Desk"; base.Icon = face; base.ShowInTaskbar = true; base.MaximizeBox = false;
+            base.FormBorderStyle = FormBorderStyle.FixedSingle; base.StartPosition = FormStartPosition.Manual; base.Size = new Size(200, 100);
+            big = Picture(SystemInformation.IconSize.Width, face); small = Picture(SystemInformation.SmallIconSize.Width, face);
+            look.Interval = 1000; look.Tick += delegate { Check(); }; look.Start(); Check();
+        }
+
+        void Check()
+        {
+            try
+            {
+                IntPtr w = Tray.Window();
+                if (w != IntPtr.Zero) { away = false; Dress(w); Stand(false); }
+                else { dressed = IntPtr.Zero; Stand(!away); }
+            }
+            catch (Exception e) { look.Stop(); Trace.WriteLine("Case Desk taskbar: " + e.Message); } // the icon near the clock still works
+        }
+
+        /// Shows or hides the stand-in. It is only ever minimised, and never takes the keyboard.
+        void Stand(bool on)
+        {
+            if (on == shown) return;
+            if (on && !named) { named = true; Badge(Handle); }
+            ShowWindow(Handle, on ? 7 : 0); shown = on;
+        }
+
+        /// Gives the Edge window Case Desk's name and icon. Edge can put its own icon back when a page loads, so that is looked at each time.
+        void Dress(IntPtr w)
+        {
+            IntPtr now;
+            if (SendMessageTimeout(w, 0x7F, (IntPtr)1, IntPtr.Zero, 2, 300, out now) != IntPtr.Zero && now != big)
+            {
+                SendMessageTimeout(w, 0x80, (IntPtr)1, big, 2, 300, out now); SendMessageTimeout(w, 0x80, IntPtr.Zero, small, 2, 300, out now);
+            }
+            if (w != dressed) { dressed = w; times = 0; }
+            if (times < 10) { times++; Badge(w); } // Edge may still be setting its own up in the first few seconds
+        }
+
+        static void Badge(IntPtr w)
+        {
+            Guid kind = typeof(IPropertyStore).GUID; IPropertyStore s;
+            if (SHGetPropertyStoreForWindow(w, ref kind, out s) != 0 || s == null) return;
+            try
+            {
+                string exe = Application.ExecutablePath;
+                Put(s, 2, "\"" + exe + "\""); Put(s, 4, "Case Desk"); Put(s, 3, exe + ",0"); // what a pinned button opens, its name and its icon
+                Put(s, 5, Id);
+            }
+            finally { Marshal.ReleaseComObject(s); }
+        }
+
+        static void Put(IPropertyStore s, uint what, string text)
+        {
+            var k = new Key { Set = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"), Id = what };
+            var v = new Value { Kind = 31, Data = Marshal.StringToCoTaskMemUni(text) };
+            try { s.SetValue(ref k, ref v); } finally { Marshal.FreeCoTaskMem(v.Data); }
+        }
+
+        static IntPtr Picture(int size, Icon other)
+        {
+            var got = new IntPtr[1]; var ids = new uint[1];
+            try { if (PrivateExtractIcons(Application.ExecutablePath, 0, size, size, got, ids, 1, 0) == 1 && got[0] != IntPtr.Zero) return got[0]; }
+            catch (DllNotFoundException) { } catch (EntryPointNotFoundException) { }
+            return other.Handle;
+        }
+
+        protected override void WndProc(ref System.Windows.Forms.Message m)
+        {
+            int what = m.Msg == 0x112 ? (int)(m.WParam.ToInt64() & 0xFFF0) : 0;
+            if (what == 0xF120 || what == 0xF030) { BeginInvoke(open); return; } // its button was clicked
+            if (what == 0xF060 || m.Msg == 0x10) { away = true; Stand(false); return; } // "Close window": gone from the taskbar until the window is next opened. Reminders carry on
+            base.WndProc(ref m);
+        }
+
+        protected override void Dispose(bool all)
+        {
+            if (all) { look.Dispose(); if (shown) Stand(false); }
+            base.Dispose(all);
+        }
+
+        [StructLayout(LayoutKind.Sequential, Pack = 4)] struct Key { public Guid Set; public uint Id; }
+        [StructLayout(LayoutKind.Sequential)] struct Value { public ushort Kind, A, B, C; public IntPtr Data, More; }
+        [ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        interface IPropertyStore
+        {
+            void GetCount(out uint n);
+            void GetAt(uint n, out Key k);
+            void GetValue(ref Key k, out Value v);
+            void SetValue(ref Key k, ref Value v);
+            void Commit();
+        }
+        [DllImport("shell32.dll")] static extern int SHGetPropertyStoreForWindow(IntPtr w, ref Guid kind, out IPropertyStore s);
+        [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr w, int how);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessageTimeout(IntPtr w, uint msg, IntPtr a, IntPtr b, uint flags, uint ms, out IntPtr back);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern uint PrivateExtractIcons(string file, int n, int cx, int cy, IntPtr[] got, uint[] ids, uint many, uint flags);
     }
 }
