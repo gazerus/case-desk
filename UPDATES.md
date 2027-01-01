@@ -6,6 +6,16 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **Start with the [guide](GUIDE.md).** It covers what the person can ask you for, how to send it to Case Desk, and what to keep out of the chat.
 
+## 3.26 (1 January 2027)
+
+**The redactor counts what it found and takes you there.**
+
+- Each label above the document now has a count: **Hidden**, **Hidden, maybe a misspelling**, **You decide** and **Showing**.
+- Click a label to jump to the first one. Click it again for the next. After the last one it goes back to the first.
+- The count is every place in the document, so a name that's there three times counts as three. It goes down as things are decided.
+
+**The button that said "Hide the details" now says "Redact".** The one beside a transcript, which said "Hide the names", says **Redact** too. They do the same jobs as before.
+
 ## 3.25 (1 January 2027)
 
 **Case Desk can redact older Word files (.doc).** They now work the same way as .docx files, for both claim files and transcripts.

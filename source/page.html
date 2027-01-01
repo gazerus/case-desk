@@ -2024,7 +2024,7 @@ const tplText=cs=>{const g={};for(const c of cs){const k=tKey(c);if(TL[k]?.lengt
 const words=s=>s.toLowerCase().split(/[^a-z0-9]+/).filter(w=>w.length>1&&!['the','to','for','of','and','name','template'].includes(w));
 /* the closest name to what was asked for, or nothing if it's a toss-up */
 function closest(want,list,name){const w=words(want);if(!w.length)return null;const a=list.map(x=>{const n=words(name(x));return {x,s:w.filter(q=>n.some(m=>m===q||q.length>3&&m.startsWith(q)||m.length>3&&q.startsWith(m))).length/w.length-n.length/1000}}).sort((p,q)=>q.s-p.s);return a[0]&&a[0].s>.6&&!(a[1]&&words(name(a[1].x)).join()!==words(name(a[0].x)).join()&&a[1].s===a[0].s)?a[0].x:null}
-const RSAY={write:'Check and copy or save',file:'Put a file away',hide:'Hide the names and check',transcribe:'Pick the recording',setup:'Work through the steps'};
+const RSAY={write:'Check and copy or save',file:'Put a file away',hide:'Redact and check',transcribe:'Pick the recording',setup:'Work through the steps'};
 function readyLine(r){const c=theCase(r.caseId),n=r.kind==='setup'?'Set up the interview with '+nm(theIv(r.name)):r.name,old=r.on&&diff(today(),r.on)>=3?'. Asked for '+when(r.on):'';return `<div class="step"><div class="b"><b>${esc(n)}</b><div class="s">${esc(label(c))}. ${RSAY[r.kind]}${old}</div></div><button class="main" data-act="rdo" data-id="${esc(r.id)}" aria-label="Open: ${esc(n)}">Open</button><button class="quiet" data-act="rno" data-id="${esc(r.id)}" aria-label="Not needed: ${esc(n)}">Not needed</button></div>`}
 function pReady(){show(`<h2>Ready for you to check</h2><p>You asked Claude for these. Case Desk puts in the real details on this computer.</p>${S.ready.map(readyLine).join('')||'<p class="s">Nothing waiting.</p>'}`)}
 function rDone(){if(!RID)return;S.ready=S.ready.filter(r=>r.id!==RID);RID='';save();draw()}
@@ -2049,7 +2049,7 @@ async function pRed(){
   try{there=(await FL({do:'shared'})).names}catch(e){}
   const cs=openCases().filter(c=>!c.sample);await Promise.all(cs.map(async c=>{SC[c.id]=[];if(c.folder)try{SC[c.id]=(await caseDir(c)).files}catch(e){SC[c.id]=null}}));
   const row=(c,f)=>{const r=c.red.filter(r=>r.src===f.path).pop(),on=r&&there.includes(r.name),old=on&&r.at!==f.at;
-    return `<div class="step"><div class="b"><span style="overflow-wrap:anywhere">${esc(f.name)}</span><div class="s">${on?old?'<span class="lateT">Changed since the copy Claude has</span>':`Claude has ${esc(r.name)}, checked ${esc(when(r.on))}`:'Claude can\'t see this'}</div></div>${on?`<button class="quiet" data-act="rtake" data-id="${esc(c.id)}" data-n="${esc(r.name)}" aria-label="Take back ${esc(r.name)}">Take it back</button>`:''}<button ${on&&!old?'class="quiet"':''} data-act="rhide" data-id="${esc(c.id)}" data-path="${esc(f.path)}" aria-label="Hide the names in ${esc(f.name)}">${on?'Do it again':'Hide the names'}</button></div>`};
+    return `<div class="step"><div class="b"><span style="overflow-wrap:anywhere">${esc(f.name)}</span><div class="s">${on?old?'<span class="lateT">Changed since the copy Claude has</span>':`Claude has ${esc(r.name)}, checked ${esc(when(r.on))}`:'Claude can\'t see this'}</div></div>${on?`<button class="quiet" data-act="rtake" data-id="${esc(c.id)}" data-n="${esc(r.name)}" aria-label="Take back ${esc(r.name)}">Take it back</button>`:''}<button ${on&&!old?'class="quiet"':''} data-act="rhide" data-id="${esc(c.id)}" data-path="${esc(f.path)}" aria-label="Redact ${esc(f.name)}">${on?'Do it again':'Redact'}</button></div>`};
   show(`<h2>Transcripts for Claude</h2><p>Case Desk hides the names on this computer. You check each one, and only the hidden copy goes in the folder Claude can see.</p>${cs.map(c=>{const a=(SC[c.id]||[]).filter(isScript);return `<h3>${esc(label(c))}</h3>${!c.folder?`<p class="s">Case Desk doesn't know where this case's folder is. <button data-act="cdir" data-id="${esc(c.id)}">Set its folder</button></p>`:SC[c.id]===null?`<p class="s">Its folder can't be found. <button data-act="cdir" data-id="${esc(c.id)}">Set its folder</button></p>`:`${a.map(f=>row(c,f)).join('')||'<p class="s">No file with "transcript" in its name.</p>'}<div class="acts"><button class="quiet" data-act="trans" data-id="${esc(c.id)}">Transcribe a recording</button><button class="quiet" data-act="rany" data-id="${esc(c.id)}">Choose another file</button></div>`}`}).join('')||'<p>You have no open cases.</p>'}`);
 }
 function pAny(id){const c=theCase(id),a=(SC[id]||[]).filter(f=>/\.(docx?|txt|vtt|srt)$/i.test(f.name));show(`<h2>Which file is the transcript?</h2>${a.map(f=>`<div class="step"><div class="b"><span style="overflow-wrap:anywhere">${esc(f.name)}</span><div class="s">${esc(f.in||'In the case folder')}</div></div><button data-act="rhide" data-id="${esc(id)}" data-path="${esc(f.path)}" aria-label="Use ${esc(f.name)}">Use this</button></div>`).join('')||'<p>There are no Word or text files in this case\'s folder.</p>'}<div class="end"><button data-act="red">Go back</button></div>`)}
@@ -2060,7 +2060,7 @@ function redRows(c){
   S.items.filter(i=>i.caseId===c.id&&!['Employer','Client',NOSOL].includes(i.person)).forEach(i=>add('PERSON',i.person));return o;
 }
 let R=null; // the hider that is open: {f: its frame, ...}
-const frame=()=>`<iframe id="r-f" title="Hide and check details" src="/redactor?k=${esc(PASS)}" style="width:100%;height:calc(100dvh - 170px);border:0;display:block"></iframe>`;
+const frame=()=>`<iframe id="r-f" title="Redact and check" src="/redactor?k=${esc(PASS)}" style="width:100%;height:calc(100dvh - 170px);border:0;display:block"></iframe>`;
 let FIND='/finder';
 async function getFinder(next,url='/finder'){ // the one-time download
   FIND=url;const rd=url==='/reader';let s;try{s=await ask(url);if(rd&&!s.ready&&!s.busy&&!s.error){await fetch(url,{method:'POST',headers:{'X-Key':PASS}});s=await ask(url)}}catch(e){toast(e.message);return false}if(s.ready)return true;
@@ -2083,7 +2083,7 @@ const wno=f=>WNO.has(f.path+'|'+f.at);
 async function pHide(id,path){
   if(!await getFinder(()=>pHide(id,path)))return;const c=theCase(id),d=await readOld(c,path,'red','rhide');if(!d)return;
   const f=(SC[id]||[]).find(f=>f.path===path);
-  show(`<h2>Hide the names</h2><p class="s">${esc(label(c))}, ${esc(d.shown||d.name)}</p>${frame()}`,'wide');
+  show(`<h2>Redact a transcript</h2><p class="s">${esc(label(c))}, ${esc(d.shown||d.name)}</p>${frame()}`,'wide');
   R={mode:'hide',c,path,at:f?.at||'',busy:false,start:{mode:'hide',name:d.name,data:unb64(d.data).buffer,rows:redRows(c),names:c.names,where:`When it is finished, save the statement as a Word document (.docx) in this folder: To file\\${caseRef(c)}\\Statements. The "To file" folder sits beside the "Transcripts" folder this came from. Leave the codes in it, and use no real names in the file name.`}};
 }
 function pBack(c,f,sub,name,data){
@@ -2183,7 +2183,7 @@ async function pWho(){
   <form data-form="who">${[...by].map(([k,a],x)=>`<div class="fr"><label>Speaker ${x+1}<select name="w${k}" id="v-w${k}" data-vwho="${k}" required>${opts([['','Choose who this is'],...roles.map(t=>[t,t]),['other','Someone else']],'')}</select></label><label id="v-o${k}" hidden>Their role, not their name<input name="o${k}" maxlength="40" autocomplete="off" placeholder="Union rep"></label>${show3(a).map(l=>`<p class="s"><b>${clockAt(l[0])}</b> ${esc(l[2].length>260?l[2].slice(0,260)+'...':l[2])}</p>`).join('')}<p class="s">Speaks ${plural(a.length,'time','times')}</p></div>`).join('')}
   ${lost&&by.size?`<p class="s">${plural(lost,'line','lines')} where Vibe wasn't sure will say "Not sure who".</p>`:''}
   <details><summary>Read the whole transcript</summary><div style="max-height:45vh;overflow:auto" tabindex="0" aria-label="Transcript">${VL.lines.map(l=>`<p class="s"><b>${clockAt(l[0])} ${l[1]<0?'Not sure who':'Speaker '+(VL.who.indexOf(l[1])+1)}:</b> ${esc(l[2])}</p>`).join('')}</div></details>
-  <div class="end"><button class="main">Save and hide the names</button><button type="button" class="quiet" data-act="vdrop">Throw this away</button></div></form>`);
+  <div class="end"><button class="main">Save and redact</button><button type="button" class="quiet" data-act="vdrop">Throw this away</button></div></form>`);
 }
 document.addEventListener('change',e=>{const k=e.target.dataset?.vwho;if(k===undefined)return;const o=$('#v-o'+k),on=e.target.value==='other';o.hidden=!on;o.querySelector('input').required=on;if(on)o.querySelector('input').focus()});
 /* one paragraph for each turn, with the time it starts. A long turn is broken up so it can be checked against the recording */
@@ -2202,7 +2202,7 @@ async function vSave(o){
     r=await FL({do:'save',dir:c.folder,sub:f?f.in:'',name:vBase(l.file)+'.docx',data:await buf64(wordDoc('Interview transcript','Typed up by computer. Check it against the recording before relying on it.',turns(l.lines,name)))});
     await vClear();SC[c.id]=(await caseDir(c)).files}catch(e){return toast(e.message)}
   if(!S.share){await pRed();return toast(`${r.name} is saved in the case folder.`)}
-  await pHide(c.id,r.path);toast(`${r.name} is saved in the case folder. Now hide the names.`);
+  await pHide(c.id,r.path);toast(`${r.name} is saved in the case folder. Now redact it.`);
 }
 if(APP)addEventListener('message',async e=>{
   const fr=$('#r-f');if(!fr||!R||e.source!==fr.contentWindow||e.origin!==location.origin)return;const d=e.data,r=R,c=theCase(r.c.id),tell=(m,t=[])=>fr.contentWindow?.postMessage(m,location.origin,t);
@@ -2302,7 +2302,7 @@ hide: claim file
 - "write" makes an email or document. Use a name from the TEMPLATES list above. "for" is who it goes to. Only add a blank if I told you what goes in it, such as "Witness Name and Position: Person 3, Foreman; Person 4, Driver", with a semicolon between each one. Case Desk already knows names, the case number, phone numbers and interview times.
 - "file" puts something from my Downloads folder in the case's folder.
 - "transcribe" opens the case's recordings so I can pick one and turn it into a transcript with Vibe on my computer. Case Desk then goes straight on to hiding the names, so don't send "hide" as well.
-- "hide" opens the case's transcripts so I can hide the names and check them. After that the hidden copy is in the "Transcripts" folder for you. "hide: claim file" does the same for the case's claim files, which go in the "Claim files" folder.
+- "hide" opens the case's transcripts so I can redact them and check them. After that the hidden copy is in the "Transcripts" folder for you. "hide: claim file" does the same for the case's claim files, which go in the "Claim files" folder.
 - Case Desk never sends an email. I do that.`;
 /* a person in Claude's update: a Person number, a job's code, or their part in the case */
 function whoIs(c,t){
@@ -2476,7 +2476,7 @@ function readClaude(text){
     const lost=(t+' '+showNames(kase,opt('from'))).match(/\b(person|contact) \d+\b/i);if(lost){bad(lost[0]+' is not on this case');continue}
     if(['write','file','hide','transcribe'].includes(verb)){if(!APP){bad('This only works in the Windows app');continue}
       const extra=verb==='write'?parts.slice(1).filter(p=>!/^for\b/i.test(p)).map(p=>p.match(/^([^:]+):\s*(.+)$/)).filter(Boolean).map(m=>[m[1].trim(),showNames(kase,m[2])]):[],who=showNames(kase,opt('for')),sub=opt('folder'),gone=extra.map(e=>e[1]).join(' ').match(/\b(person|contact) \d+\b/i);if(gone){bad(gone[0]+' is not on this case');continue}
-      const name=verb==='hide'?/claim|instruct|referral/i.test(t)?'Claim file':'Transcript':verb==='transcribe'?'Interview recording':t;add(verb==='write'?`Get "${t}" ready for you to check${who?', for '+who:''}`:verb==='file'?`Put "${t}" away${sub?' in '+sub:''}, once you've checked it`:verb==='transcribe'?'Open the recordings, so you can pick one to transcribe':name==='Claim file'?'Open the claim files, so you can hide the names':'Open the transcripts, so you can hide the names',()=>S.ready.push({id:uid(),on:today(),caseId:kase.id,kind:verb,name,who,sub,extra}));continue}
+      const name=verb==='hide'?/claim|instruct|referral/i.test(t)?'Claim file':'Transcript':verb==='transcribe'?'Interview recording':t;add(verb==='write'?`Get "${t}" ready for you to check${who?', for '+who:''}`:verb==='file'?`Put "${t}" away${sub?' in '+sub:''}, once you've checked it`:verb==='transcribe'?'Open the recordings, so you can pick one to transcribe':name==='Claim file'?'Open the claim files, so you can redact them':'Open the transcripts, so you can redact them',()=>S.ready.push({id:uid(),on:today(),caseId:kase.id,kind:verb,name,who,sub,extra}));continue}
     if(verb==='note'){add('Add to the case notes: '+t,()=>{const x=theCase(kase.id);x.notes=(x.notes?x.notes+'\n':'')+nice(today())+': '+t});continue}
     if(verb==='interview'){const there=ivs(kase.id).some(x=>x.who.toLowerCase()===t.toLowerCase());const r=(parts[1]||'').toLowerCase(),role=/worker|claimant/.test(r)?'wrk':/rep\b|employer/.test(r)?'rep':/witness/.test(r)?'wit':'';add('Add an interview with '+t+(role?` (${lower(roleName(role))})`:'')+(there?', who already has one':''),()=>{const [x,a]=buildIv(kase,t,'','',role);witJob(x,kase,a,S.items);S.ivs.push(x);S.items.push(...a);a.forEach(startWait)},there);continue}
     const there=S.items.some(i=>i.caseId===kase.id&&!i.done&&[i.title,ttl(i)].some(n=>n.toLowerCase()===t.toLowerCase())),stage=Math.max(0,nowStage(kase)),ds=opt('due'),cs=opt('chase'),d=askDate(ds),ch=askDate(cs);
