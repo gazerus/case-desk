@@ -255,7 +255,7 @@ namespace CaseDesk
                 }
                 case "read":
                 {
-                    string p = Existing(Due.S(o, "path")); if (new FileInfo(p).Length > Biggest) throw new IOException("That file is too big for Case Desk to open. If it is a PDF, print it to PDF in smaller parts.");
+                    string p = Existing(o.ContainsKey("name") ? Path.Combine(Share.Kind(Due.S(o, "kind")), Tidy(Due.S(o, "name"))) : Due.S(o, "path")); if (new FileInfo(p).Length > Biggest) throw new IOException("That file is too big for Case Desk to open. If it is a PDF, print it to PDF in smaller parts.");
                     try { using (var f = new FileStream(p, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) using (var m = new MemoryStream()) { f.CopyTo(m); r["data"] = Convert.ToBase64String(m.ToArray()); } }
                     catch (IOException) { throw new IOException(Path.GetFileName(p) + " is open in another program. Close it and try again."); }
                     r["name"] = Path.GetFileName(p);

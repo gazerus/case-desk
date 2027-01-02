@@ -6,6 +6,27 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **Start with the [guide](GUIDE.md).** It covers what the person can ask you for, how to send it to Case Desk, and what to keep out of the chat.
 
+## 3.33 (2 January 2027)
+
+**A case opens in a simpler order.** From the top: how to reach the worker, the due date, **Needs you**, where everyone is up to, and the case files. Everything else is still there, folded underneath.
+
+- **Worker's phone and email at the top,** each with **Copy**, and whether it's physical or mental health. **Change** edits them. If there's a solicitor, it shows the solicitor's details and "Contact only the solicitor" instead. These details stay on your computer.
+- **Needs you** lists only what you can do now, with one button for each. **More** has the rest, such as **Start timer**, **Log contact** and **Not now**. Jobs Claude can do the bulk of are in their own folded list, **Claude can do next**. When there's nothing, it says so.
+- **One line for each person,** with where they're up to and what's next. Ready is at the top, then Waiting, then Done. Click a line to open that person. It also counts how many witnesses you've heard from.
+- **Case files** shows how many files have been redacted, such as "3 of 8 redacted".
+- **All the steps**, notes, documents, allegations, conflicts and the less-used buttons are folded. They stay open if you open them.
+
+**The redacted copy and the original together.** In Case files, each redacted file has **See redacted**, **See original** and **See both**. See both puts them side by side at the same page, with what was hidden marked. If Case Desk can't tell exactly where a hidden word is on a page, it says so. The original stays on your computer.
+
+**Scripts and templates, on every page.** The button is at the top of the page and in each case. It shows the call scripts, then the emails and forms, for that case's client and state, with a search box.
+
+- Call jobs have **Open the script**. It opens on screen with the phone number, **Log contact** and the names filled in. Your script file isn't changed.
+- Case Desk finds scripts in the client's templates folder, or a Scripts folder beside it. You can also choose the folder once for each client.
+
+Cases still in the old job order keep their old layout, with the new details and button at the top.
+
+**For an assistant:** nothing you send has changed. The person's screen has. When you tell them where something is, use the names above: **Needs you**, **Where everyone is up to**, **Case files**, **All the steps** and **More for this case**. Don't send a worker's phone or email. They type it into Case Desk.
+
 ## 3.32 (2 January 2027)
 
 **Claude's updates go in by themselves.** While Case Desk is open it looks in the shared folder when it starts and every 15 minutes. Changes to jobs, dates, interviews, waiting records, time and notes go straight in. **Check for Claude tasks** still does it straight away.

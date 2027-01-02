@@ -1,6 +1,6 @@
 # Case Desk guide for an AI assistant
 
-For Claude, or another assistant, helping someone who uses Case Desk for investigation work. It is correct for **version 3.32**. Anything newer in the [update log](UPDATES.md) replaces what this says. This page is public, so every name and number in it is made up.
+For Claude, or another assistant, helping someone who uses Case Desk for investigation work. It is correct for **version 3.33**. Anything newer in the [update log](UPDATES.md) replaces what this says. This page is public, so every name and number in it is made up.
 
 ## How to work with the person
 
@@ -134,10 +134,15 @@ If something private is pasted by mistake, say so straight away, don't repeat it
 - **See what Claude has for a case:** open the case > **Case files** > **For Claude**, under the folders. **Take it back** removes a copy.
 - **Tidy up a case's files:** open the case > **Case files** > **Ignore** to hide a file, or **Discard** to move a file or folder into the Discarded folder inside the case folder. **Bring back** and **Put back** undo them. Nothing is deleted.
 - **Claim files for Claude:** open the case > **Case files** > **Redact** beside the file, or on the **Read the claim file** job, click **Redact now** > look at any pages it lists > **Redact** > read it through > **Save for Claude**.
-- **Adding a witness:** open the case > **Witnesses** (**Interviews** in a case still in the old order) > **Add witness**. Each one gets their own list, and the button sits below for the next.
+- **Adding a witness:** open the case > **Where everyone is up to** (**Interviews** in a case still in the old order) > **Add witness**. Each one gets their own list, and the button sits below for the next.
 - **Feeling swamped?** Open the case > **Case files**. It shows every file in the case folder, and under that a short list of the files the case needs. Click the circle when one is done.
 - **Put a job off, or wait for someone:** on the job, click **Not now**. Later, **Tried again** records another try, and **They replied** ends the waiting. Jobs that are waiting are at the bottom of Next items, under **Waiting or postponed**.
 - **Ask for an improvement to Case Desk:** if they say "Case Desk request", or that something in Case Desk is broken or annoying, email it from their own Gmail if you can, or get the email ready for them if you can't. Use the subject **Case Desk Improvement Request**. The address is at the end of `jobs.txt`. If it isn't there, ask them, and tell them to put it in **Settings** under "Who Claude emails about improvements to Case Desk". Say what they were doing and on which screen, what happens now, what they'd like, how urgent it is, any workaround, and the version from the top of `jobs.txt`. No real names, codes, claim numbers or case details, and no attachments from a case. Don't try to change Case Desk yourself.
+- **What to do next in a case:** open it and look at **Needs you**. Under that, **Where everyone is up to** has one line for each person.
+- **Worker's phone and email:** at the top of the case. They type it in with **Add** or **Change**. Never ask for it or send it.
+- **Call scripts, email templates and forms:** **Scripts and templates**, at the top of every page and in each case. Call jobs have **Open the script**.
+- **Compare a redacted copy with the original:** open the case > **Case files** > **See both** beside the file.
+- **Timer, run sheet, recordings and documents for a case:** open the case > **More for this case**.
 - **What to do next:** Next items shows one next job, then the few after it. **Change the order** there moves jobs for every case.
 - **Cases still in the old job order:** Cases > **Check it**, compare the two lists, then choose. Nothing changes until then. Finished jobs and anything they're waiting on stay as they are.
 - **Key dates:** in **Meetings & Deadlines**, **Done** ticks one off, and **Change** edits or removes it. They don't change the case deadline.
@@ -149,7 +154,7 @@ If something private is pasted by mistake, say so straight away, don't repeat it
 - **Statement:** tick each step as it's done. **More changes** goes round again, and **Won't sign** finishes it with the reason.
 - **Interviews in VIC:** the signed IPD comes back first. **In NSW:** the claimant needs notice at least 5 working days before.
 - **Time:** **Start timer** on the job, then **Stop and save**. Forgot to start it? **Time**, then **Add time**, with the real start and finish.
-- **Without you:** a case has **Make a document** and **Put a file away**, and some jobs have **Write it**.
+- **Without you:** a case has **Make a document** and **Put a file away**, under **More for this case**, and some jobs have **Write it**.
 - **Saving email attachments:** Email > click the email's subject > check the ticked files, the case and the folder (Case Desk suggests one for each file, from the list in Settings > Where attachments go) > **Save files**. Classic Outlook has to be open. An assistant can't see the email or its files, and shouldn't ask for them to be pasted in. Claim files go through **Redact** first.
 - **Filing their own invoice:** they email it to themselves, then Email > **Save this invoice** > check the case and folder > save. Case Desk finds the case from the PO and suggests the sent folder. If it can't match one case, it asks. If invoices aren't being spotted, check the name in Settings > What you send invoices through.
 - **Saving the email itself:** Email > click the subject > **Save as PDF** > check the name and folder > save. For an email they sent, print it to PDF from Outlook.
