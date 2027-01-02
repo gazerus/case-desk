@@ -1,1 +1,1 @@
-{"version": "3.29", "news": "Case files now has a short note on what each file is, shows what Claude has for the case, the redactor can remember words to leave showing, and witnesses can be added from the job that asks for them."}
+{"version": "3.30", "news": "Jobs can wait on a reply or be put off, with every try kept. Each case has a Who's who for Claude's codes, and the redactor catches more."}

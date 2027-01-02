@@ -33,10 +33,10 @@ namespace CaseDesk
 
         public string Json() { return new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(new Dictionary<string, object> { { "version", Current }, { "latest", latest }, { "news", news }, { "missed", missed }, { "checked", looked == DateTime.MinValue ? "" : looked.ToLocalTime().ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) } }); }
 
-        /// Looks for a newer version when the app starts and every 3 hours after that, or when asked. Returns "" or why it could not find out.
+        /// Looks for a newer version when the app starts and every hour after that, or when asked. Returns "" or why it could not find out.
         public string Look(bool now)
         {
-            if (!now && (DateTime.UtcNow - looked).TotalHours < 3) return "";
+            if (!now && (DateTime.UtcNow - looked).TotalHours < 1) return "";
             try
             {
                 var o = Due.Parse(Get("latest.json", 10000)) as Dictionary<string, object>; Version v; object n;

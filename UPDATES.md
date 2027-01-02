@@ -6,6 +6,64 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **Start with the [guide](GUIDE.md).** It covers what the person can ask you for, how to send it to Case Desk, and what to keep out of the chat.
 
+## 3.30 (2 January 2027)
+
+**Not now: for a job that can't be done yet.** Every job has a **Not now** button, with three choices:
+
+- **I've contacted someone and I'm waiting to hear back.** Put in who, how and when. The job stops showing as overdue and comes back for another try 2 days later, or the next working day after that. You can change the date.
+- **Another job has to be done first.** It comes back when that job is ticked.
+- **Put it off until a date.** It comes back on that date.
+
+Until then it sits under **Waiting or postponed**, folded up at the bottom of Next items. **Bring it back** undoes it. The case deadline stays in Meetings & Deadlines.
+
+**Every try is kept.** When the chase date comes, click **Tried again**. If you were told to contact someone else this time, change the name and email. The job keeps the whole list: who, how, when, and that there was no reply. If one email covered two jobs for the same people, tick the other one too. The two also sit together in Next items.
+
+**Case Desk watches for the reply.** An email from anyone you've tried for that job, or from someone else at the same business, pops up a message and puts the job at the top of Next items with the email ready to open. Then choose **Job done**, **More to do**, or **Not an answer** for something like an out-of-office. If those people are on more than one case and the email doesn't say which, Case Desk asks and doesn't guess. Gmail, Outlook and Bigpond style addresses only match the exact person.
+
+**All of it works from the Cases page too.** Meetings & Deadlines is now there as well. Each case's box says when a reply is in, how many jobs are overdue and how many are postponed. Open the case to see the reply at the top, and every job there has the same buttons.
+
+**Files open in front.** Documents, PDFs, folders and emails you open from Case Desk now come to the front instead of opening behind it.
+
+**Case files folds up.** Click its heading to open or fold it. It now has an arrow, and each case stays how you left it, even after closing Case Desk. Folded, the heading still shows how many files are left to redact.
+
+**Check for Claude tasks is smaller** until there is something from Claude to check.
+
+**Updates are easier to see.** When a new version is ready, a yellow bar stays at the top of every page, and of an open case, with **Update now** and **Later**. Later hides it until tomorrow. Case Desk now looks every hour, and never updates over something half typed.
+
+**Who's who.** Open a case and click **Who's who** to see what Claude's codes stand for: the real name, their role, which files and pages they are in, and their number in Claude's job list.
+
+- Search by code, name or role. "person 8" or just "8" will do.
+- A role comes from the case or from the files. Click **Add role** to put in one that is missing.
+- It says when two codes could be the same person, such as where a name was written two ways.
+- **Copy code** is for when you answer Claude, so the real name never has to be typed.
+- It stays on this computer. Nothing in it goes in the shared folder.
+
+**The redactor catches more by itself.** These could slip through before, mostly where a name was made of ordinary words:
+
+- Parts of a date of birth, such as a day, month or year in its own box on a form.
+- Shorter ways of writing the employer's name, including initials, run together, split over two lines, or with a letter read wrong off a scan. This needs the employer's name on the case.
+- The names that follow labels such as "Treater details:", "Hospital:" or "Social media:".
+- Business names where only half was hidden.
+- ABNs, licence numbers and web addresses with odd spaces in them.
+
+**A last check before Save for Claude.** Case Desk looks over the finished words again for those same things, and for an employer's name or web address someone chose to show. Anything it finds goes under **Still showing**, and has to be hidden or marked as fine before saving.
+
+**Claude can point to a spot, and Case Desk opens it.** If Claude sees a private detail in a redacted copy, it sends the file, the page and a few words beside it. After **Check for Claude tasks**, open it from **Ready for you to check**. Click **Redact**, then **Show me** goes to each spot. Nothing is changed until you hide it and save.
+
+**A copy keeps its name.** Redacting the same file again replaces "claim file 4" with a new "claim file 4", instead of giving it a new number.
+
+**No more mystery files.** In **Case files**, under **For Claude**:
+
+- Each copy says which file it came from, and which pages couldn't be read, for files redacted from now on.
+- **Numbers that aren't there** says what happened to each one: replaced, taken back, or missing for some other reason.
+- **Redact again** opens the original, so there's no need to work out which file it was.
+
+Copies Claude already has aren't checked again by themselves. Use **Redact again** on any that matter.
+
+**For an assistant:** there is a new line for `update.txt`, one for each spot: `check: 40112 claim file 1.docx | page: 10 | near: [PERSON-3], we're | the employer's name`. Put a few words from just before or after the detail, never the detail itself. `jobs.txt` now says which claim files are ready, which have been redacted again, which pages couldn't be read, and what happened to any missing number.
+
+There are new lines for jobs that are waiting: `tried:`, `replied:`, `postpone:`, `waits for:` and `bring back:`. `jobs.txt` shows postponed jobs and every try, with Contact numbers in place of names. It now starts with the Case Desk version, and ends with how to ask for an improvement to Case Desk. The address that goes to is typed in once, in **Settings**, and isn't in this guide.
+
 ## 3.29 (2 January 2027)
 
 **A short note on what each file is.** Open a case > **Case files**. Each file now has a note under its name, such as "Questions the insurer wants answered". The file itself is never renamed.

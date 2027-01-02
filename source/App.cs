@@ -1,5 +1,6 @@
 // Case Desk for Windows: tray icon, reminders and the app window (Microsoft Edge without its toolbars).
 using System;
+using System.Text;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -12,7 +13,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Case Desk")]
 [assembly: AssemblyProduct("Case Desk")]
-[assembly: AssemblyVersion("3.29.0.0")]
+[assembly: AssemblyVersion("3.30.0.0")]
 
 namespace CaseDesk
 {
@@ -79,8 +80,9 @@ namespace CaseDesk
             server = new Server(store, mail, diary, updater, page, Page("redactor.html"), new Finder(home)) { Reader = Finder.ForPages(home), Safe = new Backup(Path.Combine(home, "data")) };
             server.Vibe = new Scribe(home); server.Vibe.Over = delegate(string who, bool good) { ui.BeginInvoke((Action)delegate { icon.ShowBalloonTip(20000, "Case Desk", good ? "The transcript is ready" + (who == "" ? "" : " (" + who + ")") + ". Open Case Desk to say who each speaker is." : "A recording could not be transcribed. Open Case Desk to see why.", ToolTipIcon.None); }); };
             server.OpenLink = delegate(string link) { ui.BeginInvoke((Action)delegate { Browse(link); }); };
-            server.OpenFolder = delegate(string dir) { ui.BeginInvoke((Action)delegate { Process.Start(new ProcessStartInfo("explorer.exe", "\"" + dir.TrimEnd('\\') + "\"") { UseShellExecute = false }); }); };
-            server.OpenFile = delegate(string file) { ui.BeginInvoke((Action)delegate { try { Process.Start(new ProcessStartInfo(file) { UseShellExecute = true }); } catch (System.ComponentModel.Win32Exception) { } }); };
+            server.OpenFolder = delegate(string dir) { ui.BeginInvoke((Action)delegate { Front.Coming("folder", dir); Process.Start(new ProcessStartInfo("explorer.exe", "\"" + dir.TrimEnd('\\') + "\"") { UseShellExecute = false }); }); };
+            server.OpenFile = delegate(string file) { ui.BeginInvoke((Action)delegate { Front.Coming("file", file); try { Process.Start(new ProcessStartInfo(file) { UseShellExecute = true }); } catch (System.ComponentModel.Win32Exception) { } }); };
+            Front.Coming = Forward.Watch;
             Paper.Browser = Browser;
             server.AskWhere = delegate(string dir, string name) // "Save as", in front of the Case Desk window
             {
@@ -188,7 +190,7 @@ namespace CaseDesk
 
         static void Browse(string link) // in the everyday browser, where Gmail is signed in
         {
-            try { Process.Start(new ProcessStartInfo(link) { UseShellExecute = true }); }
+            Front.Coming("web", ""); try { Process.Start(new ProcessStartInfo(link) { UseShellExecute = true }); }
             catch (System.ComponentModel.Win32Exception e) { MessageBox.Show("Gmail could not be opened.\n\n" + e.Message, "Case Desk", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
         }
 
@@ -279,6 +281,75 @@ namespace CaseDesk
             timer.Stop(); mailTimer.Dispose(); w1.Unregister(null); w2.Unregister(null);
             bar.Dispose(); icon.Visible = false; icon.Dispose(); server.Vibe.Over = null; server.Vibe.Halt(); server.Dispose(); ExitThread();
         }
+    }
+
+    /// Brings what Case Desk just opened to the front. It only steps in while Case Desk itself is still in front, so it never pulls anyone away from something else.
+    static class Forward
+    {
+        static int turn;
+        internal static void Watch(string what, string name)
+        {
+            try
+            {
+                int mine = Interlocked.Increment(ref turn); IntPtr from = GetForegroundWindow(); var before = All();
+                Nudge(); AllowSetForegroundWindow(-1); // lets the other program come forward by itself, which most then do
+                var t = new Thread((ThreadStart)delegate { try { Wait(mine, from, before, what, name); } catch (Exception e) { Trace.WriteLine("Case Desk front: " + e.Message); } }) { IsBackground = true };
+                t.Start();
+            }
+            catch (Exception e) { Trace.WriteLine("Case Desk front: " + e.Message); } // opening matters more than where it opens
+        }
+        static void Wait(int mine, IntPtr from, List<Front.Pane> before, string what, string name)
+        {
+            var clock = Stopwatch.StartNew();
+            while (clock.ElapsedMilliseconds < 30000 && mine == Thread.VolatileRead(ref turn)) // Word can take a while the first time
+            {
+                Thread.Sleep(150);
+                var got = Front.Pick(before, All(), what, name, clock.ElapsedMilliseconds); if (got == null) continue;
+                var w = new IntPtr(got.Id);
+                for (int i = 0; i < 4; i++) // once more or twice, as some programs draw their window and then drop back
+                {
+                    IntPtr now = GetForegroundWindow();
+                    if (now != w && (now == from || now == IntPtr.Zero)) Raise(w);
+                    Thread.Sleep(250);
+                }
+                return;
+            }
+        }
+        static void Raise(IntPtr w)
+        {
+            if (IsIconic(w)) ShowWindow(w, 9);
+            Nudge(); SetForegroundWindow(w);
+            if (GetForegroundWindow() == w) return;
+            const uint still = 0x0001 | 0x0002 | 0x0010 | 0x4000; // same size, same place, don't wait for it
+            SetWindowPos(w, new IntPtr(-1), 0, 0, 0, 0, still); SetWindowPos(w, new IntPtr(-2), 0, 0, 0, 0, still); // on top, then an ordinary window again
+        }
+        /// An empty mouse movement. Windows only lets a program bring windows forward if it had the latest input.
+        static void Nudge() { SendInput(1, new INPUT[1], Marshal.SizeOf(typeof(INPUT))); }
+        static List<Front.Pane> All()
+        {
+            var l = new List<Front.Pane>();
+            EnumWindows(delegate(IntPtr w, IntPtr x)
+            {
+                if (!IsWindowVisible(w)) return true;
+                var title = new StringBuilder(512); var kind = new StringBuilder(128); GetWindowText(w, title, 512); GetClassName(w, kind, 128);
+                if (title.Length > 0) l.Add(new Front.Pane { Id = w.ToInt64(), Title = title.ToString(), Kind = kind.ToString() });
+                return true;
+            }, IntPtr.Zero);
+            return l;
+        }
+        delegate bool Each(IntPtr w, IntPtr x);
+        [StructLayout(LayoutKind.Sequential)] struct INPUT { public uint type; public int dx, dy; public uint data, flags, time; public IntPtr extra; }
+        [DllImport("user32.dll")] static extern bool EnumWindows(Each each, IntPtr x);
+        [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr w);
+        [DllImport("user32.dll")] static extern bool IsIconic(IntPtr w);
+        [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr w, int how);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr w, StringBuilder s, int most);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr w, StringBuilder s, int most);
+        [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr w);
+        [DllImport("user32.dll")] static extern bool AllowSetForegroundWindow(int who);
+        [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr w, IntPtr after, int x, int y, int cx, int cy, uint flags);
+        [DllImport("user32.dll")] static extern uint SendInput(uint many, INPUT[] what, int size);
     }
 
     /// Keeps Case Desk on the taskbar the whole time it is running, under its own name and icon.

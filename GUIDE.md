@@ -1,6 +1,6 @@
 # Case Desk guide for an AI assistant
 
-For Claude, or another assistant, helping someone who uses Case Desk for investigation work. It is correct for **version 3.29**. Anything newer in the [update log](UPDATES.md) replaces what this says. This page is public, so every name and number in it is made up.
+For Claude, or another assistant, helping someone who uses Case Desk for investigation work. It is correct for **version 3.30**. Anything newer in the [update log](UPDATES.md) replaces what this says. This page is public, so every name and number in it is made up.
 
 ## How to work with the person
 
@@ -40,6 +40,11 @@ You reply by saving `update.txt` in the shared folder. It always starts with `CA
 | "They need an interpreter" | `interpreter: Person 2`, and the language |
 | "I've only got a couple of extra questions, I'll email them" | `follow-up: CODE` with `by email` |
 | "I chased the payslips again" | `chased: CODE`, with `chase` and the next date if they gave one |
+| "I emailed the employer Monday and heard nothing, so I tried their HR mailbox today" | `tried:` once for each, oldest first, with the same CODE, who, how and the date. Add `chase` and a date only if they gave one. Otherwise it's 2 days. Never put an email address in |
+| "They finally answered about that" | `replied: CODE`. If that finishes the job, `done: CODE` instead |
+| "I can't do that until next week" | `postpone: CODE` and the date |
+| "I can't do that until the payslips are in" | `waits for: CODE` and the code of the other job. Both have to be on the same case |
+| "I can do that one now" | `bring back: CODE` |
 | "I was on the phone to the employer from 10:05 to 10:20" | `time: Phone call`, the date, both times and what it was |
 | "I've asked HR for the payslips" | `document: Payslips` with `from`, `asked` and `chase` |
 | "The payslips are in" | `document: Payslips` with `received` |
@@ -119,11 +124,16 @@ If something private is pasted by mistake, say so straight away, don't repeat it
 - **Find where a word came from on a scan:** on the redactor's check screen, click or select the word, then **Show me where**.
 - **Stop the redactor hiding ordinary form wording:** click **Show** on it, then **Always show it**. To do a client's forms in one go: **Settings** > **Learn from blank forms**.
 - **See what a file is:** open the case > **Case files**. Each file has a short note under its name. **Keep** or **Edit** it. You can suggest one for a file you have read, with an `about:` line.
+- **Fix a private detail that got through:** send a `check:` line for each spot, with the file, the page and a few words beside it, but never the detail. They click **Check for Claude tasks**, then open it from **Ready for you to check**. Without you: open the case > **Case files** > **For Claude** > **Redact again**.
+- **See who a code such as PERSON-8 is:** open the case > **Who's who**, and search for the code. A code means the same person in every file for the case. "Person 2" in `jobs.txt` is a separate number from `[PERSON-2]` in a file, so use the brackets when you mean a code from a file.
+- **Find out what happened to a claim file number:** open the case > **Case files** > **For Claude** > **Numbers that aren't there**. It is in `jobs.txt` too.
 - **See what Claude has for a case:** open the case > **Case files** > **For Claude**, under the folders. **Take it back** removes a copy.
 - **Tidy up a case's files:** open the case > **Case files** > **Ignore** to hide a file, or **Discard** to move a file or folder into the Discarded folder inside the case folder. **Bring back** and **Put back** undo them. Nothing is deleted.
 - **Claim files for Claude:** open the case > **Case files** > **Redact** beside the file, or on the **Read the claim file** job, click **Redact now** > look at any pages it lists > **Redact** > read it through > **Save for Claude**.
 - **Adding a witness:** open the case > **Witnesses** (**Interviews** in a case still in the old order) > **Add witness**. Each one gets their own list, and the button sits below for the next.
 - **Feeling swamped?** Open the case > **Case files**. It shows every file in the case folder, and under that a short list of the files the case needs. Click the circle when one is done.
+- **Put a job off, or wait for someone:** on the job, click **Not now**. Later, **Tried again** records another try, and **They replied** ends the waiting. Jobs that are waiting are at the bottom of Next items, under **Waiting or postponed**.
+- **Ask for an improvement to Case Desk:** if they say "Case Desk request", or that something in Case Desk is broken or annoying, email it from their own Gmail if you can, or get the email ready for them if you can't. Use the subject **Case Desk Improvement Request**. The address is at the end of `jobs.txt`. If it isn't there, ask them, and tell them to put it in **Settings** under "Who Claude emails about improvements to Case Desk". Say what they were doing and on which screen, what happens now, what they'd like, how urgent it is, any workaround, and the version from the top of `jobs.txt`. No real names, codes, claim numbers or case details, and no attachments from a case. Don't try to change Case Desk yourself.
 - **What to do next:** Next items shows one next job, then the few after it. **Change the order** there moves jobs for every case.
 - **Cases still in the old job order:** Cases > **Check it**, compare the two lists, then choose. Nothing changes until then.
 - **After an interview:** click it in Meetings & Deadlines > tick **Interview complete** > say if a follow-up is needed. The next job is due 2 weekdays later.

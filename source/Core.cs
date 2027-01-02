@@ -8,11 +8,48 @@ using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Web.Script.Serialization;
 
 namespace CaseDesk
 {
+    /// Windows opens things behind Case Desk, because the click was in the browser window and the opening is done by this program.
+    /// So what is about to open is named here first, and App.cs watches for its window and brings it forward.
+    public static class Front
+    {
+        public class Pane { public long Id; public string Title = "", Kind = ""; }
+        public static Action<string, string> Coming = delegate { }; // what: file, folder, mail or web. And its name.
+        const string Folder = "CabinetWClass", Mail = "rctrl_renwnd32";
+
+        /// Which window is the thing that was opened, or null if it isn't there yet.
+        public static Pane Pick(List<Pane> before, List<Pane> now, string what, string name, long ms)
+        {
+            string full = name.Trim(), stem = full;
+            if (what == "file" || what == "folder") { full = full.TrimEnd('\\', '/'); stem = full.Substring(full.LastIndexOfAny(new[] { '\\', '/' }) + 1); }
+            if (what == "file") { full = stem; int dot = full.LastIndexOf('.'); if (dot > 0) stem = full.Substring(0, dot); }
+            Pane old = null, other = null;
+            foreach (var w in now) // the frontmost is first
+            {
+                if (w.Title == "" || w.Title == "Case Desk" || (w.Kind == Folder) != (what == "folder") || (what == "mail" && w.Kind != Mail)) continue;
+                bool browser = w.Kind == "Chrome_WidgetWin_1" || w.Kind == "MozillaWindowClass";
+                var was = before.Find(b => b.Id == w.Id); bool changed = was == null || (was.Title != w.Title && (what != "web" || browser));
+                bool named = stem != "" && what != "web" && (Begins(w.Title, stem) || (stem != full && w.Title.IndexOf(full, StringComparison.OrdinalIgnoreCase) >= 0) || Begins(w.Title, full));
+                if (named && changed) return w;
+                if (named && old == null) old = w;
+                if (was == null && other == null || what == "web" && changed && browser && other == null) other = w;
+            }
+            if (old != null && ms >= 700) return old; // it was open already
+            return other != null && ms >= (what == "file" ? 2500 : what == "folder" ? 1000 : 300) ? other : null; // a new window under some other name
+        }
+        /// "Report - Word" begins with "Report", and "Report 2 - Word" doesn't.
+        static bool Begins(string title, string name)
+        {
+            if (!title.StartsWith(name, StringComparison.OrdinalIgnoreCase)) return false;
+            string rest = title.Substring(name.Length); return rest == "" || Regex.IsMatch(rest, @"^(\s+[-\u2013\u2014\[(]|\.\w{1,5}\b|\s*:)");
+        }
+    }
+
     public class UnreadableException : Exception { public UnreadableException(Exception e) : base("The case file could not be read.", e) { } }
 
     /// Every date and time is Brisbane's, whatever the computer is set to. Queensland is ten hours ahead of UTC all year.

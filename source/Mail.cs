@@ -28,6 +28,7 @@ namespace CaseDesk
         // // the account it came to, and the program that opens it
         // Filled in by Sorter. about: the case it belongs to, or "". known: from someone on a case. replies: tasks waiting on this sender.
         public string about = ""; public bool known; public List<string> replies = new List<string>();
+        public List<string> maybe = new List<string>(); // jobs in more than one case that this could answer, so nobody is marked as having replied
         [ScriptIgnore] public bool Matters { get { return about != "" || known; } }
         [ScriptIgnore] public string messageId;
     }
@@ -173,7 +174,7 @@ namespace CaseDesk
         class Case { public string Id, Ref, Worker, Client; public HashSet<string> Addresses = new HashSet<string>(), Names = new HashSet<string>(); }
         /// Everyone who answers for the employer: the main contact and anyone filling in.
         class Reps { public string Main = "", Employer = ""; public HashSet<string> Names = new HashSet<string>(), Addresses = new HashSet<string>(), Raw = new HashSet<string>(); }
-        class Wait { public Reps Also; public string Id, CaseId, Address, Name, Since; }
+        class Wait { public Reps Also; public string Id, CaseId, Address, Name, Since; public List<string[]> Tries = new List<string[]>(); } // Tries: everyone contacted about it {name, address, last time}
         readonly List<Case> cases = new List<Case>(); readonly List<Wait> waits = new List<Wait>();
         readonly Dictionary<string, string> client = new Dictionary<string, string>(); // an email account that belongs to one client company
         readonly Dictionary<string, string> chosen = new Dictionary<string, string>(); // picked by hand
@@ -187,6 +188,24 @@ namespace CaseDesk
             return s.Contains(" ") ? s : "";
         }
         static void Put(HashSet<string> set, string v) { if (v != "") set.Add(v); }
+        static readonly Regex Free = new Regex(@"^(gmail|googlemail|outlook|hotmail|live|msn|yahoo|ymail|icloud|me|mac|aol|proton|protonmail|pm|gmx|mail|bigpond|optusnet|tpg|iinet|internode|westnet|dodo|ozemail|adam|aapt|exemail|fastmail|zoho)\.");
+        /// The business part of an address, or "" when anyone can have one like it.
+        static string Org(string address) { int at = address.LastIndexOf('@'); string d = at < 0 ? "" : address.Substring(at + 1); return d == "" || Free.IsMatch(d) ? "" : d; }
+        /// 2: from someone who was contacted about it. 1: from someone else at the same business. 0: neither.
+        int Fits(Wait w, Message m, string name)
+        {
+            if (string.CompareOrdinal(m.date, w.Since) >= 0 && ((w.Address != "" && w.Address == m.address) || (w.Name != "" && w.Name == name) || w.Also != null && (w.Also.Addresses.Contains(m.address) || name != "" && w.Also.Names.Contains(name)))) return 2;
+            string org = Org(m.address); bool near = org != "" && org == Org(w.Address) && string.CompareOrdinal(m.date, w.Since) >= 0;
+            foreach (var t in w.Tries)
+            {
+                if (string.CompareOrdinal(m.date, t[2]) < 0) continue;
+                if (t[1] != "" && t[1] == m.address || t[0] != "" && t[0] == name) return 2;
+                if (org != "" && org == Org(t[1])) near = true;
+            }
+            if (!near) return 0;
+            foreach (string own in client.Keys) if (Org(own) == org && m.about != w.CaseId) return 0; // the client's own people write about every case
+            return 1;
+        }
 
         public Sorter(string json)
         {
@@ -221,12 +240,13 @@ namespace CaseDesk
             {
                 Case x; if (!by.TryGetValue(Due.S(i, "caseId"), out x)) continue;
                 string address = Low(Due.S(i, "contact")), name = Name(Due.S(i, "person")); if (!address.Contains("@")) address = "";
-                Put(x.Addresses, address); Put(x.Names, name);
+                Put(x.Addresses, address); Put(x.Names, name); var tries = new List<string[]>();
+                foreach (var t in Due.L(i, "tr")) { string a = Low(Due.S(t, "c")), n = Name(Due.S(t, "n")); if (!a.Contains("@")) a = ""; Put(x.Addresses, a); Put(x.Names, n); tries.Add(new[] { n, a, Due.S(t, "d") }); }
                 if (Due.S(i, "who") == "other" && Due.S(i, "done") == "" && !open.Contains(Due.S(i, "after")))
                     {
                     Reps r; string iv = Due.S(i, "iv"), who = Low(Due.S(i, "person"));
                     bool rep = reps.TryGetValue(x.Id, out r) && (iv != "" ? asRep.Contains(iv) : !others.Contains(x.Id + "|" + who) && (Array.IndexOf(Employer, Due.S(i, "k")) >= 0 || who == "employer" || r.Raw.Contains(who) || who != "" && who == r.Employer));
-                    waits.Add(new Wait { Also = rep ? r : null, Id = Due.S(i, "id"), CaseId = x.Id, Address = address, Name = name, Since = Due.S(i, "since") });
+                    waits.Add(new Wait { Also = rep ? r : null, Id = Due.S(i, "id"), CaseId = x.Id, Address = address, Name = name, Since = Due.S(i, "since"), Tries = tries });
                 }
             }
             object own; if (root.TryGetValue("boxes", out own) && own is Dictionary<string, object>)
@@ -250,7 +270,7 @@ namespace CaseDesk
         public void Sort(Message m)
         {
             string subject = m.subject.ToLowerInvariant(), name = Name(m.name), pick;
-            m.about = ""; m.known = false; m.replies = new List<string>();
+            m.about = ""; m.known = false; m.replies = new List<string>(); m.maybe = new List<string>();
             if (chosen.TryGetValue(m.id, out pick) || m.twin != "" && chosen.TryGetValue(m.twin, out pick)) { if (pick == "") return; m.about = pick; m.known = true; }
             else
             {
@@ -264,8 +284,13 @@ namespace CaseDesk
                     if (hit.Count > 0) { if (hit.Count == 1) m.about = hit[0].Id; else m.known = true; break; }
                 }
             }
-            foreach (var w in waits)
-                if ((w.CaseId == m.about || m.about == "") && ((w.Address != "" && w.Address == m.address) || (w.Name != "" && w.Name == name) || w.Also != null && (w.Also.Addresses.Contains(m.address) || name != "" && w.Also.Names.Contains(name))) && string.CompareOrdinal(m.date, w.Since) >= 0) m.replies.Add(w.Id);
+            var fits = waits.FindAll(w => (m.about == "" || w.CaseId == m.about) && Fits(w, m, name) > 0); if (fits.Count == 0) return;
+            var of = new HashSet<string>(); foreach (var w in fits) of.Add(w.CaseId);
+            string org = Org(m.address); // another case may deal with the same business without waiting on it
+            if (m.about == "") foreach (var x in cases) if (x.Addresses.Contains(m.address) || org != "" && new List<string>(x.Addresses).Exists(a => Org(a) == org)) of.Add(x.Id);
+            m.known = true;
+            if (m.about == "" && of.Count > 1) foreach (var w in fits) m.maybe.Add(w.Id); // it isn't clear which case, so she is asked
+            else foreach (var w in fits) m.replies.Add(w.Id);
         }
     }
 
@@ -517,7 +542,8 @@ namespace CaseDesk
         /// Opens one message in Outlook. The page can only ask for messages listed here.
         public bool Show(string id)
         {
-            string[] spot; lock (gate) if (!where.TryGetValue(id, out spot)) return false;
+            string[] spot; Message m; lock (gate) { if (!where.TryGetValue(id, out spot)) return false; m = list.Find(x => x.id == id); }
+            Front.Coming("mail", m == null ? "" : m.subject ?? "");
             bool done = false; Run(delegate { Get(Get(Get(open(), "Session"), "GetItemFromID", spot[0], spot[1]), "Display"); done = true; }); return done;
         }
 
@@ -600,7 +626,7 @@ namespace CaseDesk
                 Put(item, "Subject", subject); Put(item, "Start", start); Put(item, "Duration", mins > 0 && mins <= 600 ? mins : 60); Put(item, "Location", "Microsoft Teams"); Put(item, "Body", body.Replace("\r\n", "\n").Replace("\n", "\r\n"));
                 object people = Get(item, "Recipients"); Put(Get(people, "Add", to), "Type", Required);
                 foreach (string c in copied) if (Regex.IsMatch(c, @"^[^\s@,;<>]+@[^\s@,;<>]+$")) Put(Get(people, "Add", c), "Type", Copied);
-                Get(people, "ResolveAll"); Get(item, "Display"); return new Dictionary<string, object> { { "open", true } };
+                Get(people, "ResolveAll"); Front.Coming("mail", subject); Get(item, "Display"); return new Dictionary<string, object> { { "open", true } };
             }, Patience);
         }
 
@@ -652,7 +678,7 @@ namespace CaseDesk
             return Ask<object>(delegate
             {
                 var l = Near(box, subject, start); if (l.Count == 0) throw new IOException("That meeting isn't in the Outlook calendar any more.");
-                Get(l[0], "Display"); return new Dictionary<string, object> { { "open", true } };
+                Front.Coming("mail", subject); Get(l[0], "Display"); return new Dictionary<string, object> { { "open", true } };
             }, Patience);
         }
 
