@@ -6,6 +6,16 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **Start with the [guide](GUIDE.md).** It covers what the person can ask you for, how to send it to Case Desk, and what to keep out of the chat.
 
+## 3.31 (2 January 2027)
+
+A quick fix for two faults.
+
+**Job names squashed to one letter per line.** A job with a lot of buttons, such as "Request witness details", left no room for its name. The name now always gets its space, and the buttons go underneath when they don't fit beside it. This covers the case window, **Next items** and every other list, in small windows and with larger text.
+
+**"Contact only the solicitor" when there isn't one yet.** If the solicitor box says something like "will be getting one", Case Desk now says the worker *may be getting a solicitor*, and to check before contacting them. The jobs to call and email the worker come back, with **Check if they have a solicitor** first. Cases already like this fix themselves when Case Desk opens. On the case, click **They have one now** or **They don't** once it's known.
+
+**For an assistant:** `case details: may be getting a solicitor` sets this. Ask the person before drafting anything to that worker.
+
 ## 3.30 (2 January 2027)
 
 **Not now: for a job that can't be done yet.** Every job has a **Not now** button, with three choices:
