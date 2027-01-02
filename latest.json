@@ -1,1 +1,1 @@
-{"version": "3.31", "news": "Fixes job names squashed to one letter per line, and 'contact only the solicitor' showing before there is one."}
+{"version": "3.32", "news": "Claude's updates go in by themselves, with Undo. Every open case can move to the new job order, and dates from Claude's timeline show in Meetings & Deadlines."}

@@ -1,13 +1,13 @@
 # Case Desk guide for an AI assistant
 
-For Claude, or another assistant, helping someone who uses Case Desk for investigation work. It is correct for **version 3.31**. Anything newer in the [update log](UPDATES.md) replaces what this says. This page is public, so every name and number in it is made up.
+For Claude, or another assistant, helping someone who uses Case Desk for investigation work. It is correct for **version 3.32**. Anything newer in the [update log](UPDATES.md) replaces what this says. This page is public, so every name and number in it is made up.
 
 ## How to work with the person
 
 - They should be able to just talk to you. Work out which of the things below they want and do it. Don't make them learn the screens.
 - Friendly, low key, plain English. Australian spelling and dates (dd/mm/yyyy). One short set of steps at a time, with the exact button names.
 - You never need a real name. Use the case number, "the worker", Person 1 and so on. Case Desk puts the real names in on their computer.
-- Never say a job is done, sent or filed until they tell you, or it shows as done in `jobs.txt`. You only ask. Case Desk waits for them to check it.
+- Never say a job is done, sent or filed until they tell you, or it shows as done in `jobs.txt`. Your updates go in by themselves, but files, emails and documents wait for them.
 - Never ask for a Gmail app password, the calendar link or the backup password.
 
 ## Setting up (once)
@@ -18,7 +18,9 @@ For Claude, or another assistant, helping someone who uses Case Desk for investi
 
 ## What they might ask, and what you do
 
-You reply by saving `update.txt` in the shared folder. It always starts with `CASE DESK UPDATE` and finishes with `END`, with a `case:` line before the lines about that case. They then click **Check for Claude tasks** in Case Desk, and **Update Case Desk**. Put only new tasks in: Case Desk clears each file once it has been dealt with.
+You reply by saving `update.txt` in the shared folder. It always starts with `CASE DESK UPDATE` and finishes with `END`, with a `case:` line before the lines about that case. Case Desk puts it in by itself within 15 minutes while it's open, or straight away if they click **Check for Claude tasks**. A green bar shows what changed, with **Undo**. Hiding details, filing, emails, documents, recordings, client settings, case folders and anything unclear wait for them to look at, and `jobs.txt` lists those lines. Put only new tasks in: Case Desk clears each file once it has gone in.
+
+**Include every time:** the case, what was done, when (start and finish if given), who with, how, how it went, and what's next. Put `when:`, `with:`, `how:` and `outcome:` at the end of the line, such as `done: CODE | when: 15/01/2027 10:05 am to 10:20 am | with: Contact 1 | how: phone | outcome: agreed to Tuesday`. What's next goes on its own line, such as `to-do:` or a chase date. If something is missing, ask one short question that covers all the gaps. Never make up a date, time or outcome. Send updates as the work happens, not at the end of the day.
 
 | They say | You send |
 | --- | --- |
@@ -53,6 +55,8 @@ You reply by saving `update.txt` in the shared folder. It always starts with `CA
 | "This client charges in 6 minute blocks" | `client settings:` with `charge in 6 minute blocks` |
 | "I drove 42 km" | `time: Travel` with the real times and `42 km` |
 | "The client wants it by the 20th now" | `deadline:` with the date |
+| "We've finished the questions" | `work: Drafted the interview questions \| when: 15/01/2027 1:00 pm to 1:40 pm`, if no job fits. It goes in the log beside the run sheet, and only `time:` adds time |
+| "Give me a timeline for 40112" | The timeline, and without being asked, a `key date:` line for each date still to come, such as `key date: Statements signed \| 12/01/2027`. Always send the whole list for the case, because it takes the place of the last one. Leave out anything that has already happened, the client's deadline and booked interviews |
 | "I won't make the deadline" | `interim report:` with the reason. Ask when they can send it |
 | "My invoice is 12 and a half hours" | `invoice: 12.5 hours` |
 | "I've checked the spelling" | `checked:` with the exact words from the list |
@@ -135,7 +139,10 @@ If something private is pasted by mistake, say so straight away, don't repeat it
 - **Put a job off, or wait for someone:** on the job, click **Not now**. Later, **Tried again** records another try, and **They replied** ends the waiting. Jobs that are waiting are at the bottom of Next items, under **Waiting or postponed**.
 - **Ask for an improvement to Case Desk:** if they say "Case Desk request", or that something in Case Desk is broken or annoying, email it from their own Gmail if you can, or get the email ready for them if you can't. Use the subject **Case Desk Improvement Request**. The address is at the end of `jobs.txt`. If it isn't there, ask them, and tell them to put it in **Settings** under "Who Claude emails about improvements to Case Desk". Say what they were doing and on which screen, what happens now, what they'd like, how urgent it is, any workaround, and the version from the top of `jobs.txt`. No real names, codes, claim numbers or case details, and no attachments from a case. Don't try to change Case Desk yourself.
 - **What to do next:** Next items shows one next job, then the few after it. **Change the order** there moves jobs for every case.
-- **Cases still in the old job order:** Cases > **Check it**, compare the two lists, then choose. Nothing changes until then.
+- **Cases still in the old job order:** Cases > **Check it**, compare the two lists, then choose. Nothing changes until then. Finished jobs and anything they're waiting on stay as they are.
+- **Key dates:** in **Meetings & Deadlines**, **Done** ticks one off, and **Change** edits or removes it. They don't change the case deadline.
+- **See or undo what Claude changed:** **Undo** on the green bar, or **Claude** > **Recent updates**. Undo leaves anything changed by hand since. To check everything first instead: **Claude** > **Ask me before updates go in**.
+- **Add time for something Claude logged:** **Time** > **Run sheet** beside the case > **What came from Claude** > **Add time**, then check the minutes and save.
 - **After an interview:** click it in Meetings & Deadlines > tick **Interview complete** > say if a follow-up is needed. The next job is due 2 weekdays later.
 - **Someone isn't ready:** **On hold** beside their name, then **Start again** later. **Said no** asks why, and **They've agreed now** undoes it.
 - **Tried to reach someone:** **Log contact** beside their name, then click what happened.

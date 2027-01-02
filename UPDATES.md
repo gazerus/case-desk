@@ -6,6 +6,37 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **Start with the [guide](GUIDE.md).** It covers what the person can ask you for, how to send it to Case Desk, and what to keep out of the chat.
 
+## 3.32 (2 January 2027)
+
+**Claude's updates go in by themselves.** While Case Desk is open it looks in the shared folder when it starts and every 15 minutes. Changes to jobs, dates, interviews, waiting records, time and notes go straight in. **Check for Claude tasks** still does it straight away.
+
+- A green bar says what changed. **Undo** takes back that whole update, but leaves anything you've changed since and tells you what it left.
+- **See what changed** lists recent updates. It's also under **Claude** > **Recent updates**.
+- Some things still wait for you: hiding details, filing, emails and documents, recordings, client settings, case folders, and anything that isn't clear or doesn't match a case.
+- Nothing goes in while you're part-way through a form or a document you're redacting.
+- To go back to checking everything first: **Claude** > **Ask me before updates go in**.
+
+**What came from Claude, beside the run sheet.** Open a case's run sheet to see each thing Claude sent, when it came in, and when it was done if you told Claude. **Add time** fills in a time entry for you to check and save. It never adds time or guesses minutes, and it shows what's already on the run sheet.
+
+**Every open case can move to the new job order.** Some were refused, with "Case Desk can't move this case without changing something that's already done". It happened when a job was marked as waiting with **Not now**, such as the first email to an employer. Now only what's still to do is rearranged. Finished jobs, times, bookings, tries, chase dates and postponed jobs stay exactly as they are, and the screen names any job left alone because you're waiting on a reply. Go to **Cases** > **Check it**. Nothing changes until you choose.
+
+**Key dates from Claude's timeline.** When you ask Claude for a timeline, plan or schedule for a case, it also sends the dates still to come. They show in **Meetings & Deadlines** with the case.
+
+- **Done** ticks one off. **Change** lets you edit or remove it.
+- If the timeline changes, Claude's new list takes the place of its last one. A date you changed yourself stays.
+- They never change the case deadline or a booked interview.
+
+**Two jobs can't end up waiting for each other.** **Not now** no longer offers a job that can't be done until this one is finished.
+
+**For an assistant:** updates now go in by themselves, so send only what the person told you or what you did together, and send it as it happens. Say what you sent in a line or two, and don't say it's in until `jobs.txt` shows it.
+
+- Any line except `write` can end with `when:`, `with:`, `how:` and `outcome:`, such as `done: CODE | when: 15/01/2027 10:05 am to 10:20 am | with: Contact 1 | how: phone | outcome: agreed to Tuesday`. Use the real times you were given. If something's missing, ask one short question that covers all the gaps, and never make up a date, time or outcome.
+- `work: Drafted the interview questions | when: 15/01/2027 1:00 pm to 1:40 pm` is for work that fits no job, including work you did together. It only goes in the log.
+- Only a `time:` line puts time on the run sheet.
+- `jobs.txt` lists any lines that are waiting for the person to look at.
+
+There is also a new line for dates, `key date: Statements signed | 12/01/2027`. Send it without being asked whenever you give a timeline. Send the whole list for the case each time, with the same words for a date that has only moved. `key date: none` clears it. Only send dates still to come, never the history of the claim, and leave out the client's deadline and booked interviews. `jobs.txt` lists the key dates already in Case Desk.
+
 ## 3.31 (2 January 2027)
 
 A quick fix for two faults.
