@@ -6,6 +6,35 @@ Newest first. **Settings > Updates** in the app shows the version that's install
 
 **Start with the [guide](GUIDE.md).** It covers what the person can ask you for, how to send it to Case Desk, and what to keep out of the chat.
 
+## 3.34 (2 January 2027)
+
+**Fewer jobs on show.** Jobs that belong together are now one line, such as **Contact the employer** (the call, then the email if there's no answer) or **Statement** (from the transcript to the signed copy). Click the line to see each part. Every part keeps its own tick, date and history, so nothing in an open case is lost.
+
+- A case now has eleven steps, with plainer names. **Redact the files** is step 2.
+- Setting up the run sheet, the upload list, and checking the templates (when Case Desk can already find them) no longer show as things to do, and nothing waits for them. They're at the bottom of **All the steps**, under **kept in the background**.
+
+**Still missing.** The Documents, allegations and conflicts section is gone from cases that use the eleven steps. In its place is one line, such as "2 documents to come, 1 allegation still to put to someone". It only shows when something is on the list, and opens to the details. Employer documents you're waiting on are there too. If Claude hasn't sent its list for a case yet, the case says so.
+
+- When a document you asked for turns up in the case folder, Case Desk marks it received. If it isn't sure, **Needs you** asks.
+- The list comes from Claude. You can still add to it yourself, under **More for this case**.
+
+**Redact one after another.** Needs you and step 2 show how many are done, such as "Redact the files: 3 of 8". After each save, **Next file** opens the next one. What you decided on earlier files in that case is remembered.
+
+**Run sheet kept outside Case Desk.** Tick this in **Edit case details** and the timer buttons and run sheet jobs go away for that case.
+
+**Someone new at the employer.** Tell Claude, and Case Desk asks you for the name. Open jobs move to the new person. Finished jobs and interviews stay as they were. You choose if the old contact still gets the emails.
+
+**A witness who comes up late** shows "Waiting for the OK to contact" until you say the client is happy with it.
+
+**Check for a conflict** now has both answers: **No conflict**, and **There is a conflict** under More.
+
+**For an assistant:** `jobs.txt` now starts with two lists that cover every case. READY NOW is in order of the client's deadline and says which jobs need the person. WAITING says when each one comes back. Use them to give one next job at a time. All the old lines and codes still work, including codes for jobs in the background.
+
+- `write: TEMPLATE | add: We still need the roster.` puts extra words in a template email, just before the sign-off. The template's own wording doesn't change, and the person sees it first and can take it out.
+- `new contact: employer rep | from 15/01/2027` asks the person to type in the new name. Never send the name yourself.
+- Once you've read a case's redacted files, send the allegations, conflicts and missing documents without being asked. `jobs.txt` says which cases still need this. If there are none, send `document: none`.
+- `interview: the supervisor | witness`, sent after the client has been told about the witnesses, waits for the client's OK.
+
 ## 3.33 (2 January 2027)
 
 **A case opens in a simpler order.** From the top: how to reach the worker, the due date, **Needs you**, where everyone is up to, and the case files. Everything else is still there, folded underneath.

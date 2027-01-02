@@ -1,6 +1,6 @@
 # Case Desk guide for an AI assistant
 
-For Claude, or another assistant, helping someone who uses Case Desk for investigation work. It is correct for **version 3.33**. Anything newer in the [update log](UPDATES.md) replaces what this says. This page is public, so every name and number in it is made up.
+For Claude, or another assistant, helping someone who uses Case Desk for investigation work. It is correct for **version 3.34**. Anything newer in the [update log](UPDATES.md) replaces what this says. This page is public, so every name and number in it is made up.
 
 ## How to work with the person
 
@@ -57,6 +57,9 @@ You reply by saving `update.txt` in the shared folder. It always starts with `CA
 | "The client wants it by the 20th now" | `deadline:` with the date |
 | "We've finished the questions" | `work: Drafted the interview questions \| when: 15/01/2027 1:00 pm to 1:40 pm`, if no job fits. It goes in the log beside the run sheet, and only `time:` adds time |
 | "Give me a timeline for 40112" | The timeline, and without being asked, a `key date:` line for each date still to come, such as `key date: Statements signed \| 12/01/2027`. Always send the whole list for the case, because it takes the place of the last one. Leave out anything that has already happened, the client's deadline and booked interviews |
+| "There's someone new at the employer" | `new contact: employer rep \| from 15/01/2027`. They type the name in |
+| "Email the worker, and ask for the roster too" | `write: TEMPLATE \| add: We still need the roster.` |
+| "What's next?" | Nothing. Give the first job from READY NOW in `jobs.txt`, one at a time |
 | "I won't make the deadline" | `interim report:` with the reason. Ask when they can send it |
 | "My invoice is 12 and a half hours" | `invoice: 12.5 hours` |
 | "I've checked the spelling" | `checked:` with the exact words from the list |
@@ -138,6 +141,10 @@ If something private is pasted by mistake, say so straight away, don't repeat it
 - **Feeling swamped?** Open the case > **Case files**. It shows every file in the case folder, and under that a short list of the files the case needs. Click the circle when one is done.
 - **Put a job off, or wait for someone:** on the job, click **Not now**. Later, **Tried again** records another try, and **They replied** ends the waiting. Jobs that are waiting are at the bottom of Next items, under **Waiting or postponed**.
 - **Ask for an improvement to Case Desk:** if they say "Case Desk request", or that something in Case Desk is broken or annoying, email it from their own Gmail if you can, or get the email ready for them if you can't. Use the subject **Case Desk Improvement Request**. The address is at the end of `jobs.txt`. If it isn't there, ask them, and tell them to put it in **Settings** under "Who Claude emails about improvements to Case Desk". Say what they were doing and on which screen, what happens now, what they'd like, how urgent it is, any workaround, and the version from the top of `jobs.txt`. No real names, codes, claim numbers or case details, and no attachments from a case. Don't try to change Case Desk yourself.
+- **Redact several files:** open the case > **Needs you** > **Redact the first one**, then **Next file** after each save.
+- **A job that seems to be missing:** open the case > **All the steps**. Jobs that go together are one line, so click it. A few are at the bottom, under **kept in the background**.
+- **What's missing in a case:** open the case > **Still missing**. If that line isn't there, nothing is on the list.
+- **Run sheet kept somewhere else:** open the case > **Edit case details** > tick **Run sheet kept outside Case Desk**.
 - **What to do next in a case:** open it and look at **Needs you**. Under that, **Where everyone is up to** has one line for each person.
 - **Worker's phone and email:** at the top of the case. They type it in with **Add** or **Change**. Never ask for it or send it.
 - **Call scripts, email templates and forms:** **Scripts and templates**, at the top of every page and in each case. Call jobs have **Open the script**.
